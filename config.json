@@ -1,0 +1,21 @@
+{
+  "account_handle": "prim.echess",
+  "language": "en",
+  "niche": "chess",
+  "styles": [
+    "opening_trap",
+    "what_if_scenario",
+    "famous_player_story",
+    "chess_strategy"
+  ],
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "target_duration_sec": 35
+  },
+  "schedule": {
+    "posts_per_day": 2,
+    "times_local": ["09:00", "18:00"]
+  }
+}
