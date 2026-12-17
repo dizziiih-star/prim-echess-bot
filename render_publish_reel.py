@@ -571,29 +571,30 @@ async def synth_step_with_words(text: str, voice: str = "en-US-AndrewNeural") ->
 
     voices_to_try = [voice, "en-US-BrianNeural", "en-US-GuyNeural", "en-US-ChristopherNeural"]
     last_err = None
-    for v in voices_to_try:
-        for _attempt in range(2):
-            try:
-                comm = edge_tts.Communicate(text, v, rate="+15%", pitch="+2Hz", boundary="WordBoundary")
-                words = []
-                audio_bytes = bytearray()
-                async for chunk in comm.stream():
-                    if chunk["type"] == "audio":
-                        audio_bytes.extend(chunk["data"])
-                    elif chunk["type"] == "WordBoundary":
-                        words.append({
-                            "text": chunk["text"],
-                            "offset": chunk["offset"] / 10_000_000.0,
-                            "duration": chunk["duration"] / 10_000_000.0,
-                        })
-                if audio_bytes:
-                    out_mp3.write_bytes(bytes(audio_bytes))
-                    meta_p.write_text(json.dumps({"text": text, "words": words}), encoding="utf-8")
-                    await asyncio.sleep(0.15)
-                    return out_mp3, words
-            except Exception as e:
-                last_err = e
-                await asyncio.sleep(0.4)
+    for boundary_mode in ("WordBoundary", "SentenceBoundary"):
+        for v in voices_to_try:
+            for attempt in range(2):
+                try:
+                    comm = edge_tts.Communicate(text, v, rate="+15%", pitch="+2Hz", boundary=boundary_mode)
+                    words = []
+                    audio_bytes = bytearray()
+                    async for chunk in comm.stream():
+                        if chunk["type"] == "audio":
+                            audio_bytes.extend(chunk["data"])
+                        elif chunk["type"] == "WordBoundary":
+                            words.append({
+                                "text": chunk["text"],
+                                "offset": chunk["offset"] / 10_000_000.0,
+                                "duration": chunk["duration"] / 10_000_000.0,
+                            })
+                    if audio_bytes:
+                        out_mp3.write_bytes(bytes(audio_bytes))
+                        meta_p.write_text(json.dumps({"text": text, "words": words}), encoding="utf-8")
+                        await asyncio.sleep(0.15)
+                        return out_mp3, words
+                except Exception as e:
+                    last_err = e
+                    await asyncio.sleep(0.6 * (attempt + 1))
     raise RuntimeError(f"TTS failed: {last_err}")
 
 
@@ -964,7 +965,7 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
         "ffmpeg", "-y",
         "-i", str(TEMP_DIR / "video_only.mp4"),
         "-i", str(total_audio_path),
-        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",
+        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest",
         str(out_mp4),
     ]
     subprocess.run(mux_cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

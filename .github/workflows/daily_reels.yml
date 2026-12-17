@@ -2,12 +2,16 @@ name: Daily Chess Reels (08:00 & 19:00)
 
 on:
   schedule:
-    # 07:00 & 18:00 UTC = 08:00 & 19:00 CET (v lete CEST je to 09:00 & 20:00, pripadne uprav na 6,17)
+    # 07:00 & 18:00 UTC = 08:00 & 19:00 CET
     - cron: '0 7,18 * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: daily-chess-reels
+  cancel-in-progress: false
 
 jobs:
   generate-and-publish:
@@ -22,6 +26,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: 'pip'
 
       - name: Install FFmpeg
         run: |
@@ -39,37 +44,21 @@ jobs:
         run: |
           python run_daily.py
 
-      - name: Upload temporary release asset (if public repo)
-        id: temp_release
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="temp-reel-${{ github.run_id }}"
-          gh release create "$TAG" output/daily_reel.mp4 --title "Temp Reel Upload" --notes "Temporary hosting for IG Graph API"
-          MP4_URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/daily_reel.mp4"
-          echo "tag=$TAG" >> $GITHUB_OUTPUT
-          echo "mp4_url=$MP4_URL" >> $GITHUB_OUTPUT
-
       - name: Publish Reel to @prim.echess via Instagram Graph API
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           REEL_MP4_PATH: output/daily_reel.mp4
         run: |
-          python -c "import json; from pathlib import Path; from publish_instagram import publish_reel_file; ep=json.load(open('output/current_episode.json')); publish_reel_file(Path('output/daily_reel.mp4'), ep['caption'])"
-
-      - name: Clean up temporary release
-        if: always() && steps.temp_release.outputs.tag != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete "${{ steps.temp_release.outputs.tag }}" --yes --cleanup-tag || true
+          python publish_instagram.py
 
       - name: Save episode history to repository
         run: |
           git config user.name "prim-echess-bot"
           git config user.email "bot@users.noreply.github.com"
           git add history.json
-          git diff --staged --quiet || git commit -m "chore: record published episode"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: record published episode"
+            git pull --rebase origin main || true
+            git push
+          fi
