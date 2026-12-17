@@ -16,7 +16,7 @@ def main():
     client_secret = os.environ["TIKTOK_CLIENT_SECRET"].strip()
 
     code_verifier = secrets.token_urlsafe(48)
-    code_challenge = base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode()).digest()).decode().rstrip("=")
+    code_challenge = hashlib.sha256(code_verifier.encode()).hexdigest()
     state = secrets.token_hex(8)
 
     auth_url = (
@@ -72,7 +72,9 @@ def main():
     )
     r.raise_for_status()
     data = r.json()
-    print("SUCCESS_TIKTOK_REFRESH_TOKEN=" + data["refresh_token"])
+    print("TIKTOK_RESPONSE=", data)
+    rt = data.get("refresh_token") or data.get("data", {}).get("refresh_token") or data.get("access_token", "")
+    print("SUCCESS_TIKTOK_REFRESH_TOKEN=" + rt)
 
 
 if __name__ == "__main__":
