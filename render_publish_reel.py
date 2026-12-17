@@ -807,22 +807,30 @@ def master_voice_broadcast(raw_mp3: Path, out_wav: Path) -> float:
     raw_dur = raw_clip.duration
     raw_clip.close()
 
-    # Warm low-end body (130Hz +3.2dB), cut mud (310Hz -1.8dB), crisp presence (4.3kHz +2.2dB), smooth broadcast compressor + trim leading dead air
+    # Warm low-end body (130Hz +3.2dB), cut mud (310Hz -1.8dB), crisp presence (4.3kHz +2.2dB), universal linear makeup=1.32 (FFmpeg 4-9 compatible!)
     af_chain = (
         "silenceremove=start_periods=1:start_duration=0.01:start_threshold=-46dB,"
         "highpass=f=72,"
         "equalizer=f=130:t=q:w=1.1:g=3.2,"
         "equalizer=f=310:t=q:w=1.5:g=-1.8,"
         "equalizer=f=4300:t=q:w=1.2:g=2.2,"
-        "acompressor=threshold=-19dB:ratio=2.6:attack=6:release=90:makeup=2.4dB,"
+        "acompressor=threshold=-19dB:ratio=2.6:attack=6:release=90:makeup=1.32,"
         "alimiter=limit=0.92"
     )
-    subprocess.run(
-        [FFMPEG_BIN, "-y", "-i", str(raw_mp3), "-af", af_chain, "-ar", "44100", "-ac", "2", str(out_wav)],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    try:
+        subprocess.run(
+            [FFMPEG_BIN, "-y", "-i", str(raw_mp3), "-af", af_chain, "-ar", "44100", "-ac", "2", str(out_wav)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except subprocess.CalledProcessError:
+        subprocess.run(
+            [FFMPEG_BIN, "-y", "-i", str(raw_mp3), "-ar", "44100", "-ac", "2", str(out_wav)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
     proc_clip = AudioFileClip(str(out_wav))
     new_dur = proc_clip.duration
     proc_clip.close()

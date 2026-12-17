@@ -282,11 +282,27 @@ STRICT SCHEMA & RULES:
 
 Return ONLY valid JSON."""
 
-    resp = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=prompt,
-        config={"response_mime_type": "application/json"},
-    )
+    models_cascade = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.8-flash",
+        "gemini-2.5-pro",
+    ]
+    last_model_err = None
+    resp = None
+    for m_name in models_cascade:
+        try:
+            resp = client.models.generate_content(
+                model=m_name,
+                contents=prompt,
+                config={"response_mime_type": "application/json"},
+            )
+            break
+        except Exception as me:
+            last_model_err = me
+            continue
+    if resp is None:
+        raise RuntimeError(f"All Gemini models in cascade failed: {last_model_err}")
     text = re.sub(r"^```json\s*|\s*```$", "", resp.text.strip())
     return json.loads(text)
 

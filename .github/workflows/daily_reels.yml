@@ -50,7 +50,7 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           REEL_MP4_PATH: output/daily_reel.mp4
         run: |
-          python publish_instagram.py
+          python publish_instagram.py || (sleep 20 && python publish_instagram.py)
 
       - name: Save episode history to repository
         run: |
