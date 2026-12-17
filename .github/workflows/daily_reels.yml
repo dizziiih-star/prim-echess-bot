@@ -52,6 +52,35 @@ jobs:
         run: |
           python publish_instagram.py || (sleep 20 && python publish_instagram.py)
 
+      - name: Publish to YouTube Shorts (if configured)
+        continue-on-error: true
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          REEL_MP4_PATH: output/daily_reel.mp4
+        run: |
+          if [ -n "$YT_REFRESH_TOKEN" ]; then
+            python publish_youtube.py || (sleep 15 && python publish_youtube.py)
+          else
+            echo "YouTube Shorts secrets not added yet — skipping."
+          fi
+
+      - name: Publish to TikTok (if configured)
+        continue-on-error: true
+        env:
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          TIKTOK_MODE: ${{ secrets.TIKTOK_MODE }}
+          REEL_MP4_PATH: output/daily_reel.mp4
+        run: |
+          if [ -n "$TIKTOK_REFRESH_TOKEN" ]; then
+            python publish_tiktok.py
+          else
+            echo "TikTok secrets not added yet — skipping."
+          fi
+
       - name: Save episode history to repository
         run: |
           git config user.name "prim-echess-bot"
