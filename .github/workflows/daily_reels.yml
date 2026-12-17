@@ -28,10 +28,10 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Install FFmpeg
+      - name: Install FFmpeg and Stockfish chess engine
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg stockfish
 
       - name: Install Python dependencies
         run: |

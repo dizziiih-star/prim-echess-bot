@@ -807,9 +807,8 @@ def master_voice_broadcast(raw_mp3: Path, out_wav: Path) -> float:
     raw_dur = raw_clip.duration
     raw_clip.close()
 
-    # Warm low-end body (130Hz +3.2dB), cut mud (310Hz -1.8dB), crisp presence (4.3kHz +2.2dB), universal linear makeup=1.32 (FFmpeg 4-9 compatible!)
+    # Warm low-end body (130Hz +3.2dB), cut mud (310Hz -1.8dB), crisp presence (4.3kHz +2.2dB) — NO silenceremove so leading consonants are never clipped!
     af_chain = (
-        "silenceremove=start_periods=1:start_duration=0.01:start_threshold=-46dB,"
         "highpass=f=72,"
         "equalizer=f=130:t=q:w=1.1:g=3.2,"
         "equalizer=f=310:t=q:w=1.5:g=-1.8,"
@@ -1054,7 +1053,8 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
         is_dram = bool(st.get("badge") in ("!!", "??", "#") or st.get("is_vs_intro"))
         wav_p, words = asyncio.run(synth_step_with_words(st["narration"], is_dramatic=is_dram))
         aclip = AudioFileClip(str(wav_p))
-        pad_tail = 0.48 if idx == len(steps) - 1 else (0.20 if st.get("is_vs_intro") else 0.12)
+        # Give the final climax / checkmate step 1.30 full seconds of visual breathing room so the video NEVER feels cut off!
+        pad_tail = 1.30 if idx == len(steps) - 1 else (0.22 if st.get("is_vs_intro") else 0.14)
         dur = aclip.duration + pad_tail
         chunks = build_karaoke_chunks(words, st["narration"], aclip.duration)
         step_media.append({"clip": aclip, "dur": dur, "chunks": chunks})

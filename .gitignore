@@ -1,4 +1,5 @@
 .venv/
+bin/
 __pycache__/
 output/
 *.mp4
