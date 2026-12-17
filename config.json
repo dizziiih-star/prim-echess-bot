@@ -15,7 +15,7 @@
     "target_duration_sec": 35
   },
   "schedule": {
-    "posts_per_day": 2,
-    "times_local": ["09:00", "18:00"]
+    "posts_per_day": 3,
+    "times_local": ["07:00", "13:00", "19:00"]
   }
 }

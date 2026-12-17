@@ -1,9 +1,9 @@
-name: Daily Chess Reels (08:00 & 19:00)
+name: Daily Chess Reels (07:00, 13:00 & 19:00)
 
 on:
   schedule:
-    # Spoustime v :47 mimo globalni spicku GitHubu (:00), takze ~5min render vyjde presne kolem 08:00 a 19:00 CET
-    - cron: '47 6,17 * * *'
+    # Spoustime v :47 UTC (05:47, 11:47, 17:47 UTC = 06:47, 12:47, 18:47 CET), takze ~5min render vyjde kolem 07:00, 13:00 a 19:00
+    - cron: '47 5,11,17 * * *'
   workflow_dispatch:
 
 permissions:
