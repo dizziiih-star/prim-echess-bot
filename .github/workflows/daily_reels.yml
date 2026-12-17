@@ -56,9 +56,8 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           REEL_MP4_PATH: output/daily_reel.mp4
-          REEL_VIDEO_URL: ${{ steps.temp_release.outputs.mp4_url }}
         run: |
-          python -c "import json, os; from pathlib import Path; from publish_instagram import ensure_public_video_url, publish_reel; ep=json.load(open('output/current_episode.json')); url=ensure_public_video_url(Path('output/daily_reel.mp4'), os.environ.get('REEL_VIDEO_URL','')); publish_reel(url, ep['caption'])"
+          python -c "import json; from pathlib import Path; from publish_instagram import publish_reel_file; ep=json.load(open('output/current_episode.json')); publish_reel_file(Path('output/daily_reel.mp4'), ep['caption'])"
 
       - name: Clean up temporary release
         if: always() && steps.temp_release.outputs.tag != ''
