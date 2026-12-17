@@ -4,6 +4,7 @@ import io
 import json
 import math
 import os
+import subprocess
 import re
 import wave
 from pathlib import Path
@@ -755,7 +756,18 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
         chunks = build_karaoke_chunks(words, st["narration"], aclip.duration)
         step_media.append({"clip": aclip, "dur": dur, "chunks": chunks})
 
-    frames = []
+    frames_written = 0
+    total_audio_path = TEMP_DIR / "final_audio.wav"
+    # We'll stream raw RGB24 frames directly to ffmpeg so RAM usage stays < 200 MB (no OOM on 7GB runners!)
+    ffmpeg_cmd = [
+        "ffmpeg", "-y",
+        "-f", "rawvideo", "-vcodec", "rawvideo",
+        "-s", f"{WIDTH}x{HEIGHT}", "-pix_fmt", "rgb24", "-r", str(FPS),
+        "-i", "-",
+        "-c:v", "libx264", "-preset", "medium", "-b:v", "8000k", "-pix_fmt", "yuv420p",
+        str(TEMP_DIR / "video_only.mp4"),
+    ]
+    proc = subprocess.Popen(ffmpeg_cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     audio_layers = []
     cur_time = 0.0
     live_board = chess.Board()
@@ -790,7 +802,8 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
                         active_chunk = ch
                         break
                 fr = render_vs_intro_frame(intro_bg_board, top_player, bot_player, top_av_big, bot_av_big, t_local, active_chunk, accent)
-                frames.append(np.array(fr.convert("RGB")))
+                proc.stdin.write(np.array(fr.convert("RGB")).tobytes())
+                frames_written += 1
             cur_time += step_dur
             continue
 
@@ -925,35 +938,41 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
             cdraw.text((WIDTH // 2, pill_y), pill_txt, font=pill_font, fill=(228, 234, 245, 248), anchor="mm")
             cdraw.text((WIDTH // 2, pill_y + 64), "@prim.echess", font=brand_font, fill=(142, 154, 176, 155), anchor="mm")
 
-            frames.append(np.array(canvas.convert("RGB")))
+            proc.stdin.write(np.array(canvas.convert("RGB")).tobytes())
+            frames_written += 1
 
         cam_zoom = target_zoom
         cam_fx, cam_fy = target_fx, target_fy
         cur_eval = target_eval
         cur_time += step_dur
 
-    total_dur = len(frames) / FPS
+    proc.stdin.close()
+    proc.wait()
+    if proc.returncode != 0:
+        raise RuntimeError(f"ffmpeg video stream failed with code {proc.returncode}")
+
+    total_dur = frames_written / FPS
     beat_wav = TEMP_DIR / "chess_beat.wav"
     generate_chess_beat(total_dur, beat_wav)
     beat_clip = AudioFileClip(str(beat_wav))
     audio_layers.insert(0, beat_clip)
 
     final_audio = CompositeAudioClip(audio_layers).with_duration(total_dur)
-    video_clip = ImageSequenceClip(frames, fps=FPS).with_audio(final_audio)
-    video_clip.write_videofile(
+    final_audio.write_audiofile(str(total_audio_path), fps=44100, logger=None)
+
+    mux_cmd = [
+        "ffmpeg", "-y",
+        "-i", str(TEMP_DIR / "video_only.mp4"),
+        "-i", str(total_audio_path),
+        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",
         str(out_mp4),
-        codec="libx264",
-        audio_codec="aac",
-        bitrate="8000k",
-        audio_bitrate="192k",
-        preset="medium",
-        logger=None,
-    )
+    ]
+    subprocess.run(mux_cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     for sm in step_media:
         sm["clip"].close()
     beat_clip.close()
-    video_clip.close()
+    final_audio.close()
     return out_mp4
 
 
