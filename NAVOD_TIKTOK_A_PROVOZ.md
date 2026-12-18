@@ -85,6 +85,4 @@ $env:YT_CLIENT_SECRET = "<viz Google Cloud → Auth Platform → Clients>"
 - `render_publish_reel.py` – 60 fps render videa
 - `publish_instagram.py`, `publish_youtube.py`, `publish_tiktok.py` – nahrávání
 - `.github/workflows/daily_reels.yml` – plánovač
-- `history.json` – už použitá témata
-</Content>
-<parameter name="Overwrite">true
+- `history.json` – už použitá témata a historie formátů

@@ -15,10 +15,10 @@ def main():
     print("1/2 Generating & verifying original chess episode...")
     ep = generate_episode(ep_json)
 
-    print(f"2/2 Rendering 60fps Reel: {ep['title']}...")
+    print(f"2/2 Rendering 60fps Reel [{ep.get('format', 'GM_LEGEND')}]: {ep['title']}...")
     render_episode(ep, out_mp4)
 
-    save_history(ep["title"])
+    save_history(ep["title"], ep.get("format"))
     print(f"Done! Video ready at: {out_mp4}")
 
 

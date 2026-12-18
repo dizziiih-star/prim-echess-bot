@@ -13,10 +13,14 @@ import chess
 import edge_tts
 import numpy as np
 import resvg_py
-from moviepy import AudioFileClip, CompositeAudioClip
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from generate_episode import AVAILABLE_PLAYERS, sanitize_ascii_label
+from generate_episode import (
+    AVAILABLE_PLAYERS,
+    analyze_and_verify_game,
+    ensure_format_metadata,
+    sanitize_ascii_label,
+)
 
 BASE_DIR = Path(__file__).parent
 ASSETS_DIR = BASE_DIR / "assets"
@@ -24,7 +28,7 @@ FONTS_DIR = ASSETS_DIR / "fonts"
 PIECES_DIR = ASSETS_DIR / "pieces" / "mpchess"
 AVATARS_DIR = ASSETS_DIR / "avatars"
 OUTPUT_DIR = BASE_DIR / "output"
-TEMP_DIR = OUTPUT_DIR / "temp_cache_v5"
+TEMP_DIR = OUTPUT_DIR / "temp_cache_v6"
 OUTPUT_DIR.mkdir(exist_ok=True)
 TEMP_DIR.mkdir(exist_ok=True)
 
@@ -50,6 +54,32 @@ BADGE_STYLES = {
     "?!": {"bg": (228, 156, 42), "text": "?!", "ring": (250, 190, 75)},
     "??": {"bg": (222, 54, 50),  "text": "??", "ring": (255, 96, 90)},
     "#":  {"bg": (238, 172, 24), "text": "#",  "ring": (255, 218, 80)},
+    "?":  {"bg": (26, 142, 212), "text": "?",  "ring": (68, 222, 255)},
+}
+
+FORMAT_PALETTES = {
+    "TACTICAL_PUZZLE": {
+        "primary": (46, 238, 224),
+        "secondary": (255, 212, 75),
+        "top_piece": "wQ",
+        "bot_piece": "wN",
+    },
+    "OPENING_TRAP": {
+        "primary": (42, 228, 174),
+        "secondary": (245, 198, 72),
+        "top_piece": "wN",
+        "bot_piece": "wQ",
+    },
+    "BLUNDER_PUNISH": {
+        "primary": (255, 94, 94),
+        "secondary": (46, 238, 224),
+        "top_piece": "wQ",
+        "bot_piece": "wN",
+    },
+    "GM_LEGEND": {
+        "primary": (96, 185, 255),
+        "secondary": (245, 195, 70),
+    },
 }
 
 
@@ -104,7 +134,6 @@ def cubic_bezier(t: float, x1: float, y1: float, x2: float, y2: float) -> float:
     t = min(1.0, max(0.0, t))
     if t <= 0.0 or t >= 1.0:
         return t
-    # Newton-Raphson solve for parametric u where x(u) == t
     u = t
     for _ in range(6):
         om = 1.0 - u
@@ -144,7 +173,6 @@ class SmoothSpring:
         self.zeta = zeta
 
     def step(self, target: float, dt: float = DT) -> float:
-        # Sub-step twice for unconditional numerical accuracy
         h = dt * 0.5
         for _ in range(2):
             force = (self.omega ** 2) * (target - self.pos) - 2.0 * self.zeta * self.omega * self.vel
@@ -154,12 +182,12 @@ class SmoothSpring:
 
 
 def paste_subpixel_rgba(dst: Image.Image, src: Image.Image, center_x: float, center_y: float, scale: float = 1.0, opacity: float = 1.0):
-    """Composites `src` onto `dst` with TRUE floating-point sub-pixel translation & smooth scaling (zero 1px stair-stepping!)."""
+    """Composites `src` onto `dst` with TRUE floating-point sub-pixel translation & smooth scaling."""
     if opacity <= 0.005 or scale <= 0.01:
         return
     sw, sh = src.size
     tw = sw * scale
-    th = th_f = sh * scale
+    th_f = sh * scale
 
     left_f = center_x - tw * 0.5
     top_f = center_y - th_f * 0.5
@@ -173,7 +201,6 @@ def paste_subpixel_rgba(dst: Image.Image, src: Image.Image, center_x: float, cen
     if out_w < 2 or out_h < 2:
         return
 
-    # Inverse affine matrix mapping output pixel (u, v) -> source pixel ((u - fx)/scale, (v - fy)/scale)
     inv_s = 1.0 / scale
     affine_params = (inv_s, 0.0, -fx * inv_s, 0.0, inv_s, -fy * inv_s)
     warped = src.transform((out_w, out_h), Image.Transform.AFFINE, affine_params, resample=Image.Resampling.BICUBIC)
@@ -183,7 +210,6 @@ def paste_subpixel_rgba(dst: Image.Image, src: Image.Image, center_x: float, cen
         a = a.point(lambda v: int(v * opacity))
         warped = Image.merge("RGBA", (r, g, b, a))
 
-    # Clip safely to destination bounds
     dx0 = max(0, ix)
     dy0 = max(0, iy)
     dx1 = min(dst.width, ix + out_w)
@@ -231,6 +257,7 @@ GLOW_CACHE = {
     "?!": make_ambient_glow((235, 160, 45), 0.26),
     "??": make_ambient_glow((235, 55, 55), 0.36),
     "#": make_ambient_glow((250, 190, 40), 0.40),
+    "?": make_ambient_glow((46, 205, 250), 0.34),
 }
 
 
@@ -244,12 +271,10 @@ def build_master_badges() -> dict[str, Image.Image]:
     for key, st in BADGE_STYLES.items():
         im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
-        # Soft drop shadow
         sh = Image.new("RGBA", (S, S), (0, 0, 0, 0))
         ImageDraw.Draw(sh).ellipse([c - rad, c - rad + 8, c + rad, c + rad + 8], fill=(0, 0, 0, 145))
         sh = sh.filter(ImageFilter.GaussianBlur(radius=7))
         im.alpha_composite(sh)
-        # Main badge circle + crisp white border
         d.ellipse([c - rad, c - rad, c + rad, c + rad], fill=(*st["bg"], 255), outline=(255, 255, 255, 252), width=10)
         d.text((c, c - 2), st["text"], font=bfont, fill=(255, 255, 255, 255), anchor="mm")
         masters[key] = im
@@ -273,8 +298,31 @@ def prepare_circular_avatar(img_path: Path, size: int) -> Image.Image:
     return out
 
 
+def build_vector_medallion(svg_name: str, accent_rgb: tuple[int, int, int], size: int = 58) -> Image.Image:
+    """Renders a sleek circular dark-glass vector chess-piece medallion for non-GM format cards."""
+    S = size * 2
+    med = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(med)
+    d.ellipse([2, 2, S - 3, S - 3], fill=(16, 20, 30, 255))
+    d.ellipse([10, 10, S - 11, S - 11], fill=(*accent_rgb, 36))
+
+    p_px = int(S * 0.68)
+    svg = (PIECES_DIR / f"{svg_name}.svg").read_text(encoding="utf-8")
+    svg = re.sub(r'width="[^"]*"', f'width="{p_px}"', svg, count=1)
+    svg = re.sub(r'height="[^"]*"', f'height="{p_px}"', svg, count=1)
+    png_bytes = resvg_py.svg_to_bytes(svg_string=svg, width=p_px, height=p_px)
+    p_im = Image.open(io.BytesIO(png_bytes)).convert("RGBA")
+    med.alpha_composite(p_im, ((S - p_px) // 2, (S - p_px) // 2))
+
+    mask = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(mask).ellipse([0, 0, S - 1, S - 1], fill=255)
+    clipped = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    clipped.paste(med, (0, 0), mask)
+    return clipped.resize((size, size), resample=Image.Resampling.LANCZOS)
+
+
 def load_piece_sprites(px_size: int) -> tuple[dict[str, Image.Image], dict[str, Image.Image], dict[str, Image.Image]]:
-    """Returns (combined_stationary_sprites, pure_piece_sprites, pure_shadow_sprites) for realistic 2.5D glide lift!"""
+    """Returns (combined_stationary_sprites, pure_piece_sprites, pure_shadow_sprites) for realistic 2.5D glide lift."""
     combined: dict[str, Image.Image] = {}
     pure_piece: dict[str, Image.Image] = {}
     pure_shadow: dict[str, Image.Image] = {}
@@ -382,6 +430,7 @@ def render_supersampled_board(
     badge_elapsed_sec: float = 0.0,
     arrows: list | None = None,
     in_check_sq: int | None = None,
+    static_hl_move: chess.Move | None = None,
 ) -> Image.Image:
     B = INTERNAL_BOARD_PX
     sq_size = B // 8
@@ -393,10 +442,10 @@ def render_supersampled_board(
 
     eased_m = piece_glide_curve(t_move)
 
-    # Smooth fade-in of move highlight squares
-    if move:
-        hl_alpha = int(255 * min(1.0, t_move * 3.2))
-        for sq, is_dest in ((move.from_square, False), (move.to_square, True)):
+    hl_mv = move or static_hl_move
+    if hl_mv:
+        hl_alpha = int(255 * min(1.0, t_move * 3.2)) if move else 245
+        for sq, is_dest in ((hl_mv.from_square, False), (hl_mv.to_square, True)):
             f = chess.square_file(sq)
             r = chess.square_rank(sq)
             col, row = (7 - f, r) if flip else (f, 7 - r)
@@ -405,7 +454,7 @@ def render_supersampled_board(
             x0, y0 = col * sq_size, row * sq_size
             hdraw.rectangle([x0, y0, x0 + sq_size, y0 + sq_size], fill=(*base_c, hl_alpha))
 
-            if is_dest and badge in ("!!", "#") and badge_elapsed_sec > 0:
+            if is_dest and badge in ("!!", "#", "?") and badge_elapsed_sec > 0:
                 fade_in = min(1.0, badge_elapsed_sec / 0.18)
                 pulse_a = int(95 * fade_in * (0.60 + 0.40 * math.sin(badge_elapsed_sec * 6.5)))
                 gcol = BADGE_STYLES[badge]["ring"]
@@ -417,7 +466,7 @@ def render_supersampled_board(
         r = chess.square_rank(in_check_sq)
         col, row = (7 - f, r) if flip else (f, 7 - r)
         x0, y0 = col * sq_size, row * sq_size
-        chk_fade = min(1.0, max(0.0, (eased_m - 0.72) / 0.28))
+        chk_fade = min(1.0, max(0.0, (eased_m - 0.72) / 0.28)) if move else 1.0
         hdraw.rectangle([x0, y0, x0 + sq_size, y0 + sq_size], fill=(228, 50, 50, int(210 * chk_fade)))
         hdraw.rectangle([x0 + 3, y0 + 3, x0 + sq_size - 3, y0 + sq_size - 3], outline=(255, 140, 140, int(215 * chk_fade)), width=5)
 
@@ -455,7 +504,7 @@ def render_supersampled_board(
             else:
                 board_img.alpha_composite(sp, (int(round(cx - sp.width * 0.5)), int(round(cy - sp.height * 0.5))))
 
-    # Sub-pixel gliding moving piece with realistic 2.5D shadow separation!
+    # Sub-pixel gliding moving piece with 2.5D shadow separation
     if move and moving_piece:
         sx, sy = sq_xy(move.from_square, sq_size, flip=flip)
         ex, ey = sq_xy(move.to_square, sq_size, flip=flip)
@@ -465,7 +514,6 @@ def render_supersampled_board(
 
         if t_move < 0.999:
             sym = moving_piece.symbol()
-            # Shadow glides along the board surface while piece lifts slightly above it
             paste_subpixel_rgba(
                 board_img,
                 pure_shadows[sym],
@@ -486,12 +534,13 @@ def render_supersampled_board(
             sp = sprites[moving_piece.symbol()]
             board_img.alpha_composite(sp, (int(round(ex - sp.width * 0.5)), int(round(ey - sp.height * 0.5))))
 
-    # Sub-pixel elastic Master Badge + Shockwave Ring
-    if badge and badge in BADGE_STYLES and move and badge_elapsed_sec > 0.0:
+    # Sub-pixel elastic Master Badge + Shockwave Ring (works on both live moves and static Cold-Open previews!)
+    badge_anchor_mv = move or static_hl_move
+    if badge and badge in BADGE_STYLES and badge_anchor_mv and badge_elapsed_sec > 0.0:
         st = BADGE_STYLES[badge]
-        tx, ty = sq_xy(move.to_square, sq_size, flip=flip)
-        bx = min(B - sq_size * 0.35, tx + sq_size * 0.35)
-        by = max(sq_size * 0.35, ty - sq_size * 0.35)
+        tx, ty = sq_xy(badge_anchor_mv.to_square, sq_size, flip=flip)
+        bx_b = min(B - sq_size * 0.35, tx + sq_size * 0.35)
+        by_b = max(sq_size * 0.35, ty - sq_size * 0.35)
 
         if badge_elapsed_sec < 0.55:
             rp = badge_elapsed_sec / 0.55
@@ -500,14 +549,18 @@ def render_supersampled_board(
             r_alpha = int(220 * (1.0 - rp) ** 1.5)
             fx_layer = Image.new("RGBA", (B, B), (0, 0, 0, 0))
             fdraw = ImageDraw.Draw(fx_layer)
-            fdraw.ellipse([bx - r_rad, by - r_rad, bx + r_rad, by + r_rad], outline=(*st["ring"], r_alpha), width=max(2, int(6 * scale * (1.0 - 0.5 * rp))))
-            if badge in ("!!", "#"):
+            fdraw.ellipse(
+                [bx_b - r_rad, by_b - r_rad, bx_b + r_rad, by_b + r_rad],
+                outline=(*st["ring"], r_alpha),
+                width=max(2, int(6 * scale * (1.0 - 0.5 * rp))),
+            )
+            if badge in ("!!", "#", "?"):
                 for k in range(8):
                     ang = k * (math.pi / 4.0) + 0.25 + rp * 0.18
                     d0 = sq_size * (0.22 + 0.42 * eased_r)
                     d1 = d0 + sq_size * 0.14 * (1.0 - rp)
                     fdraw.line(
-                        [(bx + d0 * math.cos(ang), by + d0 * math.sin(ang)), (bx + d1 * math.cos(ang), by + d1 * math.sin(ang))],
+                        [(bx_b + d0 * math.cos(ang), by_b + d0 * math.sin(ang)), (bx_b + d1 * math.cos(ang), by_b + d1 * math.sin(ang))],
                         fill=(255, 255, 255, r_alpha),
                         width=max(2, int(5 * scale)),
                     )
@@ -517,12 +570,11 @@ def render_supersampled_board(
         target_diam = sq_size * 0.54
         badge_scale = (target_diam / 168.0) * max(0.05, pop_s)
         fade_b = min(1.0, badge_elapsed_sec / 0.08)
-        paste_subpixel_rgba(board_img, MASTER_BADGES[badge], bx, by, scale=badge_scale, opacity=fade_b)
+        paste_subpixel_rgba(board_img, MASTER_BADGES[badge], bx_b, by_b, scale=badge_scale, opacity=fade_b)
 
     return board_img
 
 
-# Pre-build rounded viewport mask once
 BOARD_MASK = Image.new("L", (DISPLAY_BOARD_PX * 2, DISPLAY_BOARD_PX * 2), 0)
 ImageDraw.Draw(BOARD_MASK).rounded_rectangle([0, 0, DISPLAY_BOARD_PX * 2 - 1, DISPLAY_BOARD_PX * 2 - 1], radius=48, fill=255)
 BOARD_MASK = BOARD_MASK.resize((DISPLAY_BOARD_PX, DISPLAY_BOARD_PX), resample=Image.Resampling.LANCZOS)
@@ -554,60 +606,145 @@ def crop_and_frame_board_subpixel(hi_board: Image.Image, zoom: float, cam_fx: fl
     return out
 
 
-def draw_player_bar(
+def draw_info_card_bar(
     canvas: Image.Image,
     x: int,
     y: int,
     w: int,
-    avatar: Image.Image,
-    name: str,
+    medallion: Image.Image,
+    title: str,
     tag_text: str,
     tag_color: tuple[int, int, int],
     subtitle: str,
     ring_color: tuple[int, int, int],
     active_blend: float,
-    material_text: str = "",
+    right_pill_text: str = "",
+    right_pill_accent: tuple[int, int, int] | None = None,
 ):
-    """Smoothly blends `active_blend` in [0..1] at 60fps so turn indicator glows smoothly instead of snapping."""
+    """Unified 60fps sleek dark-glass header/footer card used for GM player bars AND non-GM format cards."""
     h = 80
     layer = Image.new("RGBA", (w + 4, h + 4), (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
 
     ab = min(1.0, max(0.0, active_blend))
-    bg_alpha = int(165 + 52 * ab)
+    bg_alpha = int(172 + 48 * ab)
     b_r = int(255 * (1 - ab) + ring_color[0] * ab)
     b_g = int(255 * (1 - ab) + ring_color[1] * ab)
     b_b = int(255 * (1 - ab) + ring_color[2] * ab)
-    b_a = int(30 + 115 * ab)
-    draw.rounded_rectangle([2, 2, w + 2, h + 2], radius=20, fill=(22, 26, 36, bg_alpha), outline=(b_r, b_g, b_b, b_a), width=2)
+    b_a = int(34 + 125 * ab)
+    draw.rounded_rectangle([2, 2, w + 2, h + 2], radius=20, fill=(20, 24, 34, bg_alpha), outline=(b_r, b_g, b_b, b_a), width=2)
 
-    av_s = avatar.width
+    av_s = medallion.width
     ax, ay = 14, 2 + (h - av_s) // 2
-    ring_a = int(60 + 180 * ab)
+    ring_a = int(70 + 175 * ab)
     draw.ellipse([ax - 3, ay - 3, ax + av_s + 3, ay + av_s + 3], outline=(b_r, b_g, b_b, ring_a), width=3)
-    layer.alpha_composite(avatar, (ax, ay))
+    layer.alpha_composite(medallion, (ax, ay))
 
     tx = ax + av_s + 16
-    name_font = load_font(25, weight="bold")
-    tag_font = load_font(16, weight="bold")
-    sub_font = load_font(19, weight="regular")
+    name_font = load_font(24, weight="bold")
+    tag_font = load_font(15, weight="bold")
+    sub_font = load_font(18, weight="regular")
 
-    draw.text((tx, 27), name, font=name_font, fill=(245, 247, 252, 255), anchor="lm")
-    nw = draw.textlength(name, font=name_font)
-
-    px0 = int(tx + nw + 12)
-    tw = int(draw.textlength(tag_text, font=tag_font)) + 20
-    draw.rounded_rectangle([px0, 14, px0 + tw, 40], radius=10, fill=(*tag_color, 45), outline=(*tag_color, 165), width=1)
-    draw.text((px0 + tw // 2, 27), tag_text, font=tag_font, fill=(*tag_color, 255), anchor="mm")
-    draw.text((tx, 58), subtitle, font=sub_font, fill=(148, 160, 184, 235), anchor="lm")
-
-    if material_text:
-        m_font = load_font(20, weight="bold")
-        mw = int(draw.textlength(material_text, font=m_font)) + 26
+    right_reserved = 0
+    if right_pill_text:
+        m_font = load_font(19, weight="bold")
+        mw = int(draw.textlength(right_pill_text, font=m_font)) + 26
+        right_reserved = mw + 24
         mx1 = w - 14
         mx0 = mx1 - mw
-        draw.rounded_rectangle([mx0, 24, mx1, 60], radius=12, fill=(38, 44, 58, 230), outline=(255, 255, 255, 40), width=1)
-        draw.text(((mx0 + mx1) // 2, 42), material_text, font=m_font, fill=(230, 236, 245, 245), anchor="mm")
+        p_bg = (*right_pill_accent, 46) if right_pill_accent else (38, 44, 58, 230)
+        p_out = (*right_pill_accent, 185) if right_pill_accent else (255, 255, 255, 45)
+        p_txt = (*right_pill_accent, 255) if right_pill_accent else (232, 238, 248, 248)
+        draw.rounded_rectangle([mx0, 24, mx1, 60], radius=12, fill=p_bg, outline=p_out, width=1)
+        draw.text(((mx0 + mx1) // 2, 42), right_pill_text, font=m_font, fill=p_txt, anchor="mm")
+
+    tw_tag = (int(draw.textlength(tag_text, font=tag_font)) + 20) if tag_text else 0
+    max_title_w = w - tx - tw_tag - right_reserved - 24
+    disp_title = title
+    while len(disp_title) > 6 and draw.textlength(disp_title, font=name_font) > max_title_w:
+        disp_title = disp_title[:-1].rstrip()
+
+    draw.text((tx, 27), disp_title, font=name_font, fill=(246, 248, 253, 255), anchor="lm")
+    nw = draw.textlength(disp_title, font=name_font)
+
+    if tag_text:
+        px0 = int(tx + nw + 12)
+        draw.rounded_rectangle([px0, 14, px0 + tw_tag, 40], radius=10, fill=(*tag_color, 46), outline=(*tag_color, 175), width=1)
+        draw.text((px0 + tw_tag // 2, 27), tag_text, font=tag_font, fill=(*tag_color, 255), anchor="mm")
+
+    max_sub_w = w - tx - right_reserved - 16
+    disp_sub = subtitle
+    while len(disp_sub) > 8 and draw.textlength(disp_sub, font=sub_font) > max_sub_w:
+        disp_sub = disp_sub[:-1].rstrip()
+    draw.text((tx, 58), disp_sub, font=sub_font, fill=(152, 165, 190, 238), anchor="lm")
+
+    canvas.alpha_composite(layer, (x - 2, y - 2))
+
+
+def draw_puzzle_countdown_bar(
+    canvas: Image.Image,
+    x: int,
+    y: int,
+    w: int,
+    t_local: float,
+    step_dur: float,
+    hero_side: str,
+):
+    """Renders an interactive 60fps 2x-supersampled Countdown Challenge Bar right below the chessboard."""
+    h = 80
+    prog = min(1.0, max(0.0, t_local / max(0.1, step_dur)))
+    rem = 1.0 - prog
+
+    # Color transitions smoothly: Electric Cyan -> Warm Gold -> Urgent Coral in final second
+    if rem > 0.45:
+        u = (1.0 - rem) / 0.55
+        c_bar = (
+            int(46 + (250 - 46) * u),
+            int(238 + (205 - 238) * u),
+            int(224 + (70 - 224) * u),
+        )
+    else:
+        u = (0.45 - rem) / 0.45
+        c_bar = (
+            int(250 + (255 - 250) * u),
+            int(205 + (88 - 205) * u),
+            int(70 + (88 - 70) * u),
+        )
+
+    pulse = 0.5 + 0.5 * math.sin(t_local * 9.0)
+    layer = Image.new("RGBA", (w + 4, h + 4), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+
+    border_a = int(175 + 75 * pulse)
+    draw.rounded_rectangle([2, 2, w + 2, h + 2], radius=20, fill=(18, 24, 36, 238), outline=(*c_bar, border_a), width=2)
+
+    # Left circular live countdown dial (3 -> 2 -> 1)
+    sec_num = max(1, min(3, int(math.ceil(rem * 3.0))))
+    dial_r = 26
+    dcx, dcy = 42, 42
+    draw.ellipse([dcx - dial_r, dcy - dial_r, dcx + dial_r, dcy + dial_r], fill=(*c_bar, 42), outline=(*c_bar, 235), width=3)
+    num_font = load_font(27, weight="black")
+    draw.text((dcx, dcy - 1), str(sec_num), font=num_font, fill=(255, 255, 255, 255), anchor="mm")
+
+    # Top title + Right prompt
+    tx0 = 84
+    tx1 = w - 18
+    title_font = load_font(21, weight="black")
+    hint_font = load_font(16, weight="bold")
+    draw.text((tx0, 26), "FIND THE BRILLIANT  !!", font=title_font, fill=(248, 250, 255, 255), anchor="lm")
+    draw.text((tx1, 26), f"{hero_side.upper()} TO MOVE  •  PAUSE", font=hint_font, fill=(*c_bar, 250), anchor="rm")
+
+    # 2x-supersampled horizontal draining progress bar for buttery 0.5px 60fps glide
+    track_w = tx1 - tx0
+    track_h = 15
+    S = 2
+    tr_hi = Image.new("RGBA", (track_w * S, track_h * S), (0, 0, 0, 0))
+    td = ImageDraw.Draw(tr_hi)
+    td.rounded_rectangle([0, 0, track_w * S - 1, track_h * S - 1], radius=7 * S, fill=(36, 44, 60, 235))
+    fill_w = max(track_h * S, int(round(track_w * S * max(0.03, rem))))
+    td.rounded_rectangle([0, 0, fill_w - 1, track_h * S - 1], radius=7 * S, fill=(*c_bar, 255))
+    tr_sm = tr_hi.resize((track_w, track_h), resample=Image.Resampling.BILINEAR)
+    layer.alpha_composite(tr_sm, (tx0, 48))
 
     canvas.alpha_composite(layer, (x - 2, y - 2))
 
@@ -637,7 +774,11 @@ def draw_eval_bar_subpixel(canvas: Image.Image, x: int, y: int, w: int, h: int, 
 
     cdraw = ImageDraw.Draw(canvas)
     efont = load_font(14, weight="bold")
-    if bf >= 0.5:
+    if eval_label == "?":
+        # Center mystery badge on eval bar during puzzle challenge
+        cdraw.rounded_rectangle([x + 3, y + h // 2 - 14, x + w - 3, y + h // 2 + 14], radius=7, fill=(24, 34, 48, 240), outline=(46, 238, 224, 180), width=1)
+        cdraw.text((x + w // 2, y + h // 2), "?", font=load_font(15, weight="black"), fill=(46, 238, 224, 255), anchor="mm")
+    elif bf >= 0.5:
         txt_col = (242, 244, 248, 255) if flip else (20, 24, 32, 255)
         cdraw.text((x + w // 2, y + h - 18), eval_label, font=efont, fill=txt_col, anchor="mm")
     else:
@@ -658,13 +799,11 @@ def draw_karaoke_caption_smooth(
         return
 
     pop_t = max(0.0, t_local - chunk["start"])
-    # Smooth entrance: subtle scale 0.91 -> 1.00 + gentle 10px upward float + 0.09s alpha fade
-    sp = spring_pop_curve(min(1.0, pop_t / 0.36), damping=7.8, freq=12.0)
+    sp = spring_pop_curve(min(1.0, pop_t / 0.32), damping=7.8, freq=12.5)
     scale = 0.91 + 0.09 * sp
-    y_offset = (1.0 - smooth_quintic_out(min(1.0, pop_t / 0.24))) * 11.0
-    alpha_in = min(1.0, pop_t / 0.08)
+    y_offset = (1.0 - smooth_quintic_out(min(1.0, pop_t / 0.22))) * 10.0
+    alpha_in = min(1.0, pop_t / 0.07)
 
-    # Fixed master font (ZERO FreeType integer point-size twitch!)
     M_FONT_SIZE = 76
     font = load_font(M_FONT_SIZE, weight="black")
     band_w, band_h = 1280, 300
@@ -682,7 +821,6 @@ def draw_karaoke_caption_smooth(
     line_gap = int(M_FONT_SIZE * 1.22)
     start_y = band_h // 2 - (len(lines) - 1) * line_gap // 2
 
-    # Compute smooth active-word weight for each token (5-frame smooth highlight ramp!)
     n_toks = len(tokens_info)
     weights = []
     for wi, tk in enumerate(tokens_info):
@@ -691,9 +829,9 @@ def draw_karaoke_caption_smooth(
         if t_local < t_on:
             w_val = 0.0
         elif t_local <= t_off:
-            w_val = min(1.0, (t_local - t_on) / 0.075)
+            w_val = min(1.0, (t_local - t_on) / 0.065)
         else:
-            w_val = max(0.0, 1.0 - (t_local - t_off) / 0.075)
+            w_val = max(0.0, 1.0 - (t_local - t_off) / 0.065)
         weights.append(w_val)
 
     for li, (base_i, ltoks) in enumerate(lines):
@@ -706,13 +844,11 @@ def draw_karaoke_caption_smooth(
             cr = int(255 * (1.0 - w_act) + accent_color[0] * w_act)
             cg = int(255 * (1.0 - w_act) + accent_color[1] * w_act)
             cb = int(255 * (1.0 - w_act) + accent_color[2] * w_act)
-            # Subtle vertical lift on active word (-3px at full highlight)
             wy = ly - 3.5 * smooth_quintic_out(w_act)
             draw.text((cur_x + tw * 0.5 + 5, wy + 6), tk["disp"], font=font, fill=(0, 0, 0, 220), anchor="mm")
             draw.text((cur_x + tw * 0.5, wy), tk["disp"], font=font, fill=(cr, cg, cb, 255), anchor="mm")
             cur_x += tw + space_w
 
-    # Scale master down from 76pt -> ~58pt (0.763x) with true sub-pixel placement!
     paste_subpixel_rgba(canvas, master, WIDTH * 0.5, center_y + y_offset, scale=0.763 * scale, opacity=alpha_in)
 
 
@@ -768,27 +904,34 @@ def render_vs_intro_frame(
     chunk: dict,
     accent: tuple[int, int, int],
 ) -> Image.Image:
+    """Snappy ~2.1s GM Matchup Splash (cards lock into frame in 0.36s for instant 0-1s visual hook!)."""
     canvas = BASE_BG.copy().convert("RGBA")
     canvas.alpha_composite(GLOW_CACHE["!!"])
     canvas.alpha_composite(blurred_bg_board, ((WIDTH - 760) // 2, (HEIGHT - 760) // 2 + 40))
 
-    # Silky sub-pixel slide-in + smooth exit transition at the end of intro
-    p_top = cubic_bezier(min(1.0, t_sec / 0.58), 0.16, 1.0, 0.30, 1.0)
-    p_bot = cubic_bezier(min(1.0, max(0.0, (t_sec - 0.10) / 0.58)), 0.16, 1.0, 0.30, 1.0)
+    p_top = cubic_bezier(min(1.0, t_sec / 0.36), 0.16, 1.0, 0.30, 1.0)
+    p_bot = cubic_bezier(min(1.0, max(0.0, (t_sec - 0.06) / 0.36)), 0.16, 1.0, 0.30, 1.0)
 
-    exit_t = max(0.0, (t_sec - (step_dur - 0.24)) / 0.24) if step_dur > 0.6 else 0.0
+    exit_t = max(0.0, (t_sec - (step_dur - 0.20)) / 0.20) if step_dur > 0.5 else 0.0
     exit_ease = cubic_bezier(exit_t, 0.4, 0.0, 1.0, 1.0)
     card_opacity = 1.0 - exit_ease
 
-    top_cx = -420.0 + (WIDTH * 0.5 + 420.0) * p_top - 120.0 * exit_ease
-    bot_cx = (WIDTH + 420.0) - (WIDTH * 0.5 + 420.0) * p_bot + 120.0 * exit_ease
+    top_cx = -420.0 + (WIDTH * 0.5 + 420.0) * p_top - 110.0 * exit_ease
+    bot_cx = (WIDTH + 420.0) - (WIDTH * 0.5 + 420.0) * p_bot + 110.0 * exit_ease
 
     paste_subpixel_rgba(canvas, top_card_sprite, top_cx, 595.0, scale=1.0 - 0.04 * exit_ease, opacity=card_opacity)
     paste_subpixel_rgba(canvas, bot_card_sprite, bot_cx, 1045.0, scale=1.0 - 0.04 * exit_ease, opacity=card_opacity)
 
-    if t_sec >= 0.18:
-        p_vs = spring_pop_curve(min(1.0, (t_sec - 0.18) / 0.48), damping=6.8, freq=13.5)
-        paste_subpixel_rgba(canvas, VS_EMBLEM_SPRITE, WIDTH * 0.5, 820.0, scale=max(0.05, p_vs) * (1.0 - 0.2 * exit_ease), opacity=min(1.0, (t_sec - 0.18) / 0.08) * card_opacity)
+    if t_sec >= 0.10:
+        p_vs = spring_pop_curve(min(1.0, (t_sec - 0.10) / 0.36), damping=6.8, freq=13.5)
+        paste_subpixel_rgba(
+            canvas,
+            VS_EMBLEM_SPRITE,
+            WIDTH * 0.5,
+            820.0,
+            scale=max(0.05, p_vs) * (1.0 - 0.2 * exit_ease),
+            opacity=min(1.0, (t_sec - 0.10) / 0.06) * card_opacity,
+        )
 
     draw_karaoke_caption_smooth(canvas, chunk, t_sec, accent_color=accent, center_y=260)
     brand_font = load_font(24, weight="bold")
@@ -796,18 +939,96 @@ def render_vs_intro_frame(
     return canvas
 
 
+def precompute_cold_open_snapshot(ep: dict) -> tuple[chess.Board, chess.Move | None, list, int | None]:
+    """Deterministically computes the exact climax board position for the 0.0s-2.0s Cold-Open Flash-Forward hook."""
+    b = chess.Board(ep["initial_fen"]) if ep.get("initial_fen") else chess.Board()
+    steps = ep["steps"]
+    target_idx = steps[0].get("preview_step_idx")
+    if target_idx is None:
+        target_idx = len(steps) - 1
+        for si, st in enumerate(steps):
+            if st.get("badge") == "!!":
+                target_idx = si
+                break
+
+    last_mv = None
+    arrows = []
+    for si, st in enumerate(steps):
+        if st.get("is_vs_intro") or st.get("is_cold_open") or st.get("is_puzzle_prompt"):
+            continue
+        mvs = st.get("fast_chain") or ([st["uci"]] if st.get("uci") else [])
+        for u in mvs:
+            mv = chess.Move.from_uci(u)
+            b.push(mv)
+            last_mv = mv
+        if si == target_idx:
+            arrows = st.get("arrows", [])
+            break
+
+    chk_sq = b.king(b.turn) if b.is_check() else None
+    return b, last_mv, arrows, chk_sq
+
+
 # ---------------------------------------------------------------------------
 # Natural Expressive Voice + Studio SM7B Broadcast Mastering
 # ---------------------------------------------------------------------------
 
-def master_voice_broadcast(raw_mp3: Path, out_wav: Path) -> float:
-    """Applies warm podcast/broadcast SM7B EQ, compression, and trims dead leading silence (returns trimmed lead-in seconds)."""
-    # First measure raw duration
-    raw_clip = AudioFileClip(str(raw_mp3))
-    raw_dur = raw_clip.duration
-    raw_clip.close()
+def load_wav_stereo_44k(wav_path: Path, cache: dict[Path, np.ndarray] | None = None) -> np.ndarray:
+    """Loads any audio file as (N, 2) float32 stereo samples at 44100 Hz with zero MoviePy buffer bugs."""
+    if cache is not None and wav_path in cache:
+        return cache[wav_path]
+    arr: np.ndarray | None = None
+    if wav_path.suffix.lower() == ".wav":
+        try:
+            with wave.open(str(wav_path), "rb") as wf:
+                if wf.getnchannels() == 2 and wf.getsampwidth() == 2 and wf.getframerate() == 44100:
+                    raw = wf.readframes(wf.getnframes())
+                    arr = np.frombuffer(raw, dtype=np.int16).astype(np.float32).reshape(-1, 2) / 32768.0
+        except Exception:
+            arr = None
+    if arr is None:
+        res = subprocess.run(
+            [FFMPEG_BIN, "-v", "error", "-i", str(wav_path), "-f", "s16le", "-ac", "2", "-ar", "44100", "-"],
+            capture_output=True,
+            check=True,
+        )
+        arr = np.frombuffer(res.stdout, dtype=np.int16).astype(np.float32).reshape(-1, 2) / 32768.0
+    if cache is not None:
+        cache[wav_path] = arr
+    return arr
 
-    # Warm low-end body (130Hz +3.2dB), cut mud (310Hz -1.8dB), crisp presence (4.3kHz +2.2dB) — NO silenceremove so leading consonants are never clipped!
+
+def audio_duration_sec(audio_path: Path) -> float:
+    samples = load_wav_stereo_44k(audio_path)
+    return float(len(samples)) / 44100.0
+
+
+def mix_stereo_events_to_wav(events: list[tuple[Path, float]], total_dur: float, out_wav: Path, sr: int = 44100):
+    """Sample-accurate 44.1 kHz stereo audio mixer with transparent broadcast soft-knee limiting."""
+    total_samples = max(1, int(round(total_dur * sr)))
+    mix = np.zeros((total_samples, 2), dtype=np.float32)
+    pcm_cache: dict[Path, np.ndarray] = {}
+
+    for wav_p, start_sec in events:
+        s_idx = max(0, int(round(start_sec * sr)))
+        if s_idx >= total_samples:
+            continue
+        clip_arr = load_wav_stereo_44k(wav_p, cache=pcm_cache)
+        n_copy = min(len(clip_arr), total_samples - s_idx)
+        if n_copy > 0:
+            mix[s_idx : s_idx + n_copy] += clip_arr[:n_copy]
+
+    # Transparent soft-knee peak ceiling so voice + !! chime + capture thud never clip above 0 dBFS
+    peak = float(np.max(np.abs(mix)))
+    if peak > 0.96:
+        mix = np.tanh(mix * (0.96 / max(peak * 0.78, 0.96))) * 0.97
+    write_stereo_wav(out_wav, mix[:, 0], mix[:, 1], sr=sr)
+
+
+def master_voice_broadcast(raw_mp3: Path, out_wav: Path) -> float:
+    """Applies warm podcast/broadcast SM7B EQ & compression."""
+    raw_dur = audio_duration_sec(raw_mp3)
+
     af_chain = (
         "highpass=f=72,"
         "equalizer=f=130:t=q:w=1.1:g=3.2,"
@@ -818,30 +1039,28 @@ def master_voice_broadcast(raw_mp3: Path, out_wav: Path) -> float:
     )
     try:
         subprocess.run(
-            [FFMPEG_BIN, "-y", "-i", str(raw_mp3), "-af", af_chain, "-ar", "44100", "-ac", "2", str(out_wav)],
+            [FFMPEG_BIN, "-y", "-i", str(raw_mp3), "-af", af_chain, "-acodec", "pcm_s16le", "-ar", "44100", "-ac", "2", str(out_wav)],
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
     except subprocess.CalledProcessError:
         subprocess.run(
-            [FFMPEG_BIN, "-y", "-i", str(raw_mp3), "-ar", "44100", "-ac", "2", str(out_wav)],
+            [FFMPEG_BIN, "-y", "-i", str(raw_mp3), "-acodec", "pcm_s16le", "-ar", "44100", "-ac", "2", str(out_wav)],
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-    proc_clip = AudioFileClip(str(out_wav))
-    new_dur = proc_clip.duration
-    proc_clip.close()
+    new_dur = audio_duration_sec(out_wav)
     lead_trimmed = max(0.0, min(0.25, raw_dur - new_dur))
     return lead_trimmed
 
 
 async def synth_step_with_words(text: str, is_dramatic: bool = False) -> tuple[Path, list[dict]]:
-    # Natural pitch (+0Hz = zero metallic phase-vocoder artifacts!) + expressive GuyNeural ('Passion') / RogerNeural ('Lively')
-    rate = "+3%" if is_dramatic else "+7%"
+    # Energetic, high-retention pacing (+9% dramatic / +14% setup) at natural +0Hz pitch
+    rate = "+9%" if is_dramatic else "+14%"
     primary_voice = "en-US-GuyNeural"
-    digest = hashlib.md5(f"v5:{primary_voice}:{rate}:{text}".encode("utf-8")).hexdigest()[:14]
+    digest = hashlib.md5(f"v6:{primary_voice}:{rate}:{text}".encode("utf-8")).hexdigest()[:14]
     raw_mp3 = TEMP_DIR / f"tts_raw_{digest}.mp3"
     out_wav = TEMP_DIR / f"tts_master_{digest}.wav"
     meta_p = TEMP_DIR / f"tts_{digest}.json"
@@ -874,7 +1093,7 @@ async def synth_step_with_words(text: str, is_dramatic: bool = False) -> tuple[P
                         for w in words:
                             w["offset"] = max(0.0, w["offset"] - trimmed)
                         meta_p.write_text(json.dumps({"text": text, "words": words}), encoding="utf-8")
-                        await asyncio.sleep(0.12)
+                        await asyncio.sleep(0.10)
                         return out_wav, words
                 except Exception as e:
                     last_err = e
@@ -896,13 +1115,13 @@ def build_karaoke_chunks(words: list[dict], raw_text: str, clip_dur: float) -> l
         cur.append({"disp": disp, "offset": w["offset"]})
         if len(cur) >= 3 or disp.endswith(("!", "?", ".", ",", "...")) or idx == len(words) - 1:
             end_t = words[idx + 1]["offset"] if idx + 1 < len(words) else clip_dur
-            chunks.append({"start": cur[0]["offset"], "end": max(cur[0]["offset"] + 0.14, end_t), "tokens": cur})
+            chunks.append({"start": cur[0]["offset"], "end": max(cur[0]["offset"] + 0.12, end_t), "tokens": cur})
             cur = []
     return chunks
 
 
 # ---------------------------------------------------------------------------
-# Studio Stereo Sound Effects & Minimalist Chess Groove
+# Studio Stereo Sound Effects (Including Puzzle Clock Ticks & Tension Riser!)
 # ---------------------------------------------------------------------------
 
 def write_stereo_wav(path: Path, left: np.ndarray, right: np.ndarray, sr: int = 44100):
@@ -920,9 +1139,9 @@ def generate_studio_sfx() -> dict[str, Path]:
     rng = np.random.default_rng(77)
     bank = {}
 
-    t = np.linspace(0, 0.65, int(sr * 0.65), endpoint=False)
-    sweep = np.sin(2 * np.pi * np.cumsum(np.linspace(190, 38, len(t))) / sr) * np.exp(-5.0 * t) * 0.70
-    air = rng.normal(0, 1, len(t)) * np.exp(-((t - 0.14) ** 2) / 0.012) * 0.24
+    t = np.linspace(0, 0.55, int(sr * 0.55), endpoint=False)
+    sweep = np.sin(2 * np.pi * np.cumsum(np.linspace(195, 40, len(t))) / sr) * np.exp(-5.4 * t) * 0.68
+    air = rng.normal(0, 1, len(t)) * np.exp(-((t - 0.12) ** 2) / 0.010) * 0.24
     p_intro = TEMP_DIR / "sfx_intro.wav"
     write_stereo_wav(p_intro, sweep + air, sweep - air * 0.8)
     bank["intro"] = p_intro
@@ -942,12 +1161,32 @@ def generate_studio_sfx() -> dict[str, Path]:
     write_stereo_wav(p_cap, c, c)
     bank["capture"] = p_cap
 
-    t = np.linspace(0, 0.28, int(sr * 0.28), endpoint=False)
-    env = np.sin(np.pi * (t / 0.28)) ** 1.6
-    whoosh = np.convolve(rng.normal(0, 1, len(t)), np.ones(28) / 28.0, mode="same") * env * 0.38
+    t = np.linspace(0, 0.26, int(sr * 0.26), endpoint=False)
+    env = np.sin(np.pi * (t / 0.26)) ** 1.6
+    whoosh = np.convolve(rng.normal(0, 1, len(t)), np.ones(26) / 26.0, mode="same") * env * 0.38
     p_zoom = TEMP_DIR / "sfx_zoom.wav"
     write_stereo_wav(p_zoom, whoosh * 1.05, np.roll(whoosh, 18) * 0.95)
     bank["zoom"] = p_zoom
+
+    # Precision mechanical chess-clock ticks + subtle rising tension shimmer for TACTICAL_PUZZLE!
+    for ti, f_tick in enumerate([1320.0, 1040.0]):
+        t = np.linspace(0, 0.075, int(sr * 0.075), endpoint=False)
+        click = (
+            np.sin(2 * np.pi * f_tick * t) * np.exp(-88 * t) * 0.42
+            + np.sin(2 * np.pi * (f_tick * 2.35) * t) * np.exp(-140 * t) * 0.24
+            + rng.normal(0, 1, len(t)) * np.exp(-180 * t) * 0.16
+        )
+        p_tk = TEMP_DIR / f"sfx_tick_{ti}.wav"
+        write_stereo_wav(p_tk, click * (1.04 if ti == 0 else 0.92), click * (0.92 if ti == 0 else 1.04))
+        bank[f"tick_{ti}"] = p_tk
+
+    t = np.linspace(0, 0.85, int(sr * 0.85), endpoint=False)
+    r_env = (t / 0.85) ** 2.2 * np.sin(np.pi * np.minimum(1.0, (0.85 - t) / 0.08 + 0.2))
+    r_freq = np.cumsum(np.linspace(260.0, 680.0, len(t))) / sr
+    riser = np.sin(2 * np.pi * r_freq) * r_env * 0.16
+    p_riser = TEMP_DIR / "sfx_riser.wav"
+    write_stereo_wav(p_riser, riser * 0.95, np.roll(riser, 12) * 1.05)
+    bank["riser"] = p_riser
 
     t = np.linspace(0, 0.75, int(sr * 0.75), endpoint=False)
     ch_l, ch_r = np.zeros_like(t), np.zeros_like(t)
@@ -987,7 +1226,7 @@ def generate_chess_beat(duration: float, out_wav: Path):
     sr = 44100
     n = int(sr * duration)
     t = np.arange(n) / sr
-    beat = 60.0 / 122.0
+    beat = 60.0 / 124.0
     step_8th = beat / 2.0
 
     arp_freqs = [146.83, 174.61, 220.00, 233.08, 220.00, 174.61, 164.81, 138.59]
@@ -1010,54 +1249,213 @@ def generate_chess_beat(duration: float, out_wav: Path):
     arp_r = np.roll(arp, int(0.014 * sr))
     left = bass + kick + arp + hat * 0.85
     right = bass + kick + arp_r + hat * 1.15
-    fade_n = min(n, int(0.6 * sr))
+    fade_n = min(n, int(0.45 * sr))
     fade = np.ones(n)
     fade[-fade_n:] = np.linspace(1.0, 0.0, fade_n)
     write_stereo_wav(out_wav, left * fade, right * fade, sr)
 
 
 # ---------------------------------------------------------------------------
-# Main 60fps Sub-Pixel Episode Renderer
+# Multi-Format Top/Bottom UI Card Helpers
+# ---------------------------------------------------------------------------
+
+def draw_format_headers(
+    canvas: Image.Image,
+    ep: dict,
+    fmt: str,
+    bx: int,
+    by: int,
+    bot_blend: float,
+    top_medallion: Image.Image,
+    bot_medallion: Image.Image,
+    top_player: dict | None,
+    bot_player: dict | None,
+    top_mat: str,
+    bot_mat: str,
+    step_badge: str | None,
+    has_passed_puzzle: bool,
+    is_puzzle_prompt: bool,
+    t_local: float,
+    step_dur: float,
+    is_cold_open: bool = False,
+):
+    top_y = by - 94
+    bot_y = by + DISPLAY_BOARD_PX + 20
+
+    if fmt == "GM_LEGEND" and top_player and bot_player:
+        draw_info_card_bar(
+            canvas, bx, top_y, DISPLAY_BOARD_PX, top_medallion,
+            top_player["name"], top_player["tag"], tuple(top_player["tag_color"]), top_player["subtitle"],
+            tuple(top_player["tag_color"]), active_blend=1.0 - bot_blend, right_pill_text=top_mat,
+        )
+        draw_info_card_bar(
+            canvas, bx, bot_y, DISPLAY_BOARD_PX, bot_medallion,
+            bot_player["name"], bot_player["tag"], tuple(bot_player["tag_color"]), bot_player["subtitle"],
+            tuple(bot_player["tag_color"]), active_blend=bot_blend,
+            right_pill_text=bot_mat,
+            right_pill_accent=(255, 215, 75) if bot_mat == "WIN" else None,
+        )
+        return
+
+    pal = FORMAT_PALETTES.get(fmt, FORMAT_PALETTES["OPENING_TRAP"])
+    p_col = pal["primary"]
+    s_col = pal["secondary"]
+
+    # Top Header Card (Format Identity + Opening / Puzzle / Habit Name)
+    top_sub = f"{ep['format_badge']}  •  {ep['header_subtitle']}"
+    draw_info_card_bar(
+        canvas, bx, top_y, DISPLAY_BOARD_PX, top_medallion,
+        ep["header_title"], ep["header_tag"], p_col, top_sub,
+        p_col, active_blend=0.82 if is_cold_open else (0.35 + 0.45 * (1.0 - bot_blend)),
+        right_pill_text=top_mat,
+    )
+
+    # Bottom Card (Interactive Puzzle Countdown OR Dynamic Phase / Refutation Tracker)
+    if is_puzzle_prompt:
+        draw_puzzle_countdown_bar(canvas, bx, bot_y, DISPLAY_BOARD_PX, t_local, step_dur, ep["hero_side"])
+        return
+
+    if fmt == "TACTICAL_PUZZLE":
+        if has_passed_puzzle:
+            b_title = ep["motif_name"]
+            b_tag = "SOLVED !!" if step_badge != "#" else "MATE #"
+            b_sub = "Stockfish-Verified Tactical Solution"
+            b_col = (255, 215, 65) if step_badge == "#" else p_col
+        else:
+            b_title = "WATCH OPPONENT'S MOVE"
+            b_tag = "SETUP"
+            b_sub = f"Get Ready — {ep['hero_side'].capitalize()} Moves Next"
+            b_col = (255, 96, 90)
+        draw_info_card_bar(
+            canvas, bx, bot_y, DISPLAY_BOARD_PX, bot_medallion,
+            b_title, b_tag, b_col, b_sub,
+            b_col, active_blend=0.90 if has_passed_puzzle else 0.55,
+            right_pill_text=bot_mat,
+            right_pill_accent=(255, 215, 75) if bot_mat == "WIN" else None,
+        )
+    elif fmt == "OPENING_TRAP":
+        if is_cold_open:
+            b_title = ep["motif_name"]
+            b_tag = "PREVIEW"
+            b_sub = "Watch How Fast This Trap Lands"
+            b_col = p_col
+        elif step_badge in ("!!", "#") or bot_mat == "WIN":
+            b_title = ep["motif_name"]
+            b_tag = "TRAP SPRUNG"
+            b_sub = "Unstoppable Tactical Knockout"
+            b_col = (255, 215, 65) if step_badge == "#" else (46, 238, 224)
+        elif step_badge in ("??", "?!"):
+            b_title = "OPPONENT TAKES BAIT"
+            b_tag = "BLUNDER ??"
+            b_sub = "Most Online Players Play This Move"
+            b_col = (255, 94, 94)
+        else:
+            b_title = "SET THE AMBUSH"
+            b_tag = "SETUP"
+            b_sub = f"Your Blitz Plan ({ep['hero_side'].capitalize()})"
+            b_col = s_col
+        draw_info_card_bar(
+            canvas, bx, bot_y, DISPLAY_BOARD_PX, bot_medallion,
+            b_title, b_tag, b_col, b_sub,
+            b_col, active_blend=max(0.50, bot_blend),
+            right_pill_text=bot_mat,
+            right_pill_accent=(255, 215, 75) if bot_mat == "WIN" else None,
+        )
+    else:  # BLUNDER_PUNISH
+        if is_cold_open:
+            b_title = ep["motif_name"]
+            b_tag = "REFUTATION"
+            b_sub = "Never Lose to This Habit Again"
+            b_col = s_col
+        elif step_badge in ("??", "?!") and bot_blend < 0.5:
+            b_title = "COMMON AMATEUR HABIT"
+            b_tag = "MISTAKE ??"
+            b_sub = "Looks Aggressive — Loses Instantly"
+            b_col = p_col
+        else:
+            b_title = ep["motif_name"]
+            b_tag = "PUNISHED !!" if step_badge != "#" else "CHECKMATE #"
+            b_sub = f"Your Crushing Reply ({ep['hero_side'].capitalize()})"
+            b_col = (255, 215, 65) if step_badge == "#" else s_col
+        draw_info_card_bar(
+            canvas, bx, bot_y, DISPLAY_BOARD_PX, bot_medallion,
+            b_title, b_tag, b_col, b_sub,
+            b_col, active_blend=max(0.55, bot_blend),
+            right_pill_text=bot_mat,
+            right_pill_accent=(255, 215, 75) if bot_mat == "WIN" else None,
+        )
+
+
+# ---------------------------------------------------------------------------
+# Main 60fps Sub-Pixel Multi-Format Episode Renderer
 # ---------------------------------------------------------------------------
 
 def render_episode(ep: dict, out_mp4: Path) -> Path:
+    ensure_format_metadata(ep)
+    if not ep.get("_verified_uci"):
+        ok, reason, _facts = analyze_and_verify_game(ep, require_climax=False)
+        if not ok:
+            raise ValueError(f"Episode failed board verification before render: {reason}")
+        ep["_verified_uci"] = True
+    fmt = ep["format"]
+
     sq_internal = INTERNAL_BOARD_PX // 8
     sprites, pure_pieces, pure_shadows = load_piece_sprites(int(sq_internal * 0.88))
 
     flip = ep.get("hero_side") == "black"
     empty_base = build_empty_board_base(flip=flip)
 
-    w_info = AVAILABLE_PLAYERS.get(ep.get("white_player", "witty_alien"), AVAILABLE_PLAYERS["witty_alien"])
-    b_info = AVAILABLE_PLAYERS.get(ep.get("black_player", "horatio_caro"), AVAILABLE_PLAYERS["horatio_caro"])
+    top_player = None
+    bot_player = None
+    top_vs_card = None
+    bot_vs_card = None
+    blurred_intro_board = None
 
-    top_player = w_info if flip else b_info
-    bot_player = b_info if flip else w_info
+    if fmt == "GM_LEGEND":
+        w_info = AVAILABLE_PLAYERS.get(ep.get("white_player", "witty_alien"), AVAILABLE_PLAYERS["witty_alien"])
+        b_info = AVAILABLE_PLAYERS.get(ep.get("black_player", "horatio_caro"), AVAILABLE_PLAYERS["horatio_caro"])
+        top_player = w_info if flip else b_info
+        bot_player = b_info if flip else w_info
 
-    top_av_small = prepare_circular_avatar(AVATARS_DIR / top_player["avatar"], 58)
-    bot_av_small = prepare_circular_avatar(AVATARS_DIR / bot_player["avatar"], 58)
-    top_av_big = prepare_circular_avatar(AVATARS_DIR / top_player["avatar"], 184)
-    bot_av_big = prepare_circular_avatar(AVATARS_DIR / bot_player["avatar"], 184)
+        top_medallion = prepare_circular_avatar(AVATARS_DIR / top_player["avatar"], 58)
+        bot_medallion = prepare_circular_avatar(AVATARS_DIR / bot_player["avatar"], 58)
+        top_av_big = prepare_circular_avatar(AVATARS_DIR / top_player["avatar"], 184)
+        bot_av_big = prepare_circular_avatar(AVATARS_DIR / bot_player["avatar"], 184)
 
-    top_vs_card = build_vs_card_sprite(top_player, top_av_big, is_hero=False)
-    bot_vs_card = build_vs_card_sprite(bot_player, bot_av_big, is_hero=True)
+        top_vs_card = build_vs_card_sprite(top_player, top_av_big, is_hero=False)
+        bot_vs_card = build_vs_card_sprite(bot_player, bot_av_big, is_hero=True)
 
-    intro_raw_board = render_supersampled_board(empty_base, chess.Board(), None, 1.0, sprites, pure_pieces, pure_shadows, flip=flip)
-    blurred_intro_board = intro_raw_board.resize((760, 760), resample=Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(radius=10))
-    blurred_intro_board.putalpha(65)
+        init_b = chess.Board(ep["initial_fen"]) if ep.get("initial_fen") else chess.Board()
+        intro_raw_board = render_supersampled_board(empty_base, init_b, None, 1.0, sprites, pure_pieces, pure_shadows, flip=flip)
+        blurred_intro_board = intro_raw_board.resize((760, 760), resample=Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(radius=10))
+        blurred_intro_board.putalpha(65)
+    else:
+        pal = FORMAT_PALETTES.get(fmt, FORMAT_PALETTES["OPENING_TRAP"])
+        top_medallion = build_vector_medallion(pal["top_piece"], pal["primary"], size=58)
+        bot_medallion = build_vector_medallion(pal["bot_piece"], pal["secondary"], size=58)
 
     sfx_bank = generate_studio_sfx()
     steps = ep["steps"]
 
     step_media = []
     for idx, st in enumerate(steps):
-        is_dram = bool(st.get("badge") in ("!!", "??", "#") or st.get("is_vs_intro"))
+        is_dram = bool(st.get("badge") in ("!!", "??", "#"))
         wav_p, words = asyncio.run(synth_step_with_words(st["narration"], is_dramatic=is_dram))
-        aclip = AudioFileClip(str(wav_p))
-        # Give the final climax / checkmate step 1.30 full seconds of visual breathing room so the video NEVER feels cut off!
-        pad_tail = 1.30 if idx == len(steps) - 1 else (0.22 if st.get("is_vs_intro") else 0.14)
-        dur = aclip.duration + pad_tail
-        chunks = build_karaoke_chunks(words, st["narration"], aclip.duration)
-        step_media.append({"clip": aclip, "dur": dur, "chunks": chunks})
+        aduration = audio_duration_sec(wav_p)
+        if st.get("is_puzzle_prompt"):
+            # Extra ~1.10s after the spoken prompt so the 3-second countdown bar & ticks build real suspense!
+            dur = max(2.90, aduration + 1.10)
+        elif idx == len(steps) - 1:
+            dur = aduration + 0.95
+        elif st.get("is_vs_intro") or st.get("is_cold_open"):
+            dur = aduration + 0.14
+        else:
+            dur = aduration + 0.08
+        chunks = build_karaoke_chunks(words, st["narration"], aduration)
+        step_media.append({"wav": wav_p, "dur": dur, "chunks": chunks})
+
+    # Precompute Cold-Open Flash-Forward board if Step 0 uses is_cold_open
+    cold_open_snap = precompute_cold_open_snapshot(ep) if steps[0].get("is_cold_open") else None
 
     frames_written = 0
     total_audio_path = TEMP_DIR / "final_audio.wav"
@@ -1074,20 +1472,22 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
     ]
     proc = subprocess.Popen(ffmpeg_cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    audio_layers = []
+    audio_events: list[tuple[Path, float]] = []
     cur_time = 0.0
-    live_board = chess.Board()
+    live_board = chess.Board(ep["initial_fen"]) if ep.get("initial_fen") else chess.Board()
 
-    # Continuous 60Hz springs across the entire video!
-    zoom_spring = SmoothSpring(1.0, omega=6.6, zeta=0.95)
-    fx_spring = SmoothSpring(0.5, omega=7.0, zeta=0.95)
-    fy_spring = SmoothSpring(0.5, omega=7.0, zeta=0.95)
+    init_zoom = 1.00
+    zoom_spring = SmoothSpring(init_zoom, omega=6.8, zeta=0.95)
+    fx_spring = SmoothSpring(0.5, omega=7.2, zeta=0.95)
+    fy_spring = SmoothSpring(0.5, omega=7.2, zeta=0.95)
     eval_spring = SmoothSpring(0.50, omega=5.8, zeta=0.96)
     bot_turn_spring = SmoothSpring(0.0 if flip else 1.0, omega=10.0, zeta=1.0)
     glow_blend_spring = SmoothSpring(0.0, omega=7.5, zeta=1.0)
     active_glow_key = "neutral"
 
     move_counter = 0
+    has_passed_puzzle = False
+    last_played_mv: chess.Move | None = None
     pill_font = load_font(25, weight="bold")
     brand_font = load_font(23, weight="bold")
 
@@ -1100,11 +1500,12 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
         sm = step_media[idx]
         step_dur = sm["dur"]
         n_frames = max(16, int(round(step_dur * FPS)))
-        audio_layers.append(sm["clip"].with_start(cur_time))
+        audio_events.append((sm["wav"], cur_time))
         accent = tuple(st.get("accent", [46, 238, 224]))
 
-        if st.get("is_vs_intro"):
-            audio_layers.append(AudioFileClip(str(sfx_bank["intro"])).with_start(cur_time))
+        # 1. Snappy GM VS Intro (ONLY used on GM_LEGEND pillar)
+        if st.get("is_vs_intro") and blurred_intro_board is not None:
+            audio_events.append((sfx_bank["intro"], cur_time))
             for f in range(n_frames):
                 t_local = f / FPS
                 active_chunk = sm["chunks"][-1]
@@ -1118,6 +1519,130 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
             cur_time += step_dur
             continue
 
+        # 2. Flash-Forward Cold-Open Hook (Frame 0 opens directly on zoomed climax tactical board!)
+        if st.get("is_cold_open") and cold_open_snap is not None:
+            co_board, co_mv, co_arrows, co_chk_sq = cold_open_snap
+            audio_events.append((sfx_bank["intro"], cur_time))
+            audio_events.append((sfx_bank["zoom"], cur_time + max(0.2, step_dur - 0.24)))
+
+            co_sq = co_mv.to_square if co_mv else chess.parse_square(st.get("preview_focus_sq", "e4"))
+            co_fx, co_fy = sq_xy(co_sq, INTERNAL_BOARD_PX // 8, flip=flip)
+            co_fx /= INTERNAL_BOARD_PX
+            co_fy /= INTERNAL_BOARD_PX
+            co_pill = f"WAIT FOR THIS MOVE  •  {ep['header_title']}"
+
+            for f in range(n_frames):
+                t_local = f / FPS
+                # Smooth cinematic push-in 1.26x -> 1.38x, then quick snap back toward 1.06x in last 0.18s
+                exit_p = max(0.0, (t_local - (step_dur - 0.18)) / 0.18) if step_dur > 0.4 else 0.0
+                z_co = (1.26 + 0.12 * smooth_quintic_out(min(1.0, t_local / max(0.4, step_dur)))) * (1.0 - 0.16 * exit_p)
+
+                hi_board = render_supersampled_board(
+                    empty_base, co_board, None, 1.0, sprites, pure_pieces, pure_shadows,
+                    flip=flip, badge="?", badge_elapsed_sec=t_local + 0.08, arrows=co_arrows,
+                    in_check_sq=co_chk_sq, static_hl_move=co_mv,
+                )
+                framed_board = crop_and_frame_board_subpixel(hi_board, max(1.0, z_co), co_fx, co_fy)
+
+                canvas = BASE_BG.copy().convert("RGBA")
+                canvas.alpha_composite(GLOW_CACHE["?"])
+                cdraw = ImageDraw.Draw(canvas)
+
+                cdraw.rounded_rectangle([bx - 6, by + 14, bx + DISPLAY_BOARD_PX + 6, by + DISPLAY_BOARD_PX + 26], radius=28, fill=(0, 0, 0, 165))
+                cdraw.rounded_rectangle([bx, by + 9, bx + DISPLAY_BOARD_PX, by + DISPLAY_BOARD_PX + 11], radius=24, fill=(42, 54, 70, 255))
+                canvas.alpha_composite(framed_board, (bx, by))
+
+                draw_eval_bar_subpixel(canvas, gx, by, eval_w, DISPLAY_BOARD_PX, 0.50, "?", flip=flip)
+                draw_format_headers(
+                    canvas, ep, fmt, bx, by, 0.85, top_medallion, bot_medallion,
+                    top_player, bot_player, "", "", "?", False, False, t_local, step_dur, is_cold_open=True,
+                )
+
+                active_chunk = sm["chunks"][-1]
+                for ch in sm["chunks"]:
+                    if t_local <= ch["end"]:
+                        active_chunk = ch
+                        break
+                draw_karaoke_caption_smooth(canvas, active_chunk, t_local, accent, center_y=252)
+
+                pill_y = by + DISPLAY_BOARD_PX + 150
+                pw = int(cdraw.textlength(co_pill, font=pill_font)) + 54
+                cdraw.rounded_rectangle([WIDTH // 2 - pw // 2, pill_y - 26, WIDTH // 2 + pw // 2, pill_y + 26], radius=26, fill=(20, 26, 38, 232), outline=(68, 222, 255, 165), width=2)
+                cdraw.text((WIDTH // 2, pill_y), co_pill, font=pill_font, fill=(235, 242, 252, 250), anchor="mm")
+                cdraw.text((WIDTH // 2, pill_y + 64), "@prim.echess", font=brand_font, fill=(142, 154, 176, 155), anchor="mm")
+
+                proc.stdin.write(np.array(canvas.convert("RGB")).tobytes())
+                frames_written += 1
+
+            zoom_spring.pos = 1.08
+            cur_time += step_dur
+            continue
+
+        # 3. Interactive 3-Second Puzzle Challenge Step (holds live board + 60fps Countdown Bar + clock ticks!)
+        if st.get("is_puzzle_prompt"):
+            # Schedule 3 crisp stereo clock ticks + subtle tension riser right into the next !! strike
+            for ti_k in range(3):
+                t_tick = cur_time + (ti_k + 0.35) * (step_dur / 3.2)
+                audio_events.append((sfx_bank[f"tick_{ti_k % 2}"], t_tick))
+            if step_dur > 0.95:
+                audio_events.append((sfx_bank["riser"], cur_time + step_dur - 0.85))
+
+            base_pz_zoom = 1.00
+            pz_pill = sanitize_ascii_label(st.get("label", f"{ep['hero_side'].upper()} TO MOVE  •  3s TO SOLVE"))
+            chk_now = live_board.king(live_board.turn) if live_board.is_check() else None
+
+            for f in range(n_frames):
+                t_local = f / FPS
+                # Keep full 8x8 board visible (1.00x -> 1.015x subtle breath) so solver sees all 64 squares clearly!
+                z_now = zoom_spring.step(base_pz_zoom + 0.015 * (t_local / max(0.2, step_dur)))
+                fx_now = fx_spring.step(0.5)
+                fy_now = fy_spring.step(0.5)
+                ev_now = eval_spring.step(0.50)
+                bot_blend = bot_turn_spring.step(1.0)
+                glow_blend_spring.step(0.85)
+
+                hi_board = render_supersampled_board(
+                    empty_base, live_board, None, 1.0, sprites, pure_pieces, pure_shadows,
+                    flip=flip, badge=None, badge_elapsed_sec=0.0, arrows=None,
+                    in_check_sq=chk_now, static_hl_move=last_played_mv,
+                )
+                framed_board = crop_and_frame_board_subpixel(hi_board, z_now, fx_now, fy_now)
+
+                canvas = BASE_BG.copy().convert("RGBA")
+                canvas.alpha_composite(GLOW_CACHE["?"])
+                cdraw = ImageDraw.Draw(canvas)
+
+                cdraw.rounded_rectangle([bx - 6, by + 14, bx + DISPLAY_BOARD_PX + 6, by + DISPLAY_BOARD_PX + 26], radius=28, fill=(0, 0, 0, 165))
+                cdraw.rounded_rectangle([bx, by + 9, bx + DISPLAY_BOARD_PX, by + DISPLAY_BOARD_PX + 11], radius=24, fill=(42, 54, 70, 255))
+                canvas.alpha_composite(framed_board, (bx, by))
+
+                draw_eval_bar_subpixel(canvas, gx, by, eval_w, DISPLAY_BOARD_PX, ev_now, "?", flip=flip)
+                draw_format_headers(
+                    canvas, ep, fmt, bx, by, bot_blend, top_medallion, bot_medallion,
+                    top_player, bot_player, "", "", None, False, True, t_local, step_dur,
+                )
+
+                active_chunk = sm["chunks"][-1]
+                for ch in sm["chunks"]:
+                    if t_local <= ch["end"]:
+                        active_chunk = ch
+                        break
+                draw_karaoke_caption_smooth(canvas, active_chunk, t_local, accent, center_y=252)
+
+                pill_y = by + DISPLAY_BOARD_PX + 150
+                pw = int(cdraw.textlength(pz_pill, font=pill_font)) + 54
+                cdraw.rounded_rectangle([WIDTH // 2 - pw // 2, pill_y - 26, WIDTH // 2 + pw // 2, pill_y + 26], radius=26, fill=(20, 26, 38, 232), outline=(46, 238, 224, 175), width=2)
+                cdraw.text((WIDTH // 2, pill_y), pz_pill, font=pill_font, fill=(235, 244, 255, 250), anchor="mm")
+                cdraw.text((WIDTH // 2, pill_y + 64), "@prim.echess", font=brand_font, fill=(142, 154, 176, 155), anchor="mm")
+
+                proc.stdin.write(np.array(canvas.convert("RGB")).tobytes())
+                frames_written += 1
+
+            has_passed_puzzle = True
+            cur_time += step_dur
+            continue
+
+        # 4. Standard Gameplay Move Step (single `uci` or brisk `fast_chain`)
         chain = st.get("fast_chain")
         if chain:
             sub_dur = step_dur / len(chain)
@@ -1127,36 +1652,37 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
                 mv = chess.Move.from_uci(u)
                 sub_moves.append((b_snap, mv, ci * sub_dur, (ci + 1) * sub_dur))
                 live_board.push(mv)
+                last_played_mv = mv
         else:
             b_snap = live_board.copy()
             mv = chess.Move.from_uci(st["uci"])
             sub_moves = [(b_snap, mv, 0.0, step_dur)]
             live_board.push(mv)
+            last_played_mv = mv
 
         target_zoom = float(st.get("zoom", 1.0))
-        if target_zoom - zoom_spring.pos >= 0.20:
-            audio_layers.append(AudioFileClip(str(sfx_bank["zoom"])).with_start(cur_time + 0.04))
+        if target_zoom - zoom_spring.pos >= 0.18:
+            audio_events.append((sfx_bank["zoom"], cur_time + 0.04))
 
         for si, (b_snap, mv, t0, t1) in enumerate(sub_moves):
-            # Sync move impact thud right as the piece lands (~72% through its glide!)
-            glide_dur = min(0.32, max(0.18, (t1 - t0) * 0.68))
+            glide_dur = min(0.30, max(0.16, (t1 - t0) * 0.68))
             t_sfx = cur_time + t0 + glide_dur * 0.72
             is_cap = b_snap.is_capture(mv)
             b_after_sfx = b_snap.copy()
             b_after_sfx.push(mv)
-            audio_layers.append(AudioFileClip(str(sfx_bank["capture" if is_cap else f"move_{move_counter % 2}"])).with_start(t_sfx))
+            audio_events.append((sfx_bank["capture" if is_cap else f"move_{move_counter % 2}"], t_sfx))
             move_counter += 1
 
             if b_after_sfx.is_check() and not b_after_sfx.is_checkmate():
-                audio_layers.append(AudioFileClip(str(sfx_bank["check"])).with_start(t_sfx + 0.03))
+                audio_events.append((sfx_bank["check"], t_sfx + 0.03))
             if si == len(sub_moves) - 1 and st.get("badge"):
                 b_type = st["badge"]
                 if b_type == "!!":
-                    audio_layers.append(AudioFileClip(str(sfx_bank["brilliant"])).with_start(t_sfx + 0.03))
+                    audio_events.append((sfx_bank["brilliant"], t_sfx + 0.03))
                 elif b_type == "??":
-                    audio_layers.append(AudioFileClip(str(sfx_bank["blunder"])).with_start(t_sfx + 0.03))
+                    audio_events.append((sfx_bank["blunder"], t_sfx + 0.03))
                 elif b_type == "#":
-                    audio_layers.append(AudioFileClip(str(sfx_bank["mate"])).with_start(t_sfx + 0.02))
+                    audio_events.append((sfx_bank["mate"], t_sfx + 0.02))
 
         f_sq = chess.parse_square(st.get("focus_sq", sub_moves[-1][1].uci()[2:4]))
         fx_px, fy_px = sq_xy(f_sq, INTERNAL_BOARD_PX // 8, flip=flip)
@@ -1167,12 +1693,9 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
         if step_badge in GLOW_CACHE:
             active_glow_key = step_badge
 
-        top_mat = st.get("top_mat", st.get("caro_mat", ""))
-        bot_mat = st.get("bot_mat", st.get("witty_mat", ""))
+        top_mat = st.get("top_mat", "")
+        bot_mat = st.get("bot_mat", "")
         pill_txt = sanitize_ascii_label(st.get("label", ""))
-
-        # Smooth board entrance fade on the very first gameplay step after VS intro
-        is_first_board_step = idx == 1
 
         for f in range(n_frames):
             t_local = f / FPS
@@ -1183,8 +1706,7 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
                     active_idx = si
             b_before, mv, sub_t0, sub_t1 = sub_moves[active_idx]
 
-            # Silky 0.32s (~19-20 frames) piece glide window
-            move_anim_dur = min(0.32, max(0.18, (sub_t1 - sub_t0) * 0.68))
+            move_anim_dur = min(0.30, max(0.16, (sub_t1 - sub_t0) * 0.68))
             t_move = min(1.0, max(0.0, (t_local - sub_t0) / move_anim_dur))
 
             mover_is_bot = (b_before.turn == chess.BLACK) if flip else (b_before.turn == chess.WHITE)
@@ -1208,17 +1730,15 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
                 flip=flip, badge=badge, badge_elapsed_sec=badge_elapsed, arrows=arrows, in_check_sq=check_sq,
             )
 
-            # Advance continuous 60Hz camera & eval springs!
-            if is_first_board_step and f == 0:
-                # Subtle zoom- settle out of VS intro (1.06 -> 1.00)
-                zoom_spring.pos = 1.06
-            z_now = zoom_spring.step(target_zoom)
+            # Continuous 60Hz camera springs (hold 1.0x during early moves of a fast_chain so full board is visible!)
+            eff_target_z = 1.00 if (len(sub_moves) > 1 and not is_last_sub) else target_zoom
+            drift = (0.022 * min(1.0, t_local / max(0.3, step_dur))) if eff_target_z > 1.02 else 0.0
+            z_now = zoom_spring.step(min(1.52, eff_target_z + drift))
             fx_now = fx_spring.step(target_fx)
             fy_now = fy_spring.step(target_fy)
             ev_now = eval_spring.step(target_eval)
             g_blend = glow_blend_spring.step(1.0 if badge in GLOW_CACHE else 0.0)
 
-            # Smooth damped impact impulse (no harsh integer sine rattle!)
             imp_y = 0.0
             if badge in ("!!", "??", "#") and 0.0 < badge_elapsed < 0.30:
                 imp_y = 4.5 * math.exp(-14.0 * badge_elapsed) * math.sin(badge_elapsed * 42.0)
@@ -1241,16 +1761,9 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
             canvas.alpha_composite(framed_board, (bx, by_s))
 
             draw_eval_bar_subpixel(canvas, gx, by, eval_w, DISPLAY_BOARD_PX, ev_now, str(st.get("eval_txt", "")), flip=flip)
-
-            draw_player_bar(
-                canvas, bx, by - 94, DISPLAY_BOARD_PX, top_av_small,
-                top_player["name"], top_player["tag"], tuple(top_player["tag_color"]), top_player["subtitle"],
-                tuple(top_player["tag_color"]), active_blend=1.0 - bot_blend, material_text=top_mat,
-            )
-            draw_player_bar(
-                canvas, bx, by + DISPLAY_BOARD_PX + 20, DISPLAY_BOARD_PX, bot_av_small,
-                bot_player["name"], bot_player["tag"], tuple(bot_player["tag_color"]), bot_player["subtitle"],
-                tuple(bot_player["tag_color"]), active_blend=bot_blend, material_text=bot_mat,
+            draw_format_headers(
+                canvas, ep, fmt, bx, by, bot_blend, top_medallion, bot_medallion,
+                top_player, bot_player, top_mat, bot_mat, step_badge, has_passed_puzzle, False, t_local, step_dur,
             )
 
             active_chunk = sm["chunks"][-1]
@@ -1280,11 +1793,9 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
     total_dur = frames_written / FPS
     beat_wav = TEMP_DIR / "chess_beat.wav"
     generate_chess_beat(total_dur, beat_wav)
-    beat_clip = AudioFileClip(str(beat_wav))
-    audio_layers.insert(0, beat_clip)
+    audio_events.insert(0, (beat_wav, 0.0))
 
-    final_audio = CompositeAudioClip(audio_layers).with_duration(total_dur)
-    final_audio.write_audiofile(str(total_audio_path), fps=44100, logger=None)
+    mix_stereo_events_to_wav(audio_events, total_dur, total_audio_path)
 
     mux_cmd = [
         FFMPEG_BIN, "-y",
@@ -1294,11 +1805,6 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
         str(out_mp4),
     ]
     subprocess.run(mux_cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-    for sm in step_media:
-        sm["clip"].close()
-    beat_clip.close()
-    final_audio.close()
     return out_mp4
 
 

@@ -2,6 +2,11 @@ name: Daily Chess Reels (cron-job.org)
 
 on:
   workflow_dispatch:
+    inputs:
+      bank_title:
+        description: 'Optional exact bank episode title to publish'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -38,7 +43,9 @@ jobs:
       - name: Generate original episode & render 60fps Reel
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FORCED_BANK_TITLE: ${{ github.event.inputs.bank_title }}
         run: |
+          git pull --rebase origin main || true
           python run_daily.py
 
       - name: Publish Reel to @prim.echess via Instagram Graph API
