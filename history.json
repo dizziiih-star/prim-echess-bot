@@ -15,7 +15,8 @@
     "Magnus Carlsen's Lethal Fishing Pole Attack",
     "How to Destroy Early Queen Qh5 Scholar's Mate Players",
     "The Englund Gambit 8-Move Checkmate Trap",
-    "Greco's Cold-Blooded Smothered Mate Puzzle"
+    "Greco's Cold-Blooded Smothered Mate Puzzle",
+    "Witty Alien's 8-Move Englund Gambit Trap"
   ],
   "recent_formats": [
     "TACTICAL_PUZZLE",
@@ -23,6 +24,7 @@
     "GM_LEGEND",
     "BLUNDER_PUNISH",
     "OPENING_TRAP",
-    "TACTICAL_PUZZLE"
+    "TACTICAL_PUZZLE",
+    "GM_LEGEND"
   ]
 }
