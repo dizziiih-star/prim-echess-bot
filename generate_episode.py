@@ -762,7 +762,7 @@ def deterministic_narration_audit(ep: dict, step_facts: list[dict]) -> tuple[boo
 
     for idx, (st, fact) in enumerate(zip(steps, step_facts)):
         nar = str(st.get("narration", "")).strip()
-        words = nar.split()
+        words = [w for w in nar.split() if any(ch.isalnum() for ch in w)]
         n_w = len(words)
         total_words += n_w
 
@@ -987,7 +987,7 @@ VERIFIED_EPISODE_BANK = [
         "steps": [
             {
                 "is_vs_intro": True,
-                "narration": "Magnus left his knight hanging on move four — would you take?",
+                "narration": "Magnus left his knight hanging on move four — why?!",
                 "accent": [96, 185, 255],
             },
             {
