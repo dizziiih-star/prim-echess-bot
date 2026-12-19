@@ -1,0 +1,278 @@
+{
+  "title": "What If Mikhail Tal Played Hikaru Nakamura (The Siberian Trap)",
+  "hero_side": "black",
+  "white_player": "hikaru_nakamura",
+  "black_player": "mikhail_tal",
+  "steps": [
+    {
+      "is_vs_intro": true,
+      "accent": [
+        255,
+        255,
+        255
+      ],
+      "narration": "What happens when Mikhail Tal sets the deadliest trap against Hikaru Nakamura?"
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "c7c5",
+        "d2d4",
+        "c5d4",
+        "c2c3",
+        "d4c3"
+      ],
+      "eval_frac": 0.478,
+      "eval_txt": "-0.2",
+      "bot_mat": "+2",
+      "top_mat": "",
+      "badge": null,
+      "label": "3... dxc3 • SMITH-MORRA",
+      "focus_sq": "c3",
+      "arrows": [
+        [
+          "d4",
+          "c3",
+          [
+            255,
+            255,
+            255,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        255,
+        255
+      ],
+      "narration": "Tal accepts the aggressive Smith-Morra gambit, daring Hikaru to bring rapid pressure."
+    },
+    {
+      "fast_chain": [
+        "b1c3",
+        "b8c6",
+        "g1f3",
+        "e7e6",
+        "f1c4",
+        "d8c7"
+      ],
+      "eval_frac": 0.576,
+      "eval_txt": "+0.6",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "6... Qc7 • DEVELOPMENT",
+      "focus_sq": "c7",
+      "arrows": [
+        [
+          "d8",
+          "c7",
+          [
+            255,
+            255,
+            255,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        255,
+        255
+      ],
+      "narration": "Both players develop rapidly, but Tal sneaks his queen onto the c-file."
+    },
+    {
+      "fast_chain": [
+        "e1g1",
+        "g8f6",
+        "d1e2"
+      ],
+      "eval_frac": 0.519,
+      "eval_txt": "+0.2",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "8. Qe2 • QUEEN STEPS UP",
+      "focus_sq": "e2",
+      "arrows": [
+        [
+          "d1",
+          "e2",
+          [
+            255,
+            255,
+            255,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        255,
+        255
+      ],
+      "narration": "Hikaru steps his queen to e2, completely unaware of the looming tactical nightmare."
+    },
+    {
+      "uci": "f6g4",
+      "badge": "BEST",
+      "focus_sq": "g4",
+      "arrows": [
+        [
+          "f6",
+          "g4",
+          [
+            76,
+            175,
+            80,
+            210
+          ]
+        ]
+      ],
+      "eval_frac": 0.543,
+      "eval_txt": "+0.4",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "label": "8... Ng4 • SIBERIAN TRAP",
+      "zoom": 1.0,
+      "accent": [
+        76,
+        175,
+        80
+      ],
+      "narration": "Tal leaps his knight into g4, priming the infamous Siberian Trap!"
+    },
+    {
+      "uci": "h2h3",
+      "badge": "BLUNDER",
+      "focus_sq": "h3",
+      "arrows": [
+        [
+          "h2",
+          "h3",
+          [
+            255,
+            88,
+            88,
+            210
+          ]
+        ]
+      ],
+      "eval_frac": 0.093,
+      "eval_txt": "-5.3",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "label": "9. h3? • FATAL BLUNDER",
+      "zoom": 1.0,
+      "accent": [
+        255,
+        88,
+        88
+      ],
+      "narration": "Hikaru casually kicks the knight with h3, committing a fatal opening blunder!"
+    },
+    {
+      "uci": "c6d4",
+      "badge": "BRILLIANT",
+      "focus_sq": "d4",
+      "arrows": [
+        [
+          "c6",
+          "d4",
+          [
+            46,
+            238,
+            224,
+            210
+          ]
+        ],
+        [
+          "d4",
+          "e2",
+          [
+            46,
+            238,
+            224,
+            210
+          ]
+        ]
+      ],
+      "eval_frac": 0.093,
+      "eval_txt": "-5.3",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "label": "9... Nd4!! • BRILLIANT STRIKE",
+      "zoom": 1.0,
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "narration": "Tal unleashes knight to d4, attacking the queen and overloading Hikaru's defense!"
+    },
+    {
+      "uci": "f3d4",
+      "badge": "MISTAKE",
+      "focus_sq": "d4",
+      "arrows": [
+        [
+          "f3",
+          "d4",
+          [
+            255,
+            140,
+            0,
+            210
+          ]
+        ]
+      ],
+      "eval_frac": 0.04,
+      "eval_txt": "M1",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "label": "10. Nxd4 • DECISIVE MISTAKE",
+      "zoom": 1.0,
+      "accent": [
+        255,
+        140,
+        0
+      ],
+      "narration": "Hikaru captures the knight on d4, fatally removing the defender of h2."
+    },
+    {
+      "uci": "c7h2",
+      "badge": "#",
+      "focus_sq": "h2",
+      "arrows": [
+        [
+          "c7",
+          "h2",
+          [
+            255,
+            215,
+            65,
+            210
+          ]
+        ]
+      ],
+      "eval_frac": 0.02,
+      "eval_txt": "0-1",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "label": "10... Qh2# • CHECKMATE!",
+      "zoom": 1.5,
+      "accent": [
+        255,
+        215,
+        65
+      ],
+      "narration": "Tal slides his queen to h2, delivering an iconic and ruthless checkmate!"
+    }
+  ],
+  "caption": "Could you spot the Siberian Trap in a speed chess game against Mikhail Tal? Follow @prim.echess for daily chess traps and master tactics! #chess #chesstricks #mikhailtal #hikaru #checkmate #chessgame"
+}
