@@ -17,7 +17,8 @@
     "The Englund Gambit 8-Move Checkmate Trap",
     "Greco's Cold-Blooded Smothered Mate Puzzle",
     "Witty Alien's 8-Move Englund Gambit Trap",
-    "Paul Morphy's Immortal Opera Game Queen Sacrifice"
+    "Paul Morphy's Immortal Opera Game Queen Sacrifice",
+    "Owen's Defense 8-Move Queen Sac Checkmate"
   ],
   "recent_formats": [
     "TACTICAL_PUZZLE",
@@ -27,6 +28,7 @@
     "OPENING_TRAP",
     "TACTICAL_PUZZLE",
     "GM_LEGEND",
-    "TACTICAL_PUZZLE"
+    "TACTICAL_PUZZLE",
+    "OPENING_TRAP"
   ]
 }
