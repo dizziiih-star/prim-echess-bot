@@ -792,6 +792,7 @@ def draw_karaoke_caption_smooth(
     t_local: float,
     accent_color: tuple[int, int, int],
     center_y: int,
+    is_hook_step: bool = False,
 ):
     """Renders text at fixed master font size and animates entrance with sub-pixel bitmap scaling + smooth color blend."""
     tokens_info = chunk.get("tokens", [])
@@ -799,10 +800,12 @@ def draw_karaoke_caption_smooth(
         return
 
     pop_t = max(0.0, t_local - chunk["start"])
-    sp = spring_pop_curve(min(1.0, pop_t / 0.32), damping=7.8, freq=12.5)
-    scale = 0.91 + 0.09 * sp
-    y_offset = (1.0 - smooth_quintic_out(min(1.0, pop_t / 0.22))) * 10.0
-    alpha_in = min(1.0, pop_t / 0.07)
+    is_cover_chunk = is_hook_step and chunk["start"] <= 0.05
+    sp = spring_pop_curve(min(1.0, (pop_t + (0.08 if is_cover_chunk else 0.0)) / 0.30), damping=7.8, freq=12.5)
+    scale = 0.92 + 0.08 * sp
+    y_offset = 0.0 if (is_cover_chunk and t_local < 0.04) else (1.0 - smooth_quintic_out(min(1.0, pop_t / 0.20))) * 9.0
+    # Frame 0 (feed thumbnail!) ALWAYS shows crisp 100% readable hook headline on Step 0!
+    alpha_in = 1.0 if is_cover_chunk else min(1.0, pop_t / 0.07)
 
     M_FONT_SIZE = 76
     font = load_font(M_FONT_SIZE, weight="black")
@@ -827,7 +830,7 @@ def draw_karaoke_caption_smooth(
         t_on = tk["offset"] - 0.03
         t_off = tokens_info[wi + 1]["offset"] - 0.03 if wi + 1 < n_toks else chunk["end"] + 1.0
         if t_local < t_on:
-            w_val = 0.0
+            w_val = 1.0 if (is_cover_chunk and wi == 0) else 0.0
         elif t_local <= t_off:
             w_val = min(1.0, (t_local - t_on) / 0.065)
         else:
@@ -849,7 +852,8 @@ def draw_karaoke_caption_smooth(
             draw.text((cur_x + tw * 0.5, wy), tk["disp"], font=font, fill=(cr, cg, cb, 255), anchor="mm")
             cur_x += tw + space_w
 
-    paste_subpixel_rgba(canvas, master, WIDTH * 0.5, center_y + y_offset, scale=0.763 * scale, opacity=alpha_in)
+    base_scale = 0.835 if is_hook_step else 0.763
+    paste_subpixel_rgba(canvas, master, WIDTH * 0.5, center_y + y_offset, scale=base_scale * scale, opacity=alpha_in)
 
 
 def build_vs_card_sprite(player: dict, av_big: Image.Image, is_hero: bool) -> Image.Image:
@@ -933,7 +937,7 @@ def render_vs_intro_frame(
             opacity=min(1.0, (t_sec - 0.10) / 0.06) * card_opacity,
         )
 
-    draw_karaoke_caption_smooth(canvas, chunk, t_sec, accent_color=accent, center_y=260)
+    draw_karaoke_caption_smooth(canvas, chunk, t_sec, accent_color=accent, center_y=256, is_hook_step=True)
     brand_font = load_font(24, weight="bold")
     ImageDraw.Draw(canvas).text((WIDTH // 2, 1545), "@prim.echess", font=brand_font, fill=(148, 160, 184, 160), anchor="mm")
     return canvas
@@ -1563,7 +1567,7 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
                     if t_local <= ch["end"]:
                         active_chunk = ch
                         break
-                draw_karaoke_caption_smooth(canvas, active_chunk, t_local, accent, center_y=252)
+                draw_karaoke_caption_smooth(canvas, active_chunk, t_local, accent, center_y=252, is_hook_step=(idx == 0))
 
                 pill_y = by + DISPLAY_BOARD_PX + 150
                 pw = int(cdraw.textlength(co_pill, font=pill_font)) + 54
@@ -1627,7 +1631,7 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
                     if t_local <= ch["end"]:
                         active_chunk = ch
                         break
-                draw_karaoke_caption_smooth(canvas, active_chunk, t_local, accent, center_y=252)
+                draw_karaoke_caption_smooth(canvas, active_chunk, t_local, accent, center_y=252, is_hook_step=(idx == 0))
 
                 pill_y = by + DISPLAY_BOARD_PX + 150
                 pw = int(cdraw.textlength(pz_pill, font=pill_font)) + 54
@@ -1661,7 +1665,10 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
             last_played_mv = mv
 
         target_zoom = float(st.get("zoom", 1.0))
-        if target_zoom - zoom_spring.pos >= 0.18:
+        if idx == 0:
+            # Immediate 0.0s bass-whoosh impact on Tactical Puzzle Step 0 too so audio hooks in the first 100ms!
+            audio_events.append((sfx_bank["intro"], cur_time))
+        elif target_zoom - zoom_spring.pos >= 0.18:
             audio_events.append((sfx_bank["zoom"], cur_time + 0.04))
 
         for si, (b_snap, mv, t0, t1) in enumerate(sub_moves):
@@ -1771,7 +1778,7 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
                 if t_local <= ch["end"]:
                     active_chunk = ch
                     break
-            draw_karaoke_caption_smooth(canvas, active_chunk, t_local, accent, center_y=252)
+            draw_karaoke_caption_smooth(canvas, active_chunk, t_local, accent, center_y=252, is_hook_step=(idx == 0))
 
             pill_y = by + DISPLAY_BOARD_PX + 150
             pw = int(cdraw.textlength(pill_txt, font=pill_font)) + 54

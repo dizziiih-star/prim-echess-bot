@@ -119,10 +119,10 @@ BADGE_NORMALIZE = {
 }
 
 GEMINI_MODELS_CASCADE = [
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
     "gemini-3.8-flash",
-    "gemini-2.0-flash",
+    "gemini-3.7-flash",
+    "gemini-2.5-pro",
+    "gemini-3.5-flash",
 ]
 
 
@@ -278,22 +278,53 @@ def format_chess_header_caps(text: str, max_len: int = 24) -> str:
     return up
 
 
+def _coerce_move_list(raw) -> list[str]:
+    """Safely normalizes a list of moves OR a PGN/space-separated move string into clean move tokens."""
+    if isinstance(raw, str):
+        tokens = [t.strip() for t in re.split(r"[\s,]+", raw.strip()) if t.strip()]
+        return [t for t in tokens if not re.match(r"^\d+\.+$", t)]
+    if isinstance(raw, list):
+        out = []
+        for item in raw:
+            if isinstance(item, str):
+                sub = [t.strip() for t in re.split(r"[\s,]+", item.strip()) if t.strip()]
+                out.extend(t for t in sub if not re.match(r"^\d+\.+$", t))
+        return out
+    return []
+
+
+def _coerce_player_key(val, default_key: str) -> str:
+    if isinstance(val, str) and val in AVAILABLE_PLAYERS:
+        return val
+    if isinstance(val, dict):
+        for cand in (val.get("key"), val.get("id"), val.get("name", "")):
+            if isinstance(cand, str):
+                slug = re.sub(r"[^a-z0-9]+", "_", cand.lower()).strip("_")
+                if slug in AVAILABLE_PLAYERS:
+                    return slug
+                for k, info in AVAILABLE_PLAYERS.items():
+                    if info["name"].lower() in cand.lower():
+                        return k
+    if isinstance(val, str):
+        for k, info in AVAILABLE_PLAYERS.items():
+            if k in val.lower() or info["name"].lower() in val.lower():
+                return k
+    return default_key
+
+
 def ensure_format_metadata(ep: dict):
     """Populates clean, cohesive ASCII header/footer metadata for each of the 4 channel formats."""
-    fmt = ep.get("format", "GM_LEGEND")
-    if fmt not in VALID_FORMATS:
-        fmt = "GM_LEGEND"
+    raw_fmt = ep.get("format", "GM_LEGEND")
+    fmt = raw_fmt if (isinstance(raw_fmt, str) and raw_fmt in VALID_FORMATS) else "GM_LEGEND"
     ep["format"] = fmt
 
-    if ep.get("hero_side") not in ("white", "black"):
-        ep["hero_side"] = "white"
+    raw_side = ep.get("hero_side")
+    ep["hero_side"] = raw_side if (isinstance(raw_side, str) and raw_side in ("white", "black")) else "white"
     hero_upper = ep["hero_side"].upper()
 
     if fmt == "GM_LEGEND":
-        if ep.get("white_player") not in AVAILABLE_PLAYERS:
-            ep["white_player"] = "mikhail_tal"
-        if ep.get("black_player") not in AVAILABLE_PLAYERS:
-            ep["black_player"] = "magnus_carlsen"
+        ep["white_player"] = _coerce_player_key(ep.get("white_player"), "mikhail_tal")
+        ep["black_player"] = _coerce_player_key(ep.get("black_player"), "magnus_carlsen")
         if ep["white_player"] == ep["black_player"]:
             ep["black_player"] = "hikaru_nakamura" if ep["white_player"] != "hikaru_nakamura" else "bobby_fischer"
     elif fmt == "TACTICAL_PUZZLE":
@@ -333,8 +364,9 @@ def analyze_and_verify_game(ep: dict, require_climax: bool = True) -> tuple[bool
 
     # Resolve starting board: supports `pre_moves` (converted deterministically to `initial_fen`) or `initial_fen`
     if ep.get("pre_moves"):
+        pre_tokens = _coerce_move_list(ep["pre_moves"])
         pre_board = chess.Board()
-        for p_idx, p_tok in enumerate(ep["pre_moves"]):
+        for p_idx, p_tok in enumerate(pre_tokens):
             pmv = _apply_move_token(pre_board, p_tok)
             if pmv is None:
                 return False, f"Illegal pre_move '{p_tok}' at index {p_idx}.", []
@@ -445,7 +477,9 @@ def analyze_and_verify_game(ep: dict, require_climax: bool = True) -> tuple[bool
                 continue
 
             # 2. Gameplay move steps
-            raw_moves = step.get("fast_chain") or ([step["uci"]] if step.get("uci") else [])
+            raw_moves = _coerce_move_list(step.get("fast_chain")) or (
+                _coerce_move_list([step["uci"]]) if step.get("uci") else []
+            )
             if not raw_moves:
                 return False, f"Step {idx} has no moves.", []
             if len(raw_moves) > 10:
@@ -721,6 +755,10 @@ def deterministic_narration_audit(ep: dict, step_facts: list[dict]) -> tuple[boo
     total_words = 0
 
     forbidden_gm_tokens = ("tal", "hikaru", "nakamura", "magnus", "carlsen", "fischer", "horatio", "witty")
+    weak_hook_prefixes = (
+        "watch ", "in this ", "today ", "here is ", "here's ",
+        "let's ", "let us ", "welcome ", "this game ", "see how ",
+    )
 
     for idx, (st, fact) in enumerate(zip(steps, step_facts)):
         nar = str(st.get("narration", "")).strip()
@@ -729,7 +767,7 @@ def deterministic_narration_audit(ep: dict, step_facts: list[dict]) -> tuple[boo
         total_words += n_w
 
         is_hook_or_prompt = bool(fact.get("is_vs_intro") or fact.get("is_cold_open") or fact.get("is_puzzle_prompt"))
-        max_step_words = 14 if is_hook_or_prompt else 17
+        max_step_words = 11 if idx == 0 else (13 if is_hook_or_prompt else 16)
 
         if n_w < 4:
             return False, f"Step {idx} narration is too short/cut off: '{nar}'"
@@ -742,6 +780,11 @@ def deterministic_narration_audit(ep: dict, step_facts: list[dict]) -> tuple[boo
             return False, f"Step {idx} narration does not end with complete punctuation: '{nar}'"
 
         low = nar.lower()
+        if idx == 0 and low.startswith(weak_hook_prefixes):
+            return (
+                False,
+                f"Step 0 hook starts with passive filler ('{nar}'). Open immediately with a pattern-interrupt question, stat, or bold dare!",
+            )
 
         # Non-GM formats must NOT mention unrelated GM avatars that aren't on screen!
         if fmt != "GM_LEGEND":
@@ -817,7 +860,7 @@ VERIFIED_EPISODE_BANK = [
         "steps": [
             {
                 "uci": "f6e4",
-                "narration": "Black snatches the knight on e4, thinking their Queen defends everything!",
+                "narration": "96% resign after Knight takes e4 — spot why Black loses!",
                 "accent": [255, 88, 88],
                 "badge": "??",
                 "zoom": 1.26,
@@ -827,7 +870,7 @@ VERIFIED_EPISODE_BANK = [
             },
             {
                 "is_puzzle_prompt": True,
-                "narration": "White to move — can you find the forcing mate in three?",
+                "narration": "Three seconds — what do you sacrifice for forced mate?",
                 "accent": [46, 238, 224],
                 "zoom": 1.28,
                 "label": "WHITE TO MOVE  •  3s TO SOLVE",
@@ -878,7 +921,7 @@ VERIFIED_EPISODE_BANK = [
         "steps": [
             {
                 "is_cold_open": True,
-                "narration": "Crush e4 players in eight moves with this dirty Queen sacrifice!",
+                "narration": "Bait your entire Queen on move six for instant checkmate!",
                 "accent": [46, 238, 224],
             },
             {
@@ -944,7 +987,7 @@ VERIFIED_EPISODE_BANK = [
         "steps": [
             {
                 "is_vs_intro": True,
-                "narration": "Watch Magnus Carlsen rip open a castled King in nine moves!",
+                "narration": "Magnus left his knight hanging on move four — would you take?",
                 "accent": [96, 185, 255],
             },
             {
@@ -1013,7 +1056,7 @@ VERIFIED_EPISODE_BANK = [
         "steps": [
             {
                 "is_cold_open": True,
-                "narration": "Stop fearing early Queen attacks — reverse Scholar's Mate them instead!",
+                "narration": "Opponent spams Queen h5? Mate them right back on f2!",
                 "accent": [255, 92, 92],
             },
             {
@@ -1093,7 +1136,7 @@ VERIFIED_EPISODE_BANK = [
         "steps": [
             {
                 "uci": "g1h1",
-                "narration": "White tucks their King into h1, feeling safe behind the Rook!",
+                "narration": "Under 1700 ELO, nobody sees why King h1 loses instantly!",
                 "accent": [255, 88, 88],
                 "badge": "?!",
                 "zoom": 1.26,
@@ -1103,7 +1146,7 @@ VERIFIED_EPISODE_BANK = [
             },
             {
                 "is_puzzle_prompt": True,
-                "narration": "Black to move — can you spot the cold-blooded mate in two?",
+                "narration": "Three seconds — find Black's cold-blooded mate in two!",
                 "accent": [46, 238, 224],
                 "zoom": 1.30,
                 "label": "BLACK TO MOVE  •  3s TO SOLVE",
@@ -1154,7 +1197,7 @@ VERIFIED_EPISODE_BANK = [
         "steps": [
             {
                 "is_cold_open": True,
-                "narration": "Shock d4 players by promoting to a KNIGHT on move seven!",
+                "narration": "Promote to a KNIGHT on move seven and steal their Queen!",
                 "accent": [46, 238, 224],
             },
             {
@@ -1240,7 +1283,7 @@ VERIFIED_EPISODE_BANK = [
         "steps": [
             {
                 "is_vs_intro": True,
-                "narration": "Watch Witty Alien detonate an eight-move trap against 1. d4!",
+                "narration": "What if Witty Alien played the Englund Gambit against 1972 Fischer?!",
                 "accent": [46, 238, 224],
             },
             {
@@ -1490,6 +1533,8 @@ def generate_two_stage_ai_episode(
     stage1_prompt = _build_stage1_prompt_for_format(target_format, used_titles, err_note)
     draft_ep = call_gemini_json(client, stage1_prompt)
     draft_ep["format"] = target_format
+    if _is_trap_already_used(str(draft_ep.get("title", "")), used_titles):
+        raise ValueError(f"Opening/trap '{draft_ep.get('title')}' was already used recently — pick a different opening trap!")
 
     ok, reason, step_facts = analyze_and_verify_game(draft_ep, require_climax=True)
     if not ok:
@@ -1528,10 +1573,17 @@ Title: {draft_ep.get('title')}
 100% VERIFIED GROUND-TRUTH BOARD FACTS FOR EVERY STEP (computed by python-chess + Stockfish 19):
 {json.dumps(step_facts, indent=2)}
 
-PACING & RETENTION RULES (CRITICAL — ZERO FLUFF):
-1. Keep the entire video FAST, PUNCHY, and ELECTRIC (target 21-28 seconds total):
-   - Hook / Intro / Puzzle Prompt steps (`is_vs_intro`, `is_cold_open`, `is_puzzle_prompt`): **6 to 11 words MAX**! Immediate curiosity hook!
-   - Gameplay move steps: **6 to 13 words MAX**! Total script across all steps MUST be **under 78 words**!
+PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
+1. STEP 0 HOOK (`step_index = 0`) MUST BE AN INSTANT PATTERN-INTERRUPT (5 to 10 words MAX, <2.0s spoken!):
+   - STRICTLY FORBIDDEN dull openers on Step 0: NEVER start with "Watch...", "In this...", "Today...", "Here is...", "See how...", or "Let's...".
+   - Instead, open Step 0 with ONE of these proven viral chess triggers:
+     * ELO / Ego Paradox (for TACTICAL_PUZZLE): e.g. "96% resign after this capture — spot why Black loses!" or "Under 1700 ELO, nobody spots why this move loses!"
+     * Forbidden Blitz Weapon (for OPENING_TRAP): e.g. "Bait your entire Queen on move six for instant mate!" or "85% of blitz players fall for this move-five trap!"
+     * Time-Clash / Audacious Bet (for GM_LEGEND): e.g. "What if Witty Alien played this gambit against 1972 Fischer?!" or "Tal left his Queen hanging on move six — why?!"
+     * Annoying Habit Callout (for BLUNDER_PUNISH): e.g. "Opponent spams Queen h5? Mate them right back on f2!"
+2. Keep the rest of the video FAST, PUNCHY, and ELECTRIC (target 20-27 seconds total):
+   - Puzzle Prompt (`is_puzzle_prompt`): **5 to 10 words MAX** (e.g. "Three seconds — what do you sacrifice for forced mate?").
+   - Gameplay move steps: **6 to 13 words MAX**! Total script across all steps MUST be **under 76 words**!
 2. ZERO HALLUCINATIONS:
    - Strictly match `moves_played`, `last_moved_piece`, `last_captured_piece`, `is_check`, and `is_checkmate`!
    - NEVER call a checkmating piece "trapped"!
