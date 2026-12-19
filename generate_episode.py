@@ -1539,7 +1539,7 @@ PACING & RETENTION RULES (CRITICAL — ZERO FLUFF):
    - NEVER say "Checkmate" on a step where `is_checkmate` is `false`!
    - On the final step (`step_index = {len(step_facts) - 1}`): announce checkmate if `is_checkmate` is `true`, or winning the Queen/material if `climax_type` is `DECISIVE_MATERIAL_WIN`, and briefly say WHY (e.g. "because the f2 pawn is pinned!").
 3. Return JSON object with:
-   - `"caption"`: engaging Reel/Short caption with an interactive question + `Follow @prim.echess` + 6 hashtags
+   - `"caption"`: punchy Reel/Short caption written for chess-culture engagement (inspired by our top-performing Reel with 39 likes & creator-joke comments like "But Gotham did😭"). Include: (1) a bold/funny debate hook line (e.g. comparing eras, "Would Gotham/Magnus fall for this?", or challenging ego/ELO), (2) a forced easy-comment prompt ("Comment your ELO if you saw it" / "Drop the rating of whoever plays this"), (3) `Follow @prim.echess`, and (4) 5 focused hashtags (avoid generic spammy tags).
    - `"step_updates"`: array of `{len(step_facts)}` objects in exact order `0..{len(step_facts) - 1}`, each with:
      - `"narration"`: string (1 crisp sentence ending with `.`, `!`, or `?`)
      - `"accent"`: `[R, G, B]` highlight color
@@ -1607,6 +1607,33 @@ def normalize_and_validate_episode(ep: dict) -> tuple[bool, str]:
     return deterministic_narration_audit(ep, facts)
 
 
+def _normalize_opening_key(title: str) -> str:
+    """Extracts core opening/trap keywords so we never publish the same trap twice (e.g. 2x Englund Gambit)."""
+    low = title.lower()
+    known = [
+        "englund", "stafford", "budapest", "siberian", "smith-morra", "alien gambit",
+        "fishing pole", "albin", "lasker", "legal", "légal", "halosar", "caro",
+        "blackburne", "fried liver", "danish", "vienna", "petroff", "copycat",
+        "scholar", "early queen", "damiano", "greco", "opera", "smothered", "bishops opening",
+        "elephant", "tennison", "latvian", "milner-barry", "cambridge springs", "boden", "anastasia",
+    ]
+    for k in known:
+        if k in low:
+            return k
+    return re.sub(r"[^a-z0-9]+", " ", low).strip()[:32]
+
+
+def _is_trap_already_used(candidate_title: str, used_titles: list[str]) -> bool:
+    if candidate_title in used_titles:
+        return True
+    c_key = _normalize_opening_key(candidate_title)
+    if len(c_key) >= 4:
+        for u in used_titles:
+            if _normalize_opening_key(u) == c_key:
+                return True
+    return False
+
+
 def generate_episode(out_json: Path, forced_format: str | None = None) -> dict:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     forced_bank_title = os.getenv("FORCED_BANK_TITLE", "").strip()
@@ -1646,13 +1673,13 @@ def generate_episode(out_json: Path, forced_format: str | None = None) -> dict:
                 last_err = str(e)
                 print(f"AI [{target_fmt}] attempt {attempt + 1} rejected ({last_err}), retrying...")
 
-    # Fallback 1: unused bank episode matching `target_fmt`
+    # Fallback 1: unused bank episode matching `target_fmt` (strictly skipping duplicate opening traps!)
     for match_fmt in (True, False):
         for candidate in VERIFIED_EPISODE_BANK:
             if match_fmt and candidate.get("format") != target_fmt:
                 continue
             ep_copy = json.loads(json.dumps(candidate))
-            if ep_copy["title"] not in used:
+            if not _is_trap_already_used(ep_copy["title"], used):
                 ok, _reason = normalize_and_validate_episode(ep_copy)
                 if ok:
                     out_json.write_text(json.dumps(ep_copy, indent=2), encoding="utf-8")
