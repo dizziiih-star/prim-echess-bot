@@ -1,0 +1,43 @@
+{
+  "title": "Refuting Early Qh5 Attacks",
+  "subtitle": "Punish early queen moves with central counterplay and tactics",
+  "anatomy": "Black develops pieces efficiently to knight d4 and bishop g4 while White loses time with queen moves. When White attempts to block attacks on the kingside, Black opens lines toward the enemy king. A tactical knight leap to e4 leaves the bishop on g4 attacked but sets up a winning attack. The queen joins on h4 with check, forcing the king to f1 before checkmate on f2.",
+  "tips": [
+    "Respond to early queen attacks by developing pieces with tempo.",
+    "Strike in the center with d5 when your opponent overextends flank pawns.",
+    "Look for tactical piece sacrifices like Ne4! when lines toward the enemy king open."
+  ],
+  "checklist": [
+    "Does my opponent have an immediate checkmate threat?",
+    "Can I develop a piece with tempo against an undefended target?",
+    "Is my king safe from checks on vulnerable diagonal lines?",
+    "Does this move allow a decisive tactical strike for my opponent?",
+    "Am I controlling key central squares with my pawns and pieces?"
+  ],
+  "keyTakeaway": "Punish early queen attacks by developing with tempo, striking in the center, and launching direct counterattacks.",
+  "category": "traps",
+  "includes": [
+    "Step-by-step move narration and engine eval analysis",
+    "Tactical refutation of early Qh5 attack lines",
+    "Key general checklist for tactical decision making",
+    "Practical tips for handling aggressive early queen play"
+  ],
+  "summary": "Learn how to punish early Qh5 attacks by developing with tempo and striking in the center.",
+  "description": "This workbook from Prime Chess shows you how to counter early Qh5 Scholar's Mate attempts. You will learn step-by-step moves to defend your position, gain central control, and turn White's early queen moves into a winning counterattack.\n\nClear explanations and engine-checked lines demonstrate why hasty queen attacks fail. By applying these concepts, you can handle aggressive opening play with confidence and finish the game with checkmate.",
+  "id": "refuting-early-qh5-attacks",
+  "level": "",
+  "coach_tips": {
+    "1": "Always make sure your e5-pawn is protected before kicking or attacking White's early queen.",
+    "2": "Opening the center with d5 is effective when White's queen is forced back to d1.",
+    "3": "The move 8. f3 fails because it allows 8... Ne4!, completely ignoring the bishop attack on g4.",
+    "4": "Striking with 8... Ne4! opens the h4-e1 diagonal for Black's queen to deliver a devastating check."
+  },
+  "number": "03",
+  "cover_fen": "r3kb1r/ppp2p1p/6p1/3Pp3/2Bnn1Pq/8/PPPP3P/RNBQ1KNR b kq - 2 10",
+  "cover_move": "h4f2",
+  "flipped": true,
+  "cover_line": "Punish early queen moves with central counterplay and tactics",
+  "episode": "2026-12-20_how-to-destroy-early-queen-qh5-scholar-s-mate-players.json",
+  "product_name": "Chess Workbook #03 — Refuting Early Qh5 Attacks",
+  "depth": 18
+}

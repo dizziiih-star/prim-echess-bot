@@ -1,7 +1,8 @@
 {
   "episodes": [
     "2026-12-19_what-if-mikhail-tal-played-hikaru-nakamura-the-siberian-trap.json",
-    "2026-12-20_albin-gambit-move-7-knight-underpromotion-trap.json"
+    "2026-12-20_albin-gambit-move-7-knight-underpromotion-trap.json",
+    "2026-12-20_how-to-destroy-early-queen-qh5-scholar-s-mate-players.json"
   ],
   "drops": [
     {
@@ -15,6 +16,12 @@
       "number": "02",
       "date": "2026-12-20",
       "episode": "2026-12-20_albin-gambit-move-7-knight-underpromotion-trap.json"
+    },
+    {
+      "id": "refuting-early-qh5-attacks",
+      "number": "03",
+      "date": "2026-12-20",
+      "episode": "2026-12-20_how-to-destroy-early-queen-qh5-scholar-s-mate-players.json"
     }
   ]
 }
