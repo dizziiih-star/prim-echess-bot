@@ -65,6 +65,19 @@ jobs:
           path: drops/gumroad/${{ steps.build.outputs.slug }}/
           retention-days: 90
 
+      - name: Upload to Gumroad as draft product (if token set)
+        if: ${{ github.event.inputs.test != 'true' }}
+        continue-on-error: true
+        env:
+          GUMROAD_ACCESS_TOKEN: ${{ secrets.GUMROAD_ACCESS_TOKEN }}
+        run: |
+          if [ -n "$GUMROAD_ACCESS_TOKEN" ]; then
+            S="${{ steps.build.outputs.slug }}"
+            python gumroad_api.py "drops/$S.meta.json" --pdf "drops/gumroad/$S/primechess-$S.pdf"
+          else
+            echo "No GUMROAD_ACCESS_TOKEN — skipping."
+          fi
+
       - name: Save drop to repository
         if: ${{ github.event.inputs.test != 'true' }}
         run: |
