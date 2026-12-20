@@ -48,11 +48,17 @@ jobs:
           git pull --rebase origin main || true
           python run_daily.py
 
+      - name: Add end-screen CTA (IG Follow / YT Subscribe)
+        run: |
+          python add_cta.py output/daily_reel.mp4 output/daily_reel_ig.mp4 --kind follow || cp output/daily_reel.mp4 output/daily_reel_ig.mp4
+          python add_cta.py output/daily_reel.mp4 output/daily_reel_yt.mp4 --kind subscribe || cp output/daily_reel.mp4 output/daily_reel_yt.mp4
+          ls -l output/daily_reel*.mp4
+
       - name: Publish Reel to @prim.echess via Instagram Graph API
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-          REEL_MP4_PATH: output/daily_reel.mp4
+          REEL_MP4_PATH: output/daily_reel_ig.mp4
         run: |
           python publish_instagram.py || (sleep 20 && python publish_instagram.py)
 
@@ -62,7 +68,7 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          REEL_MP4_PATH: output/daily_reel.mp4
+          REEL_MP4_PATH: output/daily_reel_yt.mp4
         run: |
           if [ -n "$YT_REFRESH_TOKEN" ]; then
             python publish_youtube.py || (sleep 15 && python publish_youtube.py)
