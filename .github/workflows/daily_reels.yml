@@ -48,10 +48,15 @@ jobs:
           git pull --rebase origin main || true
           python run_daily.py
 
-      - name: Add end-screen CTA (IG Follow / YT Subscribe)
+      - name: Add end-screen CTA (IG Follow / YT Subscribe) + workbook promo
         run: |
           python add_cta.py output/daily_reel.mp4 output/daily_reel_ig.mp4 --kind follow || cp output/daily_reel.mp4 output/daily_reel_ig.mp4
           python add_cta.py output/daily_reel.mp4 output/daily_reel_yt.mp4 --kind subscribe || cp output/daily_reel.mp4 output/daily_reel_yt.mp4
+          python caption_promo.py
+          # workbook promo end card ("Want to get better at chess? Link in bio") — falls back to the CTA-only video
+          python add_promo.py output/daily_reel_ig.mp4 output/daily_reel_ig_p.mp4 --platform ig && mv output/daily_reel_ig_p.mp4 output/daily_reel_ig.mp4 || echo "promo IG skipped"
+          python add_promo.py output/daily_reel_yt.mp4 output/daily_reel_yt_p.mp4 --platform yt && mv output/daily_reel_yt_p.mp4 output/daily_reel_yt.mp4 || echo "promo YT skipped"
+          python add_promo.py output/daily_reel.mp4 output/daily_reel_tt.mp4 --platform tt || cp output/daily_reel.mp4 output/daily_reel_tt.mp4
           ls -l output/daily_reel*.mp4
 
       - name: Publish Reel to @prim.echess via Instagram Graph API
@@ -83,7 +88,7 @@ jobs:
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           TIKTOK_MODE: ${{ secrets.TIKTOK_MODE }}
-          REEL_MP4_PATH: output/daily_reel.mp4
+          REEL_MP4_PATH: output/daily_reel_tt.mp4
         run: |
           if [ -n "$TIKTOK_REFRESH_TOKEN" ]; then
             python publish_tiktok.py
