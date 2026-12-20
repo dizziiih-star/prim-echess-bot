@@ -1,0 +1,43 @@
+{
+  "title": "The Albin Underpromotion Trap",
+  "subtitle": "Albin Countergambit: Black wins White's queen with a knight underpromotion",
+  "anatomy": "Black pushes a central pawn wedge to d4 and invites White to grab a free bishop on b4. When White plays 6. Bxb4??, Black's e-pawn takes on f2 with check, forcing the white king to e2. Black then underpromotes on g1 to a knight with check, deflecting White's rook and skewering the white king to the undefended queen on d1.",
+  "tips": [
+    "Look for intermediate checks before recapturing hanging pieces.",
+    "Consider underpromotion when promoting to a queen allows an immediate trade.",
+    "Notice when moving a king leaves major pieces undefended on their starting squares."
+  ],
+  "checklist": [
+    "Is my king safe from forcing checks on the next move?",
+    "Does my opponent have an intermediate check or capture?",
+    "Will my intended move leave any piece unprotected?",
+    "Can an enemy pawn push attack key squares around my king?",
+    "Does my king move walk into a potential pin or skewer?"
+  ],
+  "keyTakeaway": "Underpromoting with check prevents queen exchanges and sets up a fatal skewer against an exposed king.",
+  "category": "traps",
+  "includes": [
+    "Step-by-step move narrations from 3... d4 to 9... Qxd1",
+    "Concrete engine analysis of White's decisive error 6. Bxb4??",
+    "Tactical breakdown of the knight underpromotion and queen skewer",
+    "A 5-point blunder-prevention checklist for your games"
+  ],
+  "summary": "Learn how Black punishes White's bishop capture in the Albin Countergambit with a knight underpromotion that wins the queen.",
+  "description": "This 5-page workbook breaks down a classic tactical idea in the Albin Countergambit. You will follow the exact move sequence from 3... d4 through to 9... Qxd1, seeing how an early pawn wedge creates serious tactical threats against White's king.\n\nYou will learn why White's move 6. Bxb4?? loses immediately to 6... exf2+ followed by the underpromotion 7... fxg1=N+!. With concrete move breakdowns and clear coach tips, this workbook helps you recognize when underpromotions and skewers can decide a game.",
+  "id": "albin-underpromotion-trap",
+  "level": "",
+  "coach_tips": {
+    "3": "White should play 6. fxe3 to safely dissolve Black's pawn wedge.",
+    "4": "White cannot play 7. Kxf2 because it leaves the queen on d1 completely undefended.",
+    "5": "Promoting to a queen with 7... fxg1=Q allows White to play 8. Qxd1, trading queens and reducing Black's advantage.",
+    "6": "The bishop check on g4 skewers White's king to the queen on d1, making the queen capture unavoidable."
+  },
+  "number": "02",
+  "cover_fen": "rn1qk1nr/ppp2ppp/8/4P3/1BP3b1/8/PP3KPP/RN1Q1BR1 b kq - 2 9",
+  "cover_move": "d8d1",
+  "flipped": true,
+  "cover_line": "Albin Countergambit: Black wins White's queen with a knight underpromotion",
+  "episode": "2026-12-20_albin-gambit-move-7-knight-underpromotion-trap.json",
+  "product_name": "Chess Workbook #02 — The Albin Underpromotion Trap",
+  "depth": 18
+}

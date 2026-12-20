@@ -1,6 +1,7 @@
 {
   "episodes": [
-    "2026-12-19_what-if-mikhail-tal-played-hikaru-nakamura-the-siberian-trap.json"
+    "2026-12-19_what-if-mikhail-tal-played-hikaru-nakamura-the-siberian-trap.json",
+    "2026-12-20_albin-gambit-move-7-knight-underpromotion-trap.json"
   ],
   "drops": [
     {
@@ -8,6 +9,12 @@
       "number": "01",
       "date": "2026-12-20",
       "episode": "2026-12-19_what-if-mikhail-tal-played-hikaru-nakamura-the-siberian-trap.json"
+    },
+    {
+      "id": "albin-underpromotion-trap",
+      "number": "02",
+      "date": "2026-12-20",
+      "episode": "2026-12-20_albin-gambit-move-7-knight-underpromotion-trap.json"
     }
   ]
 }
