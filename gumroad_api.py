@@ -44,7 +44,7 @@ def call(path: str, data: dict | list | None = None, method: str = "POST") -> di
     except urllib.error.HTTPError as e:
         txt = e.read().decode("utf-8", "replace")[:400]
         raise RuntimeError(f"Gumroad {method} {path}: HTTP {e.code} {txt}") from None
-    if not out.get("success", False):
+    if out.get("success") is False or ("success" not in out and "signed_id" not in out):
         raise RuntimeError(f"Gumroad {method} {path}: {out.get('message', out)}")
     return out
 
@@ -65,6 +65,24 @@ def upload_file(path: Path) -> str:
     done = call("/files/complete", [("upload_id", pre["upload_id"]), ("key", pre["key"])] +
                 [x for n, e in enumerate(etags, 1) for x in (("parts[][part_number]", n), ("parts[][etag]", e))])
     return done.get("file_url") or pre["file_url"]
+
+
+def attach_image(pid: str, path: Path, kind: str) -> dict:
+    """kind: 'covers' or 'thumbnail'. ActiveStorage direct upload, then attach by signed blob id."""
+    import base64, hashlib
+    data = path.read_bytes()
+    ctype = mimetypes.guess_type(path.name)[0] or "image/png"
+    md5 = base64.b64encode(hashlib.md5(data).digest()).decode()
+    up = call("/direct_uploads", {"blob[filename]": path.name, "blob[byte_size]": len(data),
+                                  "blob[checksum]": md5, "blob[content_type]": ctype})
+    du = up.get("direct_upload", {})
+    headers = dict(du.get("headers") or {})
+    headers.setdefault("Content-Type", ctype)
+    headers.setdefault("Content-MD5", md5)
+    req = urllib.request.Request(du["url"], data=data, method="PUT", headers=headers)
+    with urllib.request.urlopen(req, timeout=120):
+        pass
+    return call(f"/products/{urllib.parse.quote(pid)}/{kind}", {"signed_blob_id": up["signed_id"]})
 
 
 def md_to_html(text: str) -> str:
@@ -137,6 +155,13 @@ def push_product(meta_path: Path, pdf: Path, publish: bool = False) -> dict:
             raise
         upd.pop("custom_permalink")
         prod = call(f"/products/{urllib.parse.quote(pid)}", upd, method="PUT")["product"]
+    art = pdf.parent
+    if not prod.get("covers") and (art / "cover.png").exists():
+        attach_image(pid, art / "cover.png", "covers")
+        print("   cover attached")
+    if not prod.get("thumbnail_url") and (art / "thumbnail.png").exists():
+        attach_image(pid, art / "thumbnail.png", "thumbnail")
+        print("   thumbnail attached")
     if publish:
         prod = call(f"/products/{urllib.parse.quote(pid)}/enable", {}, method="PUT")["product"]
     reg = load_registry()
