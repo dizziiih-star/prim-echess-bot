@@ -73,7 +73,7 @@ jobs:
         run: |
           if [ -n "$GUMROAD_ACCESS_TOKEN" ]; then
             S="${{ steps.build.outputs.slug }}"
-            python gumroad_api.py "drops/$S.meta.json" --pdf "drops/gumroad/$S/primechess-$S.pdf"
+            python gumroad_api.py "drops/$S.meta.json" --pdf "drops/gumroad/$S/primechess-$S.pdf" --publish || python gumroad_api.py "drops/$S.meta.json" --pdf "drops/gumroad/$S/primechess-$S.pdf"
           else
             echo "No GUMROAD_ACCESS_TOKEN — skipping."
           fi
