@@ -50,6 +50,8 @@ jobs:
           python run_daily.py
 
       - name: Add end-screen CTA (IG Follow / YT Subscribe) + workbook promo
+        env:
+          FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
         run: |
           python add_cta.py output/daily_reel.mp4 output/daily_reel_ig.mp4 --kind follow || cp output/daily_reel.mp4 output/daily_reel_ig.mp4
           python add_cta.py output/daily_reel.mp4 output/daily_reel_yt.mp4 --kind subscribe || cp output/daily_reel.mp4 output/daily_reel_yt.mp4

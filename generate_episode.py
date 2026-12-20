@@ -1587,8 +1587,9 @@ PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
 2b. VOICE & ENERGY (CRITICAL — sound like a hyped chess streamer, NOT a textbook):
    - Write like you TALK: short bursts, contractions, rhetorical questions, ellipses for suspense ("and here it comes...").
    - Use 2-4 natural hype interjections across the script (never every line, never twice the same): "BOOM!", "Oof!", "Wait...", "Look at this!", "No way!", "Here it comes...", "Brutal!", "GG!", "Yikes!".
-   - Put the interjection at the START of a step (e.g. "BOOM! Knight d4 out of nowhere!"); the big tactic step and the final step deserve the most hype.
-   - CAPITALIZE at most one key word per step for emphasis (e.g. "CHECKMATE", "FREE").
+   - Put the interjection at the START of a step (e.g. "Boom. Knight d4, out of nowhere!"); the big tactic step and the final step deserve the most hype.
+   - Energy comes from WORD CHOICE and rhythm, not volume: confident, playful, conversational — like a friend showing a cool trick, never yelling.
+   - NO ALL-CAPS words. Max ONE exclamation mark per step; prefer "." , "..." and "?" otherwise.
    - Interjections count toward the word limits; facts rules below still apply 100%.
 2. ZERO HALLUCINATIONS:
    - Strictly match `moves_played`, `last_moved_piece`, `last_captured_piece`, `is_check`, and `is_checkmate`!

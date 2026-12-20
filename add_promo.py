@@ -8,6 +8,7 @@ the narration); if TTS fails the card still plays with a soft whoosh only.
   python add_promo.py <in.mp4> <out.mp4> --platform ig|yt|tt [--secs 3.6]
 """
 from __future__ import annotations
+import os
 
 import argparse
 import asyncio
@@ -28,9 +29,9 @@ ACC = (38, 194, 163)
 GOLD = (255, 196, 61)
 
 LINES = {
-    "ig": ("LINK IN BIO", "Want to get better at chess? Grab this week's workbook. Link in bio!"),
-    "tt": ("LINK IN BIO", "Want to get better at chess? Grab this week's workbook. Link in bio!"),
-    "yt": ("LINK ON MY CHANNEL", "Want to get better at chess? Grab this week's workbook. Link on my channel!"),
+    "ig": ("LINK IN BIO", "Want to get better at chess? Grab this week's workbook. Link's in my bio."),
+    "tt": ("LINK IN BIO", "Want to get better at chess? Grab this week's workbook. Link's in my bio."),
+    "yt": ("LINK ON MY CHANNEL", "Want to get better at chess? Grab this week's workbook. Link's on my channel."),
 }
 
 
@@ -186,7 +187,31 @@ def whoosh_wav(path: Path, total: float, sr=44100):
         w.writeframes(pcm.tobytes())
 
 
+def fish_tts(text: str, out_mp3: Path) -> bool:
+    key = os.environ.get("FISH_API_KEY")
+    if not key:
+        return False
+    import json, urllib.request
+    voice_id = os.environ.get("FISH_VOICE_ID", "802e3bc2b27e49c2995d23ef70e6ac89")
+    body = json.dumps({"text": text, "reference_id": voice_id, "format": "mp3"}).encode()
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request("https://api.fish.audio/v1/tts", data=body, headers={
+                "Authorization": "Bearer " + key, "Content-Type": "application/json",
+                "model": os.environ.get("FISH_MODEL", "s3-pro-free")})
+            data = urllib.request.urlopen(req, timeout=60).read()
+            if len(data) > 2000:
+                out_mp3.write_bytes(data)
+                return True
+        except Exception as e:
+            print("Fish promo TTS attempt failed:", e)
+        import time; time.sleep(2 + 3 * attempt)
+    return False
+
+
 def tts(text: str, out_mp3: Path) -> bool:
+    if fish_tts(text, out_mp3):
+        return True
     try:
         import edge_tts
 

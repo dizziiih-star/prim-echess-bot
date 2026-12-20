@@ -1064,8 +1064,24 @@ FISH_VOICE_ID = os.environ.get("FISH_VOICE_ID", "802e3bc2b27e49c2995d23ef70e6ac8
 FISH_MODEL = os.environ.get("FISH_MODEL", "s3-pro-free")
 
 
+def _soften_for_tts(text: str) -> str:
+    """Keep energy, avoid shouting: ALL-CAPS words -> Capitalized, '?!' -> '?', '!!' -> '!',
+    and only the first '!' of a clip stays an exclamation (others become periods)."""
+    def fix(m):
+        w = m.group(0)
+        return w.capitalize() if len(w) > 1 else w
+    t = re.sub(r"\b[A-Z]{3,}\b", fix, text)
+    t = t.replace("?!", "?").replace("!?", "?")
+    t = re.sub(r"!{2,}", "!", t)
+    first = t.find("!")
+    if first >= 0:
+        t = t[:first + 1] + t[first + 1:].replace("!", ".")
+    return t
+
+
 def _fish_tts_bytes(text: str) -> bytes:
     import urllib.request, time as _t
+    text = _soften_for_tts(text)
     body = json.dumps({"text": text, "reference_id": FISH_VOICE_ID, "format": "mp3"}).encode("utf-8")
     last = None
     for attempt in range(3):
@@ -1121,7 +1137,7 @@ async def synth_step_with_words(text: str, is_dramatic: bool = False) -> tuple[P
     # Fish Audio (realistic, energetic voice) first; falls back to edge-tts below on any failure.
     if os.environ.get("FISH_API_KEY"):
         try:
-            fdig = hashlib.md5(f"fish1:{FISH_VOICE_ID}:{text}".encode("utf-8")).hexdigest()[:14]
+            fdig = hashlib.md5(f"fish2:{FISH_VOICE_ID}:{text}".encode("utf-8")).hexdigest()[:14]
             f_raw = TEMP_DIR / f"tts_fish_raw_{fdig}.mp3"
             f_wav = TEMP_DIR / f"tts_fish_master_{fdig}.wav"
             f_meta = TEMP_DIR / f"tts_fish_{fdig}.json"
