@@ -20,7 +20,8 @@
     "Paul Morphy's Immortal Opera Game Queen Sacrifice",
     "Owen's Defense 8-Move Queen Sac Checkmate",
     "Albin Gambit Move-7 Knight Underpromotion Trap",
-    "The Brutal Dutch Defense Queen Sac Trap"
+    "The Brutal Dutch Defense Queen Sac Trap",
+    "The Immortal Boden's Mate Queen Sacrifice"
   ],
   "recent_formats": [
     "TACTICAL_PUZZLE",
@@ -34,6 +35,7 @@
     "OPENING_TRAP",
     "OPENING_TRAP",
     "BLUNDER_PUNISH",
-    "OPENING_TRAP"
+    "OPENING_TRAP",
+    "TACTICAL_PUZZLE"
   ]
 }

@@ -1,0 +1,119 @@
+{
+  "format": "TACTICAL_PUZZLE",
+  "title": "The Immortal Boden's Mate Queen Sacrifice",
+  "hero_side": "black",
+  "header_title": "MATE IN 2",
+  "header_tag": "2100 ELO",
+  "header_subtitle": "99% Miss This Queen Sacrifice",
+  "motif_name": "BODEN'S MATE",
+  "steps": [
+    {
+      "san": "Bxd5",
+      "uci": "c4d5",
+      "commentary": "White greedily captures the d5 pawn, walking right into disaster!",
+      "eval_frac": 0.05,
+      "eval_txt": "-9.9",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "14. Bxd5?? • BLUNDER",
+      "focus_sq": "d5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        239,
+        68,
+        68
+      ],
+      "narration": "Under 1800 ELO, nobody spots why this capture loses!"
+    },
+    {
+      "is_puzzle_prompt": true,
+      "commentary": "Black to play and win! Can you find the legendary combination?",
+      "eval_frac": 0.5,
+      "eval_txt": "?",
+      "zoom": 1.0,
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "label": "BLACK TO MOVE",
+      "narration": "Black to play... can you spot the deadly sacrifice?"
+    },
+    {
+      "san": "Qxc3+",
+      "uci": "f6c3",
+      "badge": "!!",
+      "commentary": "BOOM! An iconic Queen sacrifice obliterating White's pawn cover!",
+      "eval_frac": 0.05,
+      "eval_txt": "!!",
+      "top_mat": "",
+      "bot_mat": "",
+      "label": "14... Qxc3+!! • QUEEN SACRIFICE",
+      "focus_sq": "c3",
+      "arrows": [],
+      "zoom": 1.44,
+      "accent": [
+        59,
+        130,
+        246
+      ],
+      "narration": "BOOM! You SACRIFICE your entire Queen on c3 with check!"
+    },
+    {
+      "san": "bxc3",
+      "uci": "b2c3",
+      "commentary": "White is completely forced to accept the Queen.",
+      "eval_frac": 0.05,
+      "eval_txt": "-9.9",
+      "top_mat": "+9",
+      "bot_mat": "",
+      "badge": null,
+      "label": "15. bxc3 • PAWN TAKES",
+      "focus_sq": "c3",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        156,
+        163,
+        175
+      ],
+      "narration": "White takes your Queen, completely blind to the danger."
+    },
+    {
+      "san": "Ba3#",
+      "uci": "f8a3",
+      "badge": "#",
+      "commentary": "CHECKMATE! The immortal criss-crossing Boden's Mate!",
+      "eval_frac": 0.02,
+      "eval_txt": "0-1",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "label": "15... Ba3# • BODEN'S MATE",
+      "focus_sq": "a3",
+      "arrows": [
+        [
+          "f8",
+          "a3",
+          [
+            34,
+            197,
+            94,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        34,
+        197,
+        94
+      ],
+      "narration": "Brutal! Bishop a3 delivers CHECKMATE with criss-crossing diagonals!"
+    }
+  ],
+  "format_badge": "TACTICAL PUZZLE",
+  "initial_fen": "2k1rb1r/ppp3pp/2n2q2/3p1b2/2B2P2/2P1B3/PP1NQP1P/2KR3R w - - 0 14",
+  "caption": "The most savage Queen sacrifice in chess history? 🔥\n\nComment your ELO if you saw this checkmate instantly!\n\nFollow @prim.echess for daily tactics.\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #chesstactics #checkmate #chessgame #chesspuzzle"
+}
