@@ -1,0 +1,207 @@
+{
+  "format": "GM_LEGEND",
+  "title": "Magnus Carlsen's Lethal Fishing Pole Attack",
+  "hero_side": "black",
+  "white_player": "horatio_caro",
+  "black_player": "magnus_carlsen",
+  "caption": "When Magnus Carlsen baits the h-file with the Fishing Pole! 🎣👑\n\nWould you have dared to capture on g4? 👇\n\nFollow @prim.echess for Grandmaster brilliancies & daily puzzles!\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #magnuscarlsen #ruylopez #chesstraps #chessreels #checkmate",
+  "steps": [
+    {
+      "is_vs_intro": true,
+      "narration": "Magnus left his knight hanging on move four — why?!",
+      "accent": [
+        96,
+        185,
+        255
+      ]
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1b5",
+        "g8f6",
+        "e1g1",
+        "f6g4"
+      ],
+      "narration": "White castles in the Ruy Lopez, and Magnus jumps Knight g4!",
+      "accent": [
+        96,
+        185,
+        255
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "g4",
+      "label": "RUY LOPEZ • 4... Ng4!",
+      "arrows": [
+        [
+          "g4",
+          "h2",
+          [
+            96,
+            185,
+            255,
+            190
+          ]
+        ]
+      ],
+      "eval_frac": 0.696,
+      "eval_txt": "+1.7",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "h2h3",
+        "h7h5"
+      ],
+      "narration": "White kicks the knight with h3, and Magnus leaves it hanging!",
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "h5",
+      "label": "5. h3 h5!! • FISHING POLE",
+      "arrows": [
+        [
+          "h3",
+          "g4",
+          [
+            235,
+            75,
+            75,
+            195
+          ]
+        ],
+        [
+          "h8",
+          "h1",
+          [
+            46,
+            238,
+            224,
+            195
+          ]
+        ]
+      ],
+      "eval_frac": 0.703,
+      "eval_txt": "+1.8",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "h3g4",
+        "h5g4",
+        "f3e1",
+        "d8h4"
+      ],
+      "narration": "White takes the bait, opening the h-file for Queen h4!",
+      "accent": [
+        255,
+        88,
+        88
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "h4",
+      "label": "6. hxg4?? hxg4! 7. Ne1 Qh4!",
+      "arrows": [
+        [
+          "h4",
+          "h1",
+          [
+            235,
+            75,
+            75,
+            215
+          ]
+        ]
+      ],
+      "eval_frac": 0.076,
+      "eval_txt": "-6.1",
+      "top_mat": "+2",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "f2f4",
+        "g4g3"
+      ],
+      "narration": "White scrambles for air with f4, but pawn g3 locks the coffin!",
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "g3",
+      "label": "8. f4 g3! • EXIT SEALED",
+      "arrows": [
+        [
+          "g3",
+          "f2",
+          [
+            235,
+            75,
+            75,
+            210
+          ]
+        ]
+      ],
+      "eval_frac": 0.05,
+      "eval_txt": "M5",
+      "top_mat": "+2",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "f1f3",
+        "h4h1"
+      ],
+      "narration": "Rook f3 is helpless as Queen h1 delivers ruthless checkmate!",
+      "accent": [
+        255,
+        215,
+        65
+      ],
+      "badge": "#",
+      "zoom": 1.5,
+      "focus_sq": "h1",
+      "label": "9... Qh1# • CHECKMATE",
+      "arrows": [
+        [
+          "h1",
+          "f1",
+          [
+            255,
+            205,
+            55,
+            225
+          ]
+        ],
+        [
+          "g3",
+          "f2",
+          [
+            46,
+            238,
+            224,
+            205
+          ]
+        ]
+      ],
+      "eval_frac": 0.02,
+      "eval_txt": "0-1",
+      "bot_mat": "WIN",
+      "top_mat": ""
+    }
+  ]
+}

@@ -36,6 +36,7 @@
     "OPENING_TRAP",
     "BLUNDER_PUNISH",
     "OPENING_TRAP",
-    "TACTICAL_PUZZLE"
+    "TACTICAL_PUZZLE",
+    "GM_LEGEND"
   ]
 }
