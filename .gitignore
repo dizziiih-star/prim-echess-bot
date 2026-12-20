@@ -6,3 +6,6 @@ output/
 *.mp3
 *.wav
 .env
+
+# paid PDFs never in git (CI keeps them as a private run artifact)
+drops/gumroad/*/*.pdf

@@ -1,0 +1,43 @@
+{
+  "title": "The Siberian Trap",
+  "subtitle": "Smith-Morra Gambit: Black punishes a mistake with a swift checkmate",
+  "anatomy": "Black pairs the queen on c7 with the knight on g4 to take aim at the h2-square. White's knight on f3 guards h2, but Black jumps a second knight to d4 to attack White's queen and deflect that vital defender. Once White removes the f3 knight with 10. Nxd4, the h2-square is left completely unprotected, allowing 10... Qh2#.",
+  "tips": [
+    "Look for tactical motifs against a king's pawn shelter when the opponent has castled.",
+    "Identify which piece defends a key square and check if you can deflect or eliminate it.",
+    "Do not reflexively kick an attacking piece with a pawn before verifying it is safe."
+  ],
+  "checklist": [
+    "Does my intended move leave an important square undefended?",
+    "Is my opponent creating a direct battery against my king?",
+    "Can the opponent ignore my threat and counterattack with a forcing check or capture?",
+    "Are any of my defensive pieces overloaded or vulnerable to deflection?",
+    "Have I calculated all forcing moves my opponent can play in response?"
+  ],
+  "keyTakeaway": "Removing or deflecting the lone defender of a vital square can trigger an immediate checkmate.",
+  "category": "traps",
+  "includes": [
+    "Full move-by-move engine breakdown from the opening to checkmate",
+    "Clear tactical explanations of the deflection on d4",
+    "Practical coach tips and engine alternatives for White's defense",
+    "A universal 5-question blunder-prevention checklist"
+  ],
+  "summary": "Learn how Black punishes a natural opening mistake in the Smith-Morra Gambit with a fast checkmate.",
+  "description": "This workbook explores the famous Siberian Trap arising out of the Smith-Morra Gambit. You will see how Black builds pressure on the h2-square using the queen and knight, waiting for White to make a fatal defensive slip. Each move is clearly explained using engine-verified evaluations so you understand precisely why every choice works.\n\nInside, you will examine the exact mistakes that allow Black's attack to succeed, centered on the decisive deflection move 9... Nd4!!. With targeted coach tips and a practical thinking checklist, this guide helps you recognize deflection tactics and avoid similar opening pitfalls in your own games.",
+  "id": "siberian-trap",
+  "level": "",
+  "coach_tips": {
+    "3": "8. Nb5 would have tested Black's queen instead of setting up a passive defensive task.",
+    "5": "9. h3?? loses immediately because it allows the devastating deflection 9... Nd4!!.",
+    "6": "Moving the knight to d4 creates two simultaneous threats against White's queen and the f3 defender.",
+    "7": "10. Nxd4?? walks into checkmate, whereas 10. hxg4 was White's best remaining engine attempt."
+  },
+  "number": "01",
+  "cover_fen": "r1b1kb1r/ppqp1ppp/4p3/8/2BNP1n1/2N4P/PP2QPP1/R1B2RK1 b kq - 0 10",
+  "cover_move": "c7h2",
+  "flipped": true,
+  "cover_line": "Smith-Morra Gambit: Black punishes a mistake with a swift checkmate",
+  "episode": "2026-12-19_what-if-mikhail-tal-played-hikaru-nakamura-the-siberian-trap.json",
+  "product_name": "Chess Workbook #01 — The Siberian Trap",
+  "depth": 18
+}

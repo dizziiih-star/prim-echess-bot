@@ -1,0 +1,78 @@
+name: Weekly PDF Workbook
+
+on:
+  schedule:
+    - cron: '0 8 * * 0'   # every Sunday 08:00 UTC (09:00 Prague)
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: 'Optional episode file (episodes/....json); empty = best of the last 7 days'
+        required: false
+        default: ''
+      test:
+        description: 'Test run: build only, do not record or commit'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-chess-reels   # never runs at the same time as the reel job (shared git history)
+  cancel-in-progress: false
+
+jobs:
+  workbook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install Stockfish
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y stockfish
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build workbook (engine check, texts, PDF, Gumroad art)
+        id: build
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          git pull --rebase origin main || true
+          ARGS=""
+          [ "${{ github.event.inputs.test }}" = "true" ] && ARGS="--no-record"
+          if [ -n "${{ github.event.inputs.episode }}" ]; then
+            python weekly_auto.py --episode "${{ github.event.inputs.episode }}" $ARGS
+          else
+            python weekly_auto.py $ARGS
+          fi
+
+      - name: Upload workbook as artifact (private, download from the run page)
+        uses: actions/upload-artifact@v4
+        with:
+          name: workbook-${{ steps.build.outputs.slug }}
+          path: drops/gumroad/${{ steps.build.outputs.slug }}/
+          retention-days: 90
+
+      - name: Save drop to repository
+        if: ${{ github.event.inputs.test != 'true' }}
+        run: |
+          git config user.name "prim-echess-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add drops
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: weekly workbook ${{ steps.build.outputs.slug }}"
+            git pull --rebase origin main || true
+            git push
+          fi

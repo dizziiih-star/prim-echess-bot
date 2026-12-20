@@ -1,0 +1,13 @@
+{
+  "episodes": [
+    "2026-12-19_what-if-mikhail-tal-played-hikaru-nakamura-the-siberian-trap.json"
+  ],
+  "drops": [
+    {
+      "id": "siberian-trap",
+      "number": "01",
+      "date": "2026-12-20",
+      "episode": "2026-12-19_what-if-mikhail-tal-played-hikaru-nakamura-the-siberian-trap.json"
+    }
+  ]
+}
