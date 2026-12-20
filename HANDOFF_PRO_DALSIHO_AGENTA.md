@@ -1,41 +1,72 @@
-# Handoff pro dalšího agenta – projekt Prime Chess (@prim.echess)
-
-Stav k 2026-12-19 ~18:00 SEČ. Žádná tajná hesla/tokeny tu nejsou (viz sekce Secrets).
+# Handoff pro dalšího agenta – Prime Chess (@prim.echess)
+Aktualizováno 20. 12. 2026. Uživatel píše česky, odpovídej česky. Chce krátké zprávy, rychlé výsledky a preview dřív, než se cokoli pustí naostro.
 
 ## 1. Co projekt je
-Automat, který 3×/den (cíl: 2×/den) vyrobí 60 FPS šachové video 1080×1920 a vydá ho na Instagram Reels, YouTube Shorts a TikTok. Běží v cloudu, PC nemusí být zapnutý. Cena 0 Kč.
+Automat na šachové Shorts/Reels: Instagram, YouTube Shorts a TikTok (TikTok je teď rozbitý). Monetizace: týdenní placený PDF sešit (3 USD) na Gumroadu a web s nabídkou.
+- Lokální složka: `D:\chessreels` (Windows, venv `.venv`, Stockfish `bin\stockfish.exe`, ffmpeg na PATH).
+- Bot repo: `github.com/dizziiih-star/prim-echess-bot` (private, větev main).
+- Web: repo `Primechess/primechess.github.io`, lokálně `D:\chessreels\site-repo`, nasazuje se samo přes `deploy.yml` na https://primechess.github.io
+- Gumroad obchod: https://chessmaster3848.gumroad.com
+- gh CLI: `C:/Program Files/GitHub CLI/gh.exe` (přihlášený jako dizziiih-star).
 
-- Lokální složka: `d:\chessreels` (venv `.venv`, Stockfish `bin\stockfish.exe`, ffmpeg přes WinGet)
-- Repo: https://github.com/dizziiih-star/prim-echess-bot (private, větev `main`)
-- Web (právní stránky): https://dizziiih-star.github.io/primechess-site/ (lokálně `C:\Users\gepar\.gemini\antigravity\scratch\primechess-site`)
-- Uživatel mluví česky, odpovídej česky, stručně.
+## 2. Denní videa (`.github/workflows/daily_reels.yml`)
+Spouští ho cron-job.org 3× denně (6:47, 11:47, 19:47 Praha) přes workflow_dispatch.
+Pipeline:
+1. `run_daily.py` → `generate_episode.py` (Gemini napíše text, Stockfish ověří tahy) → `render_publish_reel.py` (render 60 fps).
+2. `add_cta.py`: překryv na konci videa (IG „Follow“, YT „Subscribe“).
+3. `caption_promo.py`: přidá do popisku řádek o sešitu.
+4. `add_promo.py`: připojí ~6 s promo kartu „Want to get better at chess? … LINK IN BIO“ s obálkou posledního sešitu (YT: „link on my channel“).
+5. `publish_instagram.py`, `publish_youtube.py`, `publish_tiktok.py`.
+6. `archive_episode.py` a commit `history.json`.
 
-## 2. Jak to běží
-- Spouštěč: **cron-job.org** volá `POST https://api.github.com/repos/dizziiih-star/prim-echess-bot/actions/workflows/daily_reels.yml/dispatches` s tělem `{"ref":"main"}` a hlavičkami `Accept`, `Content-Type`, `Authorization: Bearer <fine-grained PAT "cronjobreels">` (PAT musí mít u repa `prim-echess-bot` oprávnění Actions: Read and write).
-- Časy: 6:47, 11:47, 19:47 (Europe/Prague). **Doporučení: nechat jen 6:47 a 19:47** – IG při 7 videech/den dává ~200 views.
-- Workflow `.github/workflows/daily_reels.yml` má jen `workflow_dispatch` (NEPŘIDÁVAT `schedule:`; GitHub cron je nespolehlivý). Má volitelný vstup `bank_title` (vynutí konkrétní epizodu z banky).
-- Pipeline: `run_daily.py` → `generate_episode.py` (Gemini + Stockfish ověření) → `render_publish_reel.py` (render) → `publish_instagram.py`, `publish_youtube.py`, `publish_tiktok.py` → commit `history.json`.
-- Před commitem/pushem vždy `git pull --rebase origin main` (bot commituje `history.json`).
+Každý krok po renderu má fallback (`|| cp ...`), takže publikování se nezastaví.
+**Workflow ručně NESPOUŠTĚJ bez souhlasu uživatele**, publikuje skutečná videa.
 
-## 3. Obsahový systém (4 formáty, rotace v `history.json` → `recent_formats`)
-`TACTICAL_PUZZLE` (začíná v midgame, 3s odpočet), `OPENING_TRAP` (cold-open náhled), `GM_LEGEND` (VS karta s avatary), `BLUNDER_PUNISH`. Nikdy 2× stejný formát po sobě. Duplicitní zahájení se blokují (`_is_trap_already_used`). Epizody jsou ověřené `python-chess` + Stockfish; záložní banka `VERIFIED_EPISODE_BANK` (8 epizod). Hooky: první věta max ~10 slov, žádné "Watch/In this/Today".
-- Gemini kaskáda: `gemini-3.8-flash` první (starý `gemini-2.0-flash` už neexistuje).
+### Hlas (NOVĚ 20. 12., commit 1e53bd0)
+- `render_publish_reel.py` → `synth_step_with_words`: zkusí nejdřív **Fish Audio** (`_fish_tts_bytes`).
+  - Model `s3-pro-free` je zdarma, ale bez SLA a může skončit.
+  - Hlas „Energetic Male“ `802e3bc2b27e49c2995d23ef70e6ac89`.
+  - Lze přepsat proměnnými prostředí `FISH_VOICE_ID` a `FISH_MODEL`.
+- Při chybě spadne zpět na edge-tts `en-US-GuyNeural` (původní hlas).
+- Fish nevrací časy slov, proto je `_estimate_word_timings` odhadne podle délky slov a interpunkce (karaoke titulky). Když titulky ujíždějí, je to tady. Lepší řešení je zarovnání přes ASR (např. Fish ASR nebo whisper).
+- Secret `FISH_API_KEY` je v GitHubu i v `D:\chessreels\.env` (gitignored). **Klíč byl vložen do chatu, uživatel ho má přegenerovat** a uložit znovu do obou míst.
+- `generate_episode.py`: v promptu je nový blok „2b. VOICE & ENERGY“ (citoslovce BOOM!/Oof!/Wait…, max 1 slovo VELKÝMI písmeny na krok). Limity slov a validace zůstaly.
+- První testovací run s novým hlasem: Actions run 50667504166 (20. 12. 19:08 UTC). **Uživatel ho má zkontrolovat na IG a YT.** Pokud se mu nelíbí: jiný hlas = změnit `FISH_VOICE_ID`; úplný návrat = `git revert 1e53bd0`.
+- Ukázky hlasů: `output/voice_tests/F1–F5*.mp3`.
+- Promo karta (`add_promo.py`) má pořád edge-tts hlas, dalo by se přepnout na Fish stejně.
 
-## 4. Secrets (GitHub → Settings → Secrets → Actions)
-`GEMINI_API_KEY`, `IG_USER_ID`, `IG_ACCESS_TOKEN`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN`, `TIKTOK_MODE` (=`inbox`). Hodnoty NIKDY necommitovat (`.env` je v `.gitignore`).
+## 3. Týdenní PDF sešit (`.github/workflows/weekly_workbook.yml`, neděle 08:00 UTC)
+Pipeline:
+1. `weekly_auto.py`: vybere epizodu, Gemini napíše texty (s validací a fallbackem), `weekly_drop.py` udělá PDF přes HTML a headless Chrome.
+2. `drops/make_gumroad_art.py`: obálka a náhled.
+3. `gumroad_api.py ... --publish`: vytvoří produkt za 3 USD. Měna se nastavuje přes `price_currency_type: "usd"`, protože účet je v CZK. Nahraje PDF, obálku i náhled přes ActiveStorage direct upload a zveřejní; při chybě nechá koncept.
+4. `site_pack.py`: přidá sešit na web (`packs.json`, drží 3 nejnovější), pushne přes secret `SITE_TOKEN`.
 
-## 5. Známé problémy / TODO (podle priority)
-1. **TikTok refresh token se neustále zneplatňuje (`invalid_grant`).** TikTok při každém obnovení rotuje token a `publish_tiktok.py` nový `refresh_token` (`_new_rt`) nikam neukládá. Oprava: po refreshi uložit nový token zpět do GitHub Secret (GitHub API s PAT mající „Secrets: write“, nebo jiné úložiště). Ruční obnova: `auth_tiktok.py` (env `TIKTOK_CLIENT_KEY/SECRET` sandboxu, otevře prohlížeč, vypíše `SUCCESS_TIKTOK_REFRESH_TOKEN=`), pak `gh secret set TIKTOK_REFRESH_TOKEN`.
-2. TikTok běží jen jako **Sandbox / inbox** (video přistane v aplikaci jako koncept). Direct Post vyžaduje schválení Production aplikace (zamítnuto: název aplikace nesouhlasil s doménou webu + „personal use“). Řešení: vlastní doména odpovídající názvu `Primechess`, popis jako nástroj pro tvůrce; pak `TIKTOK_MODE=direct`.
-3. Instagram ~200 views/video: příliš mnoho videí/den + nový účet. Nejlepší video bylo „What if Witty Alien … Horatio Caro“ (39 lajků, komentář „But Gotham did“) → fungují šachově-kulturní vtipy a srovnání er. Komentáře zatím minimální. IG insights (views/watch time) API vrací prázdno – sledovat ručně.
-4. YouTube je výrazně lepší (1–2,5 tis. views/video; nejlepší Légal's Mate 2 449, Double Check puzzle 2 265). Hádanky s odpočtem fungují.
-5. Instagram token (System User) – pokud přestane fungovat, vygenerovat nový v Meta for Developers (app `primechessbot`) a přepsat `IG_ACCESS_TOKEN`.
-6. Windows PowerShell 5.1: žádné `&&`, složité `python -c` psát do souboru. `git` je v `C:\Program Files\Git\cmd`, `gh` v `C:\Program Files\GitHub CLI` – přidat do `$env:PATH`.
+Dispatch s `test=true` jen sestaví, nic nezveřejní.
+- Vydáno: #01 siberian-trap, #02 albin-underpromotion-trap, #03 refuting-early-qh5-attacks. Registr je v `drops/gumroad_products.json` a `drops/published.json`, další číslo je 04.
+- **Placené PDF NIKDY necommitovat ani nedávat na web** (`.gitignore` obsahuje `drops/gumroad/*/*.pdf`).
+- Staré produkty zůstávají v prodeji, je to záměr uživatele.
+- Ještě neproběhl plně automatický nedělní běh včetně Gumroadu a webu. **Zkontroluj ho.**
 
-## 6. Plán obchodu (zatím nezačato)
-Uživatel chce prodávat levná PDF (cca $5) – kompilace pastí/hádanek s teorií + PGN soubor, přes Gumroad/Payhip/Lemon Squeezy, propagace přes bio a popisky videí. Chce samostatný web (vygeneruje sám) a druhého agenta, který čte vydané epizody a dělá PDF.
-Navržený první krok: ukládat každou vydanou epizodu (`output/current_episode.json`) do `episodes/RRRR-MM-DD_nazev.json` v repu (rozšířit krok „Save episode history“ ve workflow o `git add episodes/`). PDF agent musí každou teorii/variantu ověřit přes `python-chess` + Stockfish. Do popisků videí přidat odkaz až bude web/pokladna hotová. Právní stránky (`privacy.html`, `terms.html`) doplnit o prodej digitálních produktů.
+## 4. Secrets (GitHub → Actions)
+GEMINI_API_KEY, IG_ACCESS_TOKEN, IG_USER_ID, YT_* (3), TIKTOK_* (4), GUMROAD_ACCESS_TOKEN, SITE_TOKEN (gh OAuth token uživatele, při odhlášení gh přestane fungovat), FISH_API_KEY.
+Hodnoty nikdy nevypisuj. Gemini klíč je jen v GitHubu, ne lokálně.
+
+## 5. Pravidla
+- Neměnit chování rendereru bez souhlasu. Novinky dávat do samostatných skriptů s fallbackem. Záloha: `backups/videa_pred_promo_2026-12-19.tar.gz` (commit 66a4a67).
+- Necommitovat `backups/`, `site-repo/`, `longform/`. Před `git pull --rebase` při neuklizeném stromu použít `git stash -u`.
+- Každé šachové tvrzení ověřit python-chess + Stockfishem. Žádná vymyšlená ELO ani statistiky.
+- Přerušené rendery nespouštět znovu samovolně.
+- Odkaz v bio nastavuje uživatel ručně (doporučeno primechess.github.io).
+
+## 6. TODO podle priority
+1. Zkontrolovat první video s Fish hlasem (sync titulků, hlasitost, jestli citoslovce nepřehání). Případně přepnout i promo kartu na Fish.
+2. Ověřit nedělní automatický sešit (Gumroad + web).
+3. **GM pilíř** (`generate_episode.py`, formát GM_LEGEND): místo smyšlených „What if GM X vs GM Y“ ukazovat momenty ze **skutečných partií** se zdrojem. Komentující si stěžují, že tak GM nehrají.
+4. **Longform, kompletně předělat** (`longform/render_longform.py` je jen prototyp, vypadá jako slepené Shorts). Potřebuje nový koncept, jiný vizuál (1920×1080), živý hlas (Fish) a jedno souvislé video.
+5. TikTok: `invalid_grant`, potřeba nový refresh token (uživatel to odložil).
+6. Úkoly uživatele: bio odkaz, testovací nákup se 100% slevou, přegenerovat Gumroad a Fish token, případně nahradit SITE_TOKEN fine-grained PAT.
+7. Drobnosti: font těla PDF v CI, aktualizace actions na Node 20+.
 
 ## 7. Důležité soubory
-`generate_episode.py` (scénáře, ověření, banka), `render_publish_reel.py` (60 FPS renderer, audio mixér v NumPy), `publish_*.py`, `auth_tiktok.py`, `auth_youtube.py`, `run_daily.py`, `history.json`, `NAVOD_TIKTOK_A_PROVOZ.md` (starší návod, částečně zastaralý), `assets/` (figurky, fonty, avatary).
-Ukázková videa: `d:\chessreels\output\showcase_*.mp4`.
+`run_daily.py`, `generate_episode.py`, `render_publish_reel.py`, `add_cta.py`, `add_promo.py`, `caption_promo.py`, `publish_*.py`, `archive_episode.py`, `history.json`, `episodes/*.json` (kroky s `fast_chain` / `uci`), `weekly_auto.py`, `weekly_drop.py`, `gumroad_api.py`, `site_pack.py`, `drops/`, `longform/`.
