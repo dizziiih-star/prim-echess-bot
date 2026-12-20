@@ -1584,6 +1584,12 @@ PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
 2. Keep the rest of the video FAST, PUNCHY, and ELECTRIC (target 20-27 seconds total):
    - Puzzle Prompt (`is_puzzle_prompt`): **5 to 10 words MAX** (e.g. "Three seconds — what do you sacrifice for forced mate?").
    - Gameplay move steps: **6 to 13 words MAX**! Total script across all steps MUST be **under 76 words**!
+2b. VOICE & ENERGY (CRITICAL — sound like a hyped chess streamer, NOT a textbook):
+   - Write like you TALK: short bursts, contractions, rhetorical questions, ellipses for suspense ("and here it comes...").
+   - Use 2-4 natural hype interjections across the script (never every line, never twice the same): "BOOM!", "Oof!", "Wait...", "Look at this!", "No way!", "Here it comes...", "Brutal!", "GG!", "Yikes!".
+   - Put the interjection at the START of a step (e.g. "BOOM! Knight d4 out of nowhere!"); the big tactic step and the final step deserve the most hype.
+   - CAPITALIZE at most one key word per step for emphasis (e.g. "CHECKMATE", "FREE").
+   - Interjections count toward the word limits; facts rules below still apply 100%.
 2. ZERO HALLUCINATIONS:
    - Strictly match `moves_played`, `last_moved_piece`, `last_captured_piece`, `is_check`, and `is_checkmate`!
    - NEVER call a checkmating piece "trapped"!

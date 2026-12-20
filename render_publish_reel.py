@@ -1060,6 +1060,51 @@ def master_voice_broadcast(raw_mp3: Path, out_wav: Path) -> float:
     return lead_trimmed
 
 
+FISH_VOICE_ID = os.environ.get("FISH_VOICE_ID", "802e3bc2b27e49c2995d23ef70e6ac89")  # "Energetic Male"
+FISH_MODEL = os.environ.get("FISH_MODEL", "s3-pro-free")
+
+
+def _fish_tts_bytes(text: str) -> bytes:
+    import urllib.request, time as _t
+    body = json.dumps({"text": text, "reference_id": FISH_VOICE_ID, "format": "mp3"}).encode("utf-8")
+    last = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(
+                "https://api.fish.audio/v1/tts", data=body,
+                headers={"Authorization": "Bearer " + os.environ["FISH_API_KEY"],
+                         "Content-Type": "application/json", "model": FISH_MODEL})
+            data = urllib.request.urlopen(req, timeout=60).read()
+            if len(data) > 2000:
+                return data
+            last = RuntimeError(f"tiny response {len(data)}B")
+        except Exception as e:
+            last = e
+        _t.sleep(2 + 3 * attempt)
+    raise RuntimeError(f"Fish TTS failed: {last}")
+
+
+def _estimate_word_timings(text: str, total: float) -> list[dict]:
+    """Fish returns no word boundaries: spread words over the clip, weighted by length + punctuation pauses."""
+    toks = text.split()
+    if not toks:
+        return []
+    def weight(t):
+        w = max(2, sum(ch.isalnum() for ch in t)) + 1.5
+        if t.endswith(("...", "?!")): w += 4
+        elif t.endswith((".", "!", "?")): w += 3
+        elif t.endswith((",", ";", ":")): w += 1.5
+        return w
+    ws = [weight(t) for t in toks]
+    speak = max(0.3, total * 0.97)
+    scale = speak / sum(ws)
+    out, cur = [], 0.0
+    for t, w in zip(toks, ws):
+        out.append({"text": t.strip(".,!?;:\"'"), "offset": round(cur, 3), "duration": round(w * scale * 0.85, 3)})
+        cur += w * scale
+    return out
+
+
 async def synth_step_with_words(text: str, is_dramatic: bool = False) -> tuple[Path, list[dict]]:
     # Energetic, high-retention pacing (+9% dramatic / +14% setup) at natural +0Hz pitch
     rate = "+9%" if is_dramatic else "+14%"
@@ -1072,6 +1117,24 @@ async def synth_step_with_words(text: str, is_dramatic: bool = False) -> tuple[P
     if out_wav.exists() and meta_p.exists():
         cached = json.loads(meta_p.read_text(encoding="utf-8"))
         return out_wav, cached["words"]
+
+    # Fish Audio (realistic, energetic voice) first; falls back to edge-tts below on any failure.
+    if os.environ.get("FISH_API_KEY"):
+        try:
+            fdig = hashlib.md5(f"fish1:{FISH_VOICE_ID}:{text}".encode("utf-8")).hexdigest()[:14]
+            f_raw = TEMP_DIR / f"tts_fish_raw_{fdig}.mp3"
+            f_wav = TEMP_DIR / f"tts_fish_master_{fdig}.wav"
+            f_meta = TEMP_DIR / f"tts_fish_{fdig}.json"
+            if f_wav.exists() and f_meta.exists():
+                return f_wav, json.loads(f_meta.read_text(encoding="utf-8"))["words"]
+            data = await asyncio.to_thread(_fish_tts_bytes, text)
+            f_raw.write_bytes(data)
+            master_voice_broadcast(f_raw, f_wav)
+            words = _estimate_word_timings(text, audio_duration_sec(f_wav))
+            f_meta.write_text(json.dumps({"text": text, "words": words, "engine": "fish"}), encoding="utf-8")
+            return f_wav, words
+        except Exception as e:
+            print(f"[tts] Fish Audio failed, falling back to edge-tts: {e}")
 
     voices_to_try = [primary_voice, "en-US-RogerNeural", "en-US-AndrewMultilingualNeural", "en-US-SteffanNeural"]
     last_err = None
