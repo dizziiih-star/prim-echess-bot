@@ -111,7 +111,7 @@ def product_fields(meta: dict, slug: str) -> dict:
     return {
         "name": name,
         "price": int(round(float(meta.get("price_usd", 3)) * 100)),
-        "currency": "usd",
+        "price_currency_type": "usd",
         "description": md_to_html(desc),
         "custom_summary": (meta.get("summary") or "")[:300],
         "custom_permalink": slug,
@@ -142,7 +142,7 @@ def push_product(meta_path: Path, pdf: Path, publish: bool = False) -> dict:
     if pid:
         print(f"   updating draft {pid}")
     else:
-        pid = call("/products", {"name": fields["name"], "price": fields["price"], "currency": "usd"})["product"]["id"]
+        pid = call("/products", {"name": fields["name"], "price": fields["price"], "price_currency_type": "usd"})["product"]["id"]
         print(f"   created draft {pid}")
     file_url = upload_file(pdf)
     print("   PDF uploaded")
