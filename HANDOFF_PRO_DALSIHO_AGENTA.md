@@ -70,3 +70,19 @@ Hodnoty nikdy nevypisuj. Gemini klíč je jen v GitHubu, ne lokálně.
 
 ## 7. Důležité soubory
 `run_daily.py`, `generate_episode.py`, `render_publish_reel.py`, `add_cta.py`, `add_promo.py`, `caption_promo.py`, `publish_*.py`, `archive_episode.py`, `history.json`, `episodes/*.json` (kroky s `fast_chain` / `uci`), `weekly_auto.py`, `weekly_drop.py`, `gumroad_api.py`, `site_pack.py`, `drops/`, `longform/`.
+
+## 8. Aktualizace 20. 12. večer – hlas + další úkoly (AKTUÁLNÍ STAV)
+Hotovo (commit ba5217a):
+- Fish hlas „řval“, opraveno: `_soften_for_tts()` v `render_publish_reel.py` (CAPS slova 3+ písmen → Capitalized, „?!“ → „?“, jen 1 „!“ na úsek); cache klíč `fish2:`. Prompt v `generate_episode.py` (blok 2b) zakazuje CAPS a víc než 1 „!“ na krok.
+- Outro promo (`add_promo.py`) má `fish_tts()` se stejným hlasem a fallbackem na edge-tts; workflow krok CTA/promo má env FISH_API_KEY.
+- Ukázky: `output/voice_tests/G_narrace_klidnejsi.mp3`, `G_promo_fish.mp3`. Uživatel je ještě nepotvrdil; pokud je hlas pořád moc energický → hledat klidnější hlas v knihovně Fish (`GET https://api.fish.audio/model?title=...&language=en`) a změnit `FISH_VOICE_ID`.
+- Nové video s klidnějším hlasem zatím NEBYLO zveřejněno (čeká na plánovaný run nebo souhlas uživatele s ručním spuštěním).
+
+### NOVÉ ÚKOLY OD UŽIVATELE (priorita teď)
+A) **Proměna pěšce:** při promote se pěšec musí během animace rovnou změnit v novou figuru (dámu atd.), ne zůstat pěšcem / probliknout. Hledej v `render_supersampled_board(empty_base, b_before, mv, t_move, ...)` (render_publish_reel.py, volá se kolem ř. 1815): kreslí se `b_before` + posouvaná figura z `mv.from_square` → sprite musí pro `mv.promotion` přepnout na figuru `mv.promotion` (barva tahu) nejpozději při t_move≈0.5–1.0; po dopadu se board bere z push(mv), zkontrolovat i cold open (`precompute_cold_open_snapshot`) a fast_chain.
+B) **Šipky – předělat animace, časování a logiku („blikají, dělají blbosti, ukazují špatně“):**
+- Kreslení: `draw_tactical_arrow` (ř. ~362), volané z `render_board` (ř. ~431–480, parametr `arrows`).
+- Časování: ř. ~1812 `arrows = st.get("arrows") if (is_last_sub and t_move >= 0.65) else None` → šipka naskočí natvrdo a mizí při každém sub-tahu fast_chainu = blikání. Udělat plynulý fade-in/„grow“ (délka šipky 0→1 za ~0.25 s), držet do konce kroku, fade-out jen při přechodu na další krok. Cold open ř. ~1625 a ř. ~1689 (arrows=None) sjednotit.
+- Logika: šipky generuje Gemini (`generate_episode.py`, sanitizace ř. ~640–656 `clean_arrows`). Validovat přes python-chess na pozici PO tahu kroku: šipka musí být legální tah/útok figury stojící na startovním poli (nebo hrozba Stockfish best move), jinak zahodit; ideálně šipky generovat deterministicky ze Stockfishe (best move / hrozba soupeře) místo z Gemini. Barvy: hrozba červená, náš nápad tyrkys.
+- Po úpravě: lokálně vyrenderovat preview z `episodes/*.json` (bez publikace), zkontrolovat snímky, ukázat uživateli, teprve pak commit.
+C) Zbytek TODO viz sekce 6 (GM pilíř skutečné partie, longform rework, TikTok token, kontrola nedělního sešitu).
