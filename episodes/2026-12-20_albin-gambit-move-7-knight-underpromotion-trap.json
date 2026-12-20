@@ -1,0 +1,224 @@
+{
+  "format": "OPENING_TRAP",
+  "title": "Albin Gambit Move-7 Knight Underpromotion Trap",
+  "hero_side": "black",
+  "format_badge": "OPENING TRAP",
+  "header_title": "ALBIN GAMBIT TRAP",
+  "header_tag": "PLAY AS BLACK",
+  "header_subtitle": "Promote to a Knight on Move 7",
+  "motif_name": "UNDERPROMOTION SKEWER",
+  "caption": "Promoting a pawn to a KNIGHT on move 7 to win White's Queen! 🤯🐴\n\nWhy would promoting to a Queen fail on 7... fxg1? 👇\n\nFollow @prim.echess for lethal opening traps!\n\n#chess #laskertrap #underpromotion #chesstraps #d4 #chessreels",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "narration": "Promote to a KNIGHT on move seven and steal their Queen!",
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "preview_step_idx": 5,
+      "preview_focus_sq": "g1"
+    },
+    {
+      "fast_chain": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "e7e5",
+        "d4e5",
+        "d5d4"
+      ],
+      "narration": "Play the Albin Countergambit and wedge a thorn pawn deep on d4!",
+      "accent": [
+        75,
+        195,
+        255
+      ],
+      "badge": null,
+      "zoom": 1.0,
+      "focus_sq": "d4",
+      "label": "ALBIN GAMBIT • 3... d4!",
+      "arrows": [],
+      "eval_frac": 0.588,
+      "eval_txt": "+0.7",
+      "top_mat": "+1",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "e2e3",
+        "f8b4",
+        "c1d2",
+        "d4e3"
+      ],
+      "narration": "After e3 and Bishop b4 check, capture on e3 to set the bait!",
+      "accent": [
+        245,
+        205,
+        95
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "e3",
+      "label": "4. e3 Bb4+ 5. Bd2 dxe3!",
+      "arrows": [
+        [
+          "e3",
+          "f2",
+          [
+            235,
+            75,
+            75,
+            195
+          ]
+        ]
+      ],
+      "eval_frac": 0.473,
+      "eval_txt": "-0.2",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "uci": "d2b4",
+      "narration": "Almost everyone greedily grabs your bishop on b4 — fatal blunder!",
+      "accent": [
+        255,
+        88,
+        88
+      ],
+      "badge": "??",
+      "zoom": 1.34,
+      "focus_sq": "b4",
+      "label": "6. Bxb4?? • GREEDY BLUNDER",
+      "arrows": [],
+      "eval_frac": 0.104,
+      "eval_txt": "-4.9",
+      "top_mat": "+3",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "e3f2",
+        "e1e2"
+      ],
+      "narration": "Pawn takes f2 check! King cannot take or Queen d1 hangs!",
+      "accent": [
+        255,
+        205,
+        65
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "f2",
+      "label": "6... exf2+! 7. Ke2",
+      "arrows": [
+        [
+          "d8",
+          "d1",
+          [
+            235,
+            75,
+            75,
+            195
+          ]
+        ]
+      ],
+      "eval_frac": 0.092,
+      "eval_txt": "-5.3",
+      "top_mat": "+2",
+      "bot_mat": ""
+    },
+    {
+      "uci": "f2g1n",
+      "narration": "BOOM! Underpromote to a KNIGHT with check on g1! Brilliant!",
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "badge": "!!",
+      "zoom": 1.5,
+      "focus_sq": "g1",
+      "label": "7... fxg1=N+!! • UNDERPROMOTION",
+      "arrows": [
+        [
+          "g1",
+          "e2",
+          [
+            46,
+            238,
+            224,
+            220
+          ]
+        ]
+      ],
+      "eval_frac": 0.094,
+      "eval_txt": "!!",
+      "bot_mat": "+3",
+      "top_mat": ""
+    },
+    {
+      "fast_chain": [
+        "h1g1",
+        "c8g4",
+        "e2f2"
+      ],
+      "narration": "Rook takes g1, and Bishop g4 skewers the King straight to the Queen!",
+      "accent": [
+        255,
+        215,
+        75
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "g4",
+      "label": "8. Rxg1 Bg4+! 9. Kf2",
+      "arrows": [
+        [
+          "g4",
+          "d1",
+          [
+            235,
+            75,
+            75,
+            215
+          ]
+        ]
+      ],
+      "eval_frac": 0.056,
+      "eval_txt": "-7.7",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "uci": "d8d1",
+      "narration": "Queen takes d1 wins White's Queen clean on move nine!",
+      "accent": [
+        255,
+        215,
+        65
+      ],
+      "badge": "!",
+      "zoom": 1.48,
+      "focus_sq": "d1",
+      "label": "9... Qxd1! • QUEEN WON",
+      "arrows": [
+        [
+          "d1",
+          "b4",
+          [
+            46,
+            238,
+            224,
+            195
+          ]
+        ]
+      ],
+      "eval_frac": 0.057,
+      "eval_txt": "-7.5",
+      "bot_mat": "WIN",
+      "top_mat": ""
+    }
+  ]
+}
