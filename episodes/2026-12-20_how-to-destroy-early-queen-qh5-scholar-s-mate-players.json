@@ -1,0 +1,219 @@
+{
+  "format": "BLUNDER_PUNISH",
+  "title": "How to Destroy Early Queen Qh5 Scholar's Mate Players",
+  "hero_side": "black",
+  "format_badge": "HOW TO PUNISH",
+  "header_title": "EARLY QUEEN Qh5",
+  "header_tag": "800-1500 ELO",
+  "header_subtitle": "Crush Scholar's Mate Spammers",
+  "motif_name": "COUNTER-MATE ON f2",
+  "caption": "Sick of opponents spamming 2. Qh5 for Scholar's Mate? Punish them like THIS! 🔥♟️\n\nTag a friend who still plays early Queen attacks! 👇\n\nFollow @prim.echess to level up your blitz game!\n\n#chess #scholarsmate #chesstips #chessbeginner #checkmate #chessreels",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "narration": "Opponent spams Queen h5? Mate them right back on f2!",
+      "accent": [
+        255,
+        92,
+        92
+      ],
+      "preview_step_idx": 4,
+      "preview_focus_sq": "e4"
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "e7e5",
+        "d1h5",
+        "b8c6",
+        "f1c4",
+        "g7g6",
+        "h5f3",
+        "g8f6"
+      ],
+      "narration": "Defend e5 first, block with g6, and develop Knight f6 with tempo!",
+      "accent": [
+        245,
+        205,
+        95
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "f6",
+      "label": "DEFEND & DEVELOP • 4... Nf6!",
+      "arrows": [
+        [
+          "f6",
+          "d4",
+          [
+            46,
+            238,
+            224,
+            185
+          ]
+        ]
+      ],
+      "eval_frac": 0.464,
+      "eval_txt": "-0.3",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "g2g4",
+        "c6d4",
+        "f3d1",
+        "d7d5"
+      ],
+      "narration": "When White pushes g4, jump Knight d4 and blast open the center!",
+      "accent": [
+        75,
+        195,
+        255
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "d5",
+      "label": "5. g4?? Nd4! 6. Qd1 d5!",
+      "arrows": [
+        [
+          "c8",
+          "g4",
+          [
+            255,
+            205,
+            55,
+            195
+          ]
+        ]
+      ],
+      "eval_frac": 0.133,
+      "eval_txt": "-4.2",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "e4d5",
+        "c8g4",
+        "f2f3"
+      ],
+      "narration": "Bishop takes g4 attacks the Queen, and White panics with f3!",
+      "accent": [
+        255,
+        88,
+        88
+      ],
+      "badge": "??",
+      "zoom": 1.0,
+      "focus_sq": "f3",
+      "label": "8. f3?? • FATAL WEAKNESS",
+      "arrows": [],
+      "eval_frac": 0.138,
+      "eval_txt": "-4.0",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "uci": "f6e4",
+      "narration": "BOOM! Knight e4! Leaving your bishop completely free on g4!",
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "badge": "!!",
+      "zoom": 1.48,
+      "focus_sq": "e4",
+      "label": "8... Ne4!! • BISHOP SACRIFICE",
+      "arrows": [
+        [
+          "d8",
+          "h4",
+          [
+            46,
+            238,
+            224,
+            210
+          ]
+        ]
+      ],
+      "eval_frac": 0.191,
+      "eval_txt": "!!",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "f3g4",
+        "d8h4",
+        "e1f1"
+      ],
+      "narration": "White grabs the bishop, and Queen h4 check forces King f1!",
+      "accent": [
+        255,
+        215,
+        75
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "h4",
+      "label": "9. fxg4?? Qh4+! 10. Kf1",
+      "arrows": [
+        [
+          "h4",
+          "f2",
+          [
+            235,
+            75,
+            75,
+            215
+          ]
+        ]
+      ],
+      "eval_frac": 0.05,
+      "eval_txt": "-9.9",
+      "top_mat": "+3",
+      "bot_mat": ""
+    },
+    {
+      "uci": "h4f2",
+      "narration": "Queen f2 delivers ironic Scholar's checkmate right back on White!",
+      "accent": [
+        255,
+        215,
+        65
+      ],
+      "badge": "#",
+      "zoom": 1.5,
+      "focus_sq": "f2",
+      "label": "10... Qf2# • CHECKMATE",
+      "arrows": [
+        [
+          "f2",
+          "f1",
+          [
+            255,
+            205,
+            55,
+            225
+          ]
+        ],
+        [
+          "e4",
+          "f2",
+          [
+            46,
+            238,
+            224,
+            205
+          ]
+        ]
+      ],
+      "eval_frac": 0.02,
+      "eval_txt": "0-1",
+      "bot_mat": "WIN",
+      "top_mat": ""
+    }
+  ]
+}
