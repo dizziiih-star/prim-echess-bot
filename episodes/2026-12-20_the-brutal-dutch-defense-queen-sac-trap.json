@@ -1,0 +1,181 @@
+{
+  "format": "OPENING_TRAP",
+  "title": "The Brutal Dutch Defense Queen Sac Trap",
+  "hero_side": "white",
+  "header_title": "DUTCH DEFENSE TRAP",
+  "header_tag": "PLAY AS WHITE",
+  "header_subtitle": "Queen Sac into Move-8 Mate!",
+  "motif_name": "QUEEN SACRIFICE CHECKMATE",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "accent": [
+        245,
+        158,
+        11
+      ],
+      "preview_step_idx": 6,
+      "preview_focus_sq": "g6",
+      "narration": "Bait your Queen for an instant Dutch Defense mate!"
+    },
+    {
+      "fast_chain": [
+        "d2d4",
+        "f7f5",
+        "c1g5",
+        "h7h6",
+        "g5h4",
+        "g7g5"
+      ],
+      "description": "Against the Dutch Defense, pin Black early. They push pawns aggressively to hunt your bishop.",
+      "eval_frac": 0.59,
+      "eval_txt": "+0.8",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "3... g5 * PAWN STORM",
+      "focus_sq": "g5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        239,
+        68,
+        68
+      ],
+      "narration": "Black chases your bishop with aggressive pawns."
+    },
+    {
+      "fast_chain": [
+        "h4g3",
+        "f5f4",
+        "e2e3",
+        "h6h5",
+        "f1d3"
+      ],
+      "description": "Black traps your bishop, but you ignore it and set up lethal mate threats on h5 and g6!",
+      "eval_frac": 0.617,
+      "eval_txt": "+1.0",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "6. Bd3 * DEADLY EYE",
+      "focus_sq": "d3",
+      "arrows": [
+        [
+          "d3",
+          "g6",
+          [
+            34,
+            197,
+            94,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        59,
+        130,
+        246
+      ],
+      "narration": "You let them trap it and aim at g6."
+    },
+    {
+      "uci": "h8h6",
+      "san": "Rh6??",
+      "eval": "+M2",
+      "description": "Black defends g6 with the rook, thinking they've stopped everything. Fatal blunder!",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "6... Rh6?? * FATAL BLUNDER",
+      "focus_sq": "h6",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        239,
+        68,
+        68
+      ],
+      "narration": "Black defends with rook h6, walking into disaster."
+    },
+    {
+      "uci": "d1h5",
+      "san": "Qxh5+!!",
+      "eval": "+M2",
+      "description": "COLD-BLOODED QUEEN SACRIFICE! Deflecting the rook away from the crucial g6 square!",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "7. Qxh5+! * QUEEN SACRIFICE",
+      "focus_sq": "h5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        168,
+        85,
+        247
+      ],
+      "narration": "Obliterate h5 with Queen check, forcing their rook!"
+    },
+    {
+      "uci": "h6h5",
+      "san": "Rxh5",
+      "eval": "+M1",
+      "description": "Black is completely forced to capture your queen.",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+8",
+      "bot_mat": "",
+      "badge": null,
+      "label": "7... Rxh5 * POISONED QUEEN",
+      "focus_sq": "h5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        239,
+        68,
+        68
+      ],
+      "narration": "Black takes your Queen, walking right into doom."
+    },
+    {
+      "uci": "d3g6",
+      "san": "Bg6#",
+      "eval": "#",
+      "description": "CHECKMATE! The bishop delivers pure devastation to the helpless Black king!",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "8. Bg6# * CHECKMATE",
+      "focus_sq": "g6",
+      "arrows": [
+        [
+          "d3",
+          "g6",
+          [
+            34,
+            197,
+            94,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        34,
+        197,
+        94
+      ],
+      "narration": "Bishop g6 delivers checkmate because the king cannot escape!"
+    }
+  ],
+  "format_badge": "OPENING TRAP",
+  "caption": "Would you ever see this Queen sacrifice over the board, or are you resigning on move four? 💀\n\nDrop your ELO if you spotted the mate in one!\n\nFollow @prim.echess for daily chess traps and tactics.\n\n#chess #chesstok #dutchdefense #checkmate #chesstactics"
+}
