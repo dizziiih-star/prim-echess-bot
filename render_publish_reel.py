@@ -1809,7 +1809,12 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
             badge_trigger_t = sub_t0 + move_anim_dur * 0.76
             badge = step_badge if (is_last_sub and t_local >= badge_trigger_t) else None
             badge_elapsed = max(0.0, t_local - badge_trigger_t) if badge else 0.0
-            arrows = st.get("arrows") if (is_last_sub and t_move >= 0.65) else None
+            arrows = None
+            if is_last_sub and t_move >= 0.65:
+                # keep only arrows whose start square holds a piece after the move (drops nonsense arrows)
+                _ba = b_before.copy(); _ba.push(mv)
+                arrows = [a for a in (st.get("arrows") or [])
+                          if len(a) >= 2 and _ba.piece_at(chess.parse_square(str(a[0]))) is not None] or None
 
             hi_board = render_supersampled_board(
                 empty_base, b_before, mv, t_move, sprites, pure_pieces, pure_shadows,
