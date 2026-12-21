@@ -1715,7 +1715,7 @@ def generate_episode(out_json: Path, forced_format: str | None = None) -> dict:
 
     if api_key:
         last_err = ""
-        for attempt in range(4):
+        for attempt in range(2):
             try:
                 ep = generate_two_stage_ai_episode(
                     api_key,
