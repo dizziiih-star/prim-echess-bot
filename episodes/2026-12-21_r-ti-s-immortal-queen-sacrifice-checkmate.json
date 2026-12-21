@@ -1,0 +1,158 @@
+{
+  "format": "TACTICAL_PUZZLE",
+  "title": "Réti's Immortal Queen Sacrifice Checkmate",
+  "hero_side": "white",
+  "header_title": "MATE IN 3",
+  "header_tag": "1900 ELO",
+  "header_subtitle": "99% Miss This Double Check",
+  "motif_name": "DOUBLE CHECK + QUEEN SAC",
+  "steps": [
+    {
+      "uci": "f6e4",
+      "san": "Nxe4",
+      "comment": "Black snaps the knight, walking straight into Réti's legendary trap!",
+      "eval_frac": 0.95,
+      "eval_txt": "M3",
+      "top_mat": "+3",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "8... Nxe4?? • BLUNDER",
+      "focus_sq": "e4",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        220,
+        50,
+        50
+      ],
+      "narration": "Under 1800 ELO, nobody spots why Black just lost!"
+    },
+    {
+      "is_puzzle_prompt": true,
+      "eval_frac": 0.5,
+      "eval_txt": "?",
+      "zoom": 1.0,
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "label": "WHITE TO MOVE • FIND MATE",
+      "narration": "White to move... can you find the deadly sacrifice?"
+    },
+    {
+      "uci": "d3d8",
+      "san": "Qd8+!!",
+      "badge": "!!",
+      "comment": "QUEEN SACRIFICE! White lures the king into an inescapable crossfire!",
+      "eval_frac": 0.95,
+      "eval_txt": "!!",
+      "top_mat": "+3",
+      "bot_mat": "",
+      "label": "9. Qd8+!! • QUEEN SACRIFICE",
+      "focus_sq": "d8",
+      "arrows": [],
+      "zoom": 1.44,
+      "accent": [
+        0,
+        200,
+        255
+      ],
+      "narration": "Boom! White launches the Queen straight into the fire."
+    },
+    {
+      "uci": "e8d8",
+      "san": "Kxd8",
+      "comment": "Forced! Black must accept the queen sacrifice.",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+12",
+      "bot_mat": "",
+      "badge": null,
+      "label": "9... Kxd8 • FORCED CAPTURE",
+      "focus_sq": "d8",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        160,
+        160,
+        160
+      ],
+      "narration": "Black's King is forced to take the Queen."
+    },
+    {
+      "uci": "d2g5",
+      "san": "Bg5+",
+      "badge": "!",
+      "comment": "DOUBLE CHECK! Bishop and Rook strike simultaneously, forcing the king to run!",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+12",
+      "bot_mat": "",
+      "label": "10. Bg5+! • DISCOVERED CHECK",
+      "focus_sq": "g5",
+      "arrows": [],
+      "zoom": 1.16,
+      "accent": [
+        50,
+        205,
+        50
+      ],
+      "narration": "Here it comes... Bishop checks from g5."
+    },
+    {
+      "uci": "d8c7",
+      "san": "Kc7",
+      "comment": "Black's king tries to flee queenside, but it's already over.",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+12",
+      "bot_mat": "",
+      "badge": null,
+      "label": "10... Kc7 • KING FLEES",
+      "focus_sq": "c7",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        160,
+        160,
+        160
+      ],
+      "narration": "The King scrambles to c7."
+    },
+    {
+      "uci": "g5d8",
+      "san": "Bd8#",
+      "badge": "#",
+      "comment": "CHECKMATE! The bishop delivers mate backed by the d1 rook!",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "label": "11. Bd8# • CHECKMATE",
+      "focus_sq": "d8",
+      "arrows": [
+        [
+          "g5",
+          "d8",
+          [
+            255,
+            50,
+            50,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        255,
+        50,
+        50
+      ],
+      "narration": "Checkmate! Bishop d8 seals the game in pure style."
+    }
+  ],
+  "format_badge": "TACTICAL PUZZLE",
+  "initial_fen": "rnb1kb1r/pp3ppp/2p2n2/4q3/4N3/3Q4/PPPB1PPP/2KR1BNR b kq - 1 8",
+  "caption": "Would any 2000 ELO player actually fall for this queen sacrifice? Comment your rating if you saw it instantly! Follow @prim.echess #chess #chesstactics #checkmate #chessgame #chessnerd\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)"
+}

@@ -21,7 +21,8 @@
     "Owen's Defense 8-Move Queen Sac Checkmate",
     "Albin Gambit Move-7 Knight Underpromotion Trap",
     "The Brutal Dutch Defense Queen Sac Trap",
-    "The Immortal Boden's Mate Queen Sacrifice"
+    "The Immortal Boden's Mate Queen Sacrifice",
+    "R\u00e9ti's Immortal Queen Sacrifice Checkmate"
   ],
   "recent_formats": [
     "TACTICAL_PUZZLE",
@@ -37,6 +38,7 @@
     "BLUNDER_PUNISH",
     "OPENING_TRAP",
     "TACTICAL_PUZZLE",
-    "GM_LEGEND"
+    "GM_LEGEND",
+    "TACTICAL_PUZZLE"
   ]
 }
