@@ -7,6 +7,10 @@ on:
         description: 'Optional exact bank episode title to publish'
         required: false
         default: ''
+      only_youtube:
+        description: 'Publish only to YouTube Shorts (skip IG/TikTok)'
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -63,6 +67,7 @@ jobs:
           ls -l output/daily_reel*.mp4
 
       - name: Publish Reel to @prim.echess via Instagram Graph API
+        if: github.event.inputs.only_youtube != 'true'
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
@@ -85,6 +90,7 @@ jobs:
           fi
 
       - name: Publish to TikTok (if configured)
+        if: github.event.inputs.only_youtube != 'true'
         continue-on-error: true
         env:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
