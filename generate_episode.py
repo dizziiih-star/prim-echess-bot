@@ -1574,13 +1574,13 @@ Title: {draft_ep.get('title')}
 {json.dumps(step_facts, indent=2)}
 
 PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
-1. STEP 0 HOOK (`step_index = 0`) MUST BE AN INSTANT PATTERN-INTERRUPT (5 to 10 words MAX, <2.0s spoken!):
-   - STRICTLY FORBIDDEN dull openers on Step 0: NEVER start with "Watch...", "In this...", "Today...", "Here is...", "See how...", or "Let's...".
-   - Instead, open Step 0 with ONE of these proven viral chess triggers:
-     * ELO / Ego Paradox (for TACTICAL_PUZZLE): e.g. "96% resign after this capture — spot why Black loses!" or "Under 1700 ELO, nobody spots why this move loses!"
-     * Forbidden Blitz Weapon (for OPENING_TRAP): e.g. "Bait your entire Queen on move six for instant mate!" or "85% of blitz players fall for this move-five trap!"
-     * Time-Clash / Audacious Bet (for GM_LEGEND): e.g. "What if Witty Alien played this gambit against 1972 Fischer?!" or "Tal left his Queen hanging on move six — why?!"
-     * Annoying Habit Callout (for BLUNDER_PUNISH): e.g. "Opponent spams Queen h5? Mate them right back on f2!"
+1. STEP 0 HOOK (`step_index = 0`) MUST BE AN INSTANT PATTERN-INTERRUPT (5 to 8 words MAX, <1.6s spoken! Cut EVERY filler word):
+   - STRICTLY FORBIDDEN dull openers on Step 0: NEVER start with "Watch...", "In this...", "Today...", "Here is...", "See how...", "Let's...", or "This is...".
+   - Hit the payoff, paradox, or challenge in the VERY FIRST 3 words (numbers, ELO callouts, "you", or a bold question):
+     * ELO / Ego Paradox (TACTICAL_PUZZLE): e.g. "96% blunder this. Can you win?" or "Only 1600+ ELO find this mate."
+     * Forbidden Blitz Weapon (OPENING_TRAP): e.g. "Hang your Queen. Win in eight." or "85% fall for this move-five trap."
+     * Time-Clash / Audacious Bet (GM_LEGEND): e.g. "Tal hung his Queen on move six. Why?" or "Would 1972 Fischer fall for this?"
+     * Annoying Habit Callout (BLUNDER_PUNISH): e.g. "Spam Queen h5? Get mated on f2."
 2. Keep the rest of the video FAST, PUNCHY, and ELECTRIC (target 20-27 seconds total):
    - Puzzle Prompt (`is_puzzle_prompt`): **5 to 10 words MAX** (e.g. "Three seconds — what do you sacrifice for forced mate?").
    - Gameplay move steps: **6 to 13 words MAX**! Total script across all steps MUST be **under 76 words**!
