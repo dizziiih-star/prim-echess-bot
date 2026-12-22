@@ -1,0 +1,211 @@
+{
+  "format": "BLUNDER_PUNISH",
+  "title": "How to Punish the Foolish f6 Pawn",
+  "hero_side": "white",
+  "header_title": "FOOLISH f6 PAWN",
+  "header_tag": "800-1500 ELO",
+  "header_subtitle": "Punish Damiano's lethal weakness",
+  "motif_name": "DAMIANO KNIGHT SAC",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "fen": "rnbq2nr/ppppb1kp/8/5QP1/2BPP3/8/PPP2PP1/RNB1K2R w KQ - 1 11",
+      "uci": "f5f7",
+      "san": "Qf7#",
+      "commentary": "Defending e5 with f6? Punish this amateur blunder with a brutal checkmate!",
+      "accent": [
+        255,
+        180,
+        0
+      ],
+      "preview_step_idx": 6,
+      "preview_focus_sq": "f7",
+      "narration": "Opponent plays f6 on move two? Punish them instantly!"
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "e7e5",
+        "g1f3"
+      ],
+      "commentary": "Amateurs hate studying theory and try to defend their e5 pawn the lazy way...",
+      "eval_frac": 0.549,
+      "eval_txt": "+0.4",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "2. Nf3 • PRESSURE E5",
+      "focus_sq": "f3",
+      "arrows": [
+        [
+          "f3",
+          "e5",
+          [
+            80,
+            190,
+            255,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        80,
+        190,
+        255
+      ],
+      "narration": "You develop your knight and target their central pawn."
+    },
+    {
+      "uci": "f7f6",
+      "san": "f6??",
+      "commentary": "The Damiano Defense! Weakening the e8-h5 diagonal is pure suicide.",
+      "eval_frac": 0.728,
+      "eval_txt": "+2.1",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "2... f6? • FATAL BLUNDER",
+      "focus_sq": "f6",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        75,
+        75
+      ],
+      "narration": "Yikes! They defend with f6, weakening the king."
+    },
+    {
+      "uci": "f3e5",
+      "san": "Nxe5!!",
+      "commentary": "Call the ambulance! You sacrifice the knight immediately.",
+      "eval_frac": 0.697,
+      "eval_txt": "+1.7",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "3. Nxe5! • KNIGHT SACRIFICE",
+      "focus_sq": "e5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        180,
+        0
+      ],
+      "narration": "Boom. Sacrifice your knight right on e5 anyway!"
+    },
+    {
+      "fast_chain": [
+        "f6e5",
+        "d1h5",
+        "e8e7",
+        "h5e5",
+        "e7f7",
+        "f1c4",
+        "f7g6"
+      ],
+      "commentary": "If they take, your Queen and Bishop drag their King into no-man's-land!",
+      "eval_frac": 0.947,
+      "eval_txt": "+8.1",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": null,
+      "label": "6. Bc4+ • KING CHASE",
+      "focus_sq": "g6",
+      "arrows": [
+        [
+          "f1",
+          "c4",
+          [
+            80,
+            190,
+            255,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        80,
+        190,
+        255
+      ],
+      "narration": "Black accepts, but your queen and bishop hunt their king!"
+    },
+    {
+      "fast_chain": [
+        "e5f5",
+        "g6h6",
+        "d2d4",
+        "g7g5",
+        "h2h4",
+        "f8e7"
+      ],
+      "commentary": "Keep checking! Black is completely paralyzed trying to shield the king.",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": null,
+      "label": "8. d4+ • DISCOVERED ATTACK",
+      "focus_sq": "e7",
+      "arrows": [
+        [
+          "c1",
+          "h6",
+          [
+            255,
+            180,
+            0,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        180,
+        0
+      ],
+      "narration": "Open lines with discovered check, and pry open the king."
+    },
+    {
+      "fast_chain": [
+        "h4g5",
+        "h6g7",
+        "f5f7"
+      ],
+      "commentary": "Pawn captures with a lethal double check... and Queen delivers checkmate!",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "11. Qf7# • CHECKMATE",
+      "focus_sq": "f7",
+      "arrows": [
+        [
+          "f5",
+          "f7",
+          [
+            0,
+            230,
+            120,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        0,
+        230,
+        120
+      ],
+      "narration": "Capture with check, and queen f7 delivers brutal checkmate!"
+    }
+  ],
+  "format_badge": "HOW TO PUNISH",
+  "caption": "Never play f6 on move two! 💀 Would your blitz opponents fall into this classic king hunt? Drop your ELO if you always punish this blunder! Follow @prim.echess #chess #checkmate #chesstactics #chessopening #blitzchess\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)"
+}

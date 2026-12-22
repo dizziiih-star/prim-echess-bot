@@ -22,7 +22,8 @@
     "Albin Gambit Move-7 Knight Underpromotion Trap",
     "The Brutal Dutch Defense Queen Sac Trap",
     "The Immortal Boden's Mate Queen Sacrifice",
-    "R\u00e9ti's Immortal Queen Sacrifice Checkmate"
+    "R\u00e9ti's Immortal Queen Sacrifice Checkmate",
+    "How to Punish the Foolish f6 Pawn"
   ],
   "recent_formats": [
     "TACTICAL_PUZZLE",
@@ -41,6 +42,7 @@
     "GM_LEGEND",
     "TACTICAL_PUZZLE",
     "OPENING_TRAP",
-    "GM_LEGEND"
+    "GM_LEGEND",
+    "BLUNDER_PUNISH"
   ]
 }
