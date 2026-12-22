@@ -514,6 +514,21 @@ def render_supersampled_board(
 
         if t_move < 0.999:
             sym = moving_piece.symbol()
+            # Subtle 60fps speed afterimage trail behind fast-moving pieces
+            if 0.08 < t_move < 0.85:
+                for ghost_dt, ghost_a in ((0.11, 0.22), (0.055, 0.34)):
+                    g_e = piece_glide_curve(max(0.0, t_move - ghost_dt))
+                    gx_p = sx + (ex - sx) * g_e
+                    gy_p = sy + (ey - sy) * g_e
+                    g_lift = math.sin(g_e * math.pi) ** 0.85
+                    paste_subpixel_rgba(
+                        board_img,
+                        pure_pieces[sym],
+                        gx_p,
+                        gy_p - g_lift * (sq_size * 0.11),
+                        scale=1.0 + 0.05 * g_lift,
+                        opacity=ghost_a * (1.0 - max(0.0, (t_move - 0.55) / 0.30)),
+                    )
             paste_subpixel_rgba(
                 board_img,
                 pure_shadows[sym],
@@ -555,6 +570,17 @@ def render_supersampled_board(
                 width=max(2, int(6 * scale * (1.0 - 0.5 * rp))),
             )
             if badge in ("!!", "#", "?"):
+                # Secondary delayed shockwave ring for punchier climax impact
+                if rp > 0.14:
+                    rp2 = (rp - 0.14) / 0.86
+                    e2 = smooth_quintic_out(rp2)
+                    r2 = sq_size * (0.16 + 0.78 * e2)
+                    a2 = int(145 * (1.0 - rp2) ** 1.7)
+                    fdraw.ellipse(
+                        [bx_b - r2, by_b - r2, bx_b + r2, by_b + r2],
+                        outline=(255, 255, 255, a2),
+                        width=max(2, int(4 * scale * (1.0 - 0.4 * rp2))),
+                    )
                 for k in range(8):
                     ang = k * (math.pi / 4.0) + 0.25 + rp * 0.18
                     d0 = sq_size * (0.22 + 0.42 * eased_r)
@@ -564,6 +590,15 @@ def render_supersampled_board(
                         fill=(255, 255, 255, r_alpha),
                         width=max(2, int(5 * scale)),
                     )
+                # Radiating glowing spark dots between rays
+                for k in range(12):
+                    s_ang = k * (math.pi / 6.0) + 0.12 - rp * 0.12
+                    dist = sq_size * (0.24 + (0.58 + 0.14 * (k % 2)) * eased_r)
+                    sr = max(2.0, (5.8 if k % 2 == 0 else 3.8) * scale * (1.0 - 0.65 * rp))
+                    s_col = (255, 255, 255, r_alpha) if k % 2 == 0 else (*st["ring"], r_alpha)
+                    px_s = bx_b + dist * math.cos(s_ang)
+                    py_s = by_b + dist * math.sin(s_ang)
+                    fdraw.ellipse([px_s - sr, py_s - sr, px_s + sr, py_s + sr], fill=s_col)
             board_img.alpha_composite(fx_layer)
 
         pop_s = spring_pop_curve(min(1.0, badge_elapsed_sec / 0.45), damping=6.5, freq=14.0)
