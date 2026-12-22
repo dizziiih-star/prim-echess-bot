@@ -1,0 +1,121 @@
+{
+  "format": "TACTICAL_PUZZLE",
+  "title": "Greco's Cold-Blooded Smothered Mate Puzzle",
+  "hero_side": "black",
+  "format_badge": "TACTICAL PUZZLE",
+  "header_title": "MATE IN 2",
+  "header_tag": "1750 ELO",
+  "header_subtitle": "Why Can't the King Capture?",
+  "motif_name": "PIN + SMOTHERED MATE",
+  "initial_fen": "r1b2rk1/pppp1ppp/8/2b1P3/2B3n1/5N2/PP3qPP/RNBQR1K1 w - - 0 12",
+  "caption": "Why couldn't the White King capture the Queen on g1?! 🧠♟️\n\nComment 'SOLVED' if you spotted it under 3 seconds! 👇\n\nFollow @prim.echess for daily sharp chess puzzles!\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #smotheredmate #chesspuzzle #chesstactics #queensacrifice #chessreels",
+  "steps": [
+    {
+      "uci": "g1h1",
+      "narration": "Under 1700 ELO, nobody sees why King h1 loses instantly!",
+      "accent": [
+        255,
+        88,
+        88
+      ],
+      "badge": "?!",
+      "zoom": 1.0,
+      "focus_sq": "h1",
+      "label": "12. Kh1 • CORNERED KING",
+      "arrows": [],
+      "eval_frac": 0.05,
+      "eval_txt": "-9.9",
+      "top_mat": "+1",
+      "bot_mat": ""
+    },
+    {
+      "is_puzzle_prompt": true,
+      "narration": "Three seconds — find Black's cold-blooded mate in two!",
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "zoom": 1.0,
+      "label": "BLACK TO MOVE • 3s TO SOLVE",
+      "eval_frac": 0.5,
+      "eval_txt": "?"
+    },
+    {
+      "uci": "f2g1",
+      "narration": "BOOM! Queen g1 check! Protected by Bishop c5, forcing Rook takes g1!",
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "badge": "!!",
+      "zoom": 1.48,
+      "focus_sq": "g1",
+      "label": "12... Qg1+!! • QUEEN SACRIFICE",
+      "arrows": [
+        [
+          "c5",
+          "g1",
+          [
+            46,
+            238,
+            224,
+            215
+          ]
+        ]
+      ],
+      "eval_frac": 0.05,
+      "eval_txt": "!!",
+      "top_mat": "+1",
+      "bot_mat": ""
+    },
+    {
+      "uci": "e1g1",
+      "narration": "White's Rook is forced to capture on g1, trapping its own King!",
+      "accent": [
+        255,
+        215,
+        75
+      ],
+      "badge": "!",
+      "zoom": 1.38,
+      "focus_sq": "g1",
+      "label": "13. Rxg1 • FORCED",
+      "arrows": [],
+      "eval_frac": 0.05,
+      "eval_txt": "-9.9",
+      "top_mat": "+10",
+      "bot_mat": ""
+    },
+    {
+      "uci": "g4f2",
+      "narration": "And Knight f2 delivers textbook smothered checkmate!",
+      "accent": [
+        255,
+        215,
+        65
+      ],
+      "badge": "#",
+      "zoom": 1.5,
+      "focus_sq": "f2",
+      "label": "13... Nf2# • SMOTHERED MATE",
+      "arrows": [
+        [
+          "f2",
+          "h1",
+          [
+            255,
+            205,
+            55,
+            225
+          ]
+        ]
+      ],
+      "eval_frac": 0.02,
+      "eval_txt": "0-1",
+      "bot_mat": "WIN",
+      "top_mat": ""
+    }
+  ]
+}
