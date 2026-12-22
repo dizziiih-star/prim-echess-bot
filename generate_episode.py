@@ -1432,12 +1432,12 @@ How to guarantee 100% legal mid-game setup WITHOUT inventing invalid FENs:
   - `steps[2]`: `hero_side` plays ONE brilliant sacrifice or killer tactical move (`"uci"` / single SAN move, `"badge": "!!"`).
   - `steps[3..N]`: The forced reply and final `"#"` CHECKMATE (strongly preferred!) or clean +7.0 Queen capture!
 
-Great famous puzzle motifs to draw from (pick an UNUSED one you know 100% legal moves for):
+Great famous puzzle motifs to draw from (pick an UNUSED one you know 100% legal moves for — vary the motif, do NOT keep using smothered mate!):
 - Paul Morphy's Opera Game Rook/Queen Sacrifice (`16. Qb8+!! Nxb8 17. Rd8#`)
 - Boden's Mate (`Qxc3+!! bxc3 Ba6#`)
-- Philidor's Legacy Smothered Mate (`Nh6+ Kh8 Qg8+!! Rxg8 Nf7#`)
 - Anastasia's Mate (`Ne7+ Kh8 Qxh7+!! Kxh7 Rh5#`)
-- Arabian / Hook / Legal / Greco / Damiano Queen Sacrifice checkmates
+- Arabian / Hook / Back-Rank / Corridor checkmates
+- Discovered check winning the Queen, Deflection, Skewer, or King Hunt!
 
 Return ONLY valid JSON with:
 `"format": "TACTICAL_PUZZLE"`, `"title"`, `"hero_side"` ("white" or "black"),
@@ -1533,8 +1533,14 @@ def generate_two_stage_ai_episode(
     stage1_prompt = _build_stage1_prompt_for_format(target_format, used_titles, err_note)
     draft_ep = call_gemini_json(client, stage1_prompt)
     draft_ep["format"] = target_format
-    if _is_trap_already_used(str(draft_ep.get("title", "")), used_titles):
-        raise ValueError(f"Opening/trap '{draft_ep.get('title')}' was already used recently — pick a different opening trap!")
+    draft_title = str(draft_ep.get("title", ""))
+    if _is_trap_already_used(draft_title, used_titles):
+        raise ValueError(f"Opening/trap '{draft_title}' was already used recently — pick a different opening trap!")
+    if _is_motif_on_cooldown(draft_title, used_titles):
+        raise ValueError(
+            f"Motif in '{draft_title}' was overused recently (e.g. smothered mate / queen sac cooldown). "
+            f"Pick a COMPLETELY DIFFERENT motif like back-rank mate, skewer, deflection, discovered attack, trapped Queen, or Arabian/Anastasia mate!"
+        )
 
     ok, reason, step_facts = analyze_and_verify_game(draft_ep, require_climax=True)
     if not ok:
@@ -1685,6 +1691,20 @@ def _normalize_opening_key(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", low).strip()[:32]
 
 
+def _is_motif_on_cooldown(candidate_title: str, used_titles: list[str]) -> bool:
+    """Prevents repetitive checkmate motifs (especially smothered mate!) across consecutive episodes."""
+    low = candidate_title.lower()
+    if "smother" in low:
+        recent_8 = " ".join(used_titles[-8:]).lower()
+        if "smother" in recent_8:
+            return True
+    if any(k in low for k in ("queen sac", "queen sacrifice")):
+        recent_2 = " ".join(used_titles[-2:]).lower()
+        if any(k in recent_2 for k in ("queen sac", "queen sacrifice")):
+            return True
+    return False
+
+
 def _is_trap_already_used(candidate_title: str, used_titles: list[str]) -> bool:
     if candidate_title in used_titles:
         return True
@@ -1735,21 +1755,23 @@ def generate_episode(out_json: Path, forced_format: str | None = None) -> dict:
                 last_err = str(e)
                 print(f"AI [{target_fmt}] attempt {attempt + 1} rejected ({last_err}), retrying...")
 
-    # Fallback 1: unused bank episode matching `target_fmt` (strictly skipping duplicate opening traps!)
+    # Fallback 1: unused bank episode matching `target_fmt` (strictly skipping duplicate traps & overused motifs!)
     for match_fmt in (True, False):
         for candidate in VERIFIED_EPISODE_BANK:
             if match_fmt and candidate.get("format") != target_fmt:
                 continue
             ep_copy = json.loads(json.dumps(candidate))
-            if not _is_trap_already_used(ep_copy["title"], used):
+            if not _is_trap_already_used(ep_copy["title"], used) and not _is_motif_on_cooldown(ep_copy["title"], used):
                 ok, _reason = normalize_and_validate_episode(ep_copy)
                 if ok:
                     out_json.write_text(json.dumps(ep_copy, indent=2), encoding="utf-8")
                     print(f"Selected Stockfish-verified [{ep_copy['format']}] bank episode: {ep_copy['title']}")
                     return ep_copy
 
-    matching_bank = [c for c in VERIFIED_EPISODE_BANK if c.get("format") == target_fmt] or VERIFIED_EPISODE_BANK
-    ep_copy = json.loads(json.dumps(matching_bank[len(used) % len(matching_bank)]))
+    # Fallback 2: rotate non-smothered bank episodes first so we NEVER loop back to Greco smothered mate!
+    non_smother_bank = [c for c in VERIFIED_EPISODE_BANK if "smother" not in c.get("title", "").lower()]
+    pool = [c for c in non_smother_bank if c.get("format") == target_fmt] or non_smother_bank or VERIFIED_EPISODE_BANK
+    ep_copy = json.loads(json.dumps(pool[len(used) % len(pool)]))
     normalize_and_validate_episode(ep_copy)
     out_json.write_text(json.dumps(ep_copy, indent=2), encoding="utf-8")
     return ep_copy
