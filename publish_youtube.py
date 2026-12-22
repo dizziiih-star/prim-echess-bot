@@ -94,7 +94,7 @@ if __name__ == "__main__":
     ep_json = Path("output/current_episode.json")
     if ep_json.exists():
         ep = json.loads(ep_json.read_text(encoding="utf-8"))
-        t = ep.get("title", "Brutal Chess Trap!")
+        t = ep.get("shorts_title") or ep.get("title", "Brutal Chess Trap!")
         d = ep.get("caption", "Daily chess traps & What-If battles!")
     else:
         t = os.environ.get("YT_TITLE", "What If Witty Alien Played the Inventor of Caro-Kann?")

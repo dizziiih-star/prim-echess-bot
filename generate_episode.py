@@ -1607,6 +1607,7 @@ PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
    - NEVER say "Checkmate" on a step where `is_checkmate` is `false`!
    - On the final step (`step_index = {len(step_facts) - 1}`): announce checkmate if `is_checkmate` is `true`, or winning the Queen/material if `climax_type` is `DECISIVE_MATERIAL_WIN`, and briefly say WHY (e.g. "because the f2 pawn is pinned!").
 3. Return JSON object with:
+   - `"viral_title"`: punchy YouTube Shorts title (4 to 9 words, curiosity/ego/shock, NO hashtags, e.g. `"96% Fall For This Move-5 Trap"` or `"Why You Can't Take This Queen"`).
    - `"caption"`: punchy Reel/Short caption written for chess-culture engagement (inspired by our top-performing Reel with 39 likes & creator-joke comments like "But Gotham did😭"). Include: (1) a bold/funny debate hook line (e.g. comparing eras, "Would Gotham/Magnus fall for this?", or challenging ego/ELO), (2) a forced easy-comment prompt ("Comment your ELO if you saw it" / "Drop the rating of whoever plays this"), (3) `Follow @prim.echess`, and (4) 5 focused hashtags (avoid generic spammy tags).
    - `"step_updates"`: array of `{len(step_facts)}` objects in exact order `0..{len(step_facts) - 1}`, each with:
      - `"narration"`: string (1 crisp sentence ending with `.`, `!`, or `?`)
@@ -1622,6 +1623,9 @@ Return ONLY valid JSON."""
         raise ValueError(f"Expected {len(draft_ep['steps'])} step_updates, got {len(updates)}.")
 
     draft_ep["caption"] = str(nar_data.get("caption", f"{draft_ep['title']}! Follow @prim.echess #chess #chessreels"))
+    vt = str(nar_data.get("viral_title", "")).strip()
+    if 12 <= len(vt) <= 68 and not _is_motif_on_cooldown(vt, used_titles):
+        draft_ep["shorts_title"] = vt
     for idx, upd in enumerate(updates):
         st = draft_ep["steps"][idx]
         st["narration"] = str(upd.get("narration", "")).strip()
