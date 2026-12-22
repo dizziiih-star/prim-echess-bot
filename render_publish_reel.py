@@ -1578,6 +1578,15 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
     gx = 72
     bx = gx + eval_w + eval_gap
     by = 472
+    est_total_dur = max(1.0, sum(sm["dur"] for sm in step_media))
+
+    def _draw_retention_bar(draw_obj: ImageDraw.ImageDraw, prog_frac: float, col_rgb: tuple[int, int, int], cy: int):
+        bw, bh = 320, 6
+        x0 = WIDTH // 2 - bw // 2
+        y0 = cy - bh // 2
+        draw_obj.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=3, fill=(255, 255, 255, 42))
+        fw = max(6, int(round(bw * min(1.0, max(0.02, prog_frac)))))
+        draw_obj.rounded_rectangle([x0, y0, x0 + fw, y0 + bh], radius=3, fill=(*col_rgb, 215))
 
     for idx, st in enumerate(steps):
         sm = step_media[idx]
@@ -1653,6 +1662,7 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
                 cdraw.rounded_rectangle([WIDTH // 2 - pw // 2, pill_y - 26, WIDTH // 2 + pw // 2, pill_y + 26], radius=26, fill=(20, 26, 38, 232), outline=(68, 222, 255, 165), width=2)
                 cdraw.text((WIDTH // 2, pill_y), co_pill, font=pill_font, fill=(235, 242, 252, 250), anchor="mm")
                 cdraw.text((WIDTH // 2, pill_y + 64), "@prim.echess", font=brand_font, fill=(142, 154, 176, 155), anchor="mm")
+            _draw_retention_bar(cdraw, (cur_time + t_local) / est_total_dur, accent, pill_y + 92)
 
                 proc.stdin.write(np.array(canvas.convert("RGB")).tobytes())
                 frames_written += 1
@@ -1717,6 +1727,7 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
                 cdraw.rounded_rectangle([WIDTH // 2 - pw // 2, pill_y - 26, WIDTH // 2 + pw // 2, pill_y + 26], radius=26, fill=(20, 26, 38, 232), outline=(46, 238, 224, 175), width=2)
                 cdraw.text((WIDTH // 2, pill_y), pz_pill, font=pill_font, fill=(235, 244, 255, 250), anchor="mm")
                 cdraw.text((WIDTH // 2, pill_y + 64), "@prim.echess", font=brand_font, fill=(142, 154, 176, 155), anchor="mm")
+            _draw_retention_bar(cdraw, (cur_time + t_local) / est_total_dur, accent, pill_y + 92)
 
                 proc.stdin.write(np.array(canvas.convert("RGB")).tobytes())
                 frames_written += 1
@@ -1870,6 +1881,7 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
             cdraw.rounded_rectangle([WIDTH // 2 - pw // 2, pill_y - 26, WIDTH // 2 + pw // 2, pill_y + 26], radius=26, fill=(22, 26, 38, 225), outline=p_outline, width=2)
             cdraw.text((WIDTH // 2, pill_y), pill_txt, font=pill_font, fill=(228, 234, 245, 248), anchor="mm")
             cdraw.text((WIDTH // 2, pill_y + 64), "@prim.echess", font=brand_font, fill=(142, 154, 176, 155), anchor="mm")
+            _draw_retention_bar(cdraw, (cur_time + t_local) / est_total_dur, accent, pill_y + 92)
 
             proc.stdin.write(np.array(canvas.convert("RGB")).tobytes())
             frames_written += 1
