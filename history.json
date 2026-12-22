@@ -23,7 +23,8 @@
     "The Brutal Dutch Defense Queen Sac Trap",
     "The Immortal Boden's Mate Queen Sacrifice",
     "R\u00e9ti's Immortal Queen Sacrifice Checkmate",
-    "How to Punish the Foolish f6 Pawn"
+    "How to Punish the Foolish f6 Pawn",
+    "The Deadly 7-Move Mortimer Smothered Mate"
   ],
   "recent_formats": [
     "TACTICAL_PUZZLE",
@@ -43,6 +44,7 @@
     "TACTICAL_PUZZLE",
     "OPENING_TRAP",
     "GM_LEGEND",
-    "BLUNDER_PUNISH"
+    "BLUNDER_PUNISH",
+    "OPENING_TRAP"
   ]
 }

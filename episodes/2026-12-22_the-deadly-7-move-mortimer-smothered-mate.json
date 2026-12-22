@@ -1,0 +1,153 @@
+{
+  "format": "OPENING_TRAP",
+  "title": "The Deadly 7-Move Mortimer Smothered Mate",
+  "hero_side": "white",
+  "header_title": "RUY LOPEZ MORTIMER",
+  "header_tag": "PLAY AS WHITE",
+  "header_subtitle": "7-Move Smothered Checkmate Trap",
+  "motif_name": "SMOTHERED CHECKMATE",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "accent": [
+        255,
+        170,
+        0
+      ],
+      "preview_step_idx": 5,
+      "preview_focus_sq": "d6",
+      "narration": "Bait your bishop on move six for instant mate!"
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1b5",
+        "g8f6"
+      ],
+      "text": "Against the Berlin Defense, White enters the classical Ruy Lopez setup.",
+      "arrow": "f1b5",
+      "eval_frac": 0.527,
+      "eval_txt": "+0.2",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "3... Nf6 • BERLIN DEFENSE",
+      "focus_sq": "f6",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        70,
+        160,
+        245
+      ],
+      "narration": "Against the Berlin Defense, you enter the sharp Mortimer trap."
+    },
+    {
+      "fast_chain": [
+        "d2d3",
+        "c6e7",
+        "f3e5",
+        "c7c6"
+      ],
+      "text": "Black reroutes their knight and attacks your bishop with c6, expecting an easy win.",
+      "arrow": "c7c6",
+      "eval_frac": 0.282,
+      "eval_txt": "-2.0",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "5... c6 • ATTACKING THE BISHOP",
+      "focus_sq": "c6",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        245,
+        190,
+        40
+      ],
+      "narration": "Grab the pawn on e5, and Black attacks your bishop with c6."
+    },
+    {
+      "uci": "e5c4",
+      "san": "Nc4",
+      "text": "Ignore the bishop! Slide your knight to c4, setting a lethal smothered ambush.",
+      "arrow": "e5c4",
+      "highlight": "c4",
+      "eval_frac": 0.257,
+      "eval_txt": "-2.2",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "6. Nc4! • THE POISON BAIT",
+      "focus_sq": "c4",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        0,
+        200,
+        120
+      ],
+      "narration": "Wait... ignore the threat and snap your knight straight to c4!"
+    },
+    {
+      "uci": "c6b5",
+      "san": "cxb5",
+      "text": "Greedy blunder! Black snaps the bishop, completely blind to the incoming doom.",
+      "arrow": "c6b5",
+      "highlight": "b5",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "6... cxb5?? • FATAL BLUNDER",
+      "focus_sq": "b5",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        240,
+        70,
+        70
+      ],
+      "narration": "Oof! Black greedily grabs your bishop, missing the lethal setup."
+    },
+    {
+      "uci": "c4d6",
+      "san": "Nd6#",
+      "text": "KNIGHT TO d6! A brutal smothered checkmate in just 7 moves!",
+      "arrow": "c4d6",
+      "highlight": "d6",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "7. Nd6# • SMOTHERED CHECKMATE",
+      "focus_sq": "d6",
+      "arrows": [
+        [
+          "c4",
+          "d6",
+          [
+            0,
+            230,
+            120,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        0,
+        230,
+        120
+      ],
+      "narration": "Boom! Knight to d6 delivers smothered checkmate because Black cannot move."
+    }
+  ],
+  "format_badge": "OPENING TRAP",
+  "caption": "Would an 1800 ELO really fall for this seven-move trap? Comment your ELO if you have ever won like this! Follow @prim.echess for daily opening traps. #chesstrap #ruylopez #checkmate #chessblitz #chesstactics\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)"
+}
