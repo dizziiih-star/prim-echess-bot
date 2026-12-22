@@ -1896,6 +1896,16 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
             cdraw.rounded_rectangle([bx - 6, by_s + 14, bx + DISPLAY_BOARD_PX + 6, by_s + DISPLAY_BOARD_PX + 26], radius=28, fill=(0, 0, 0, 165))
             cdraw.rounded_rectangle([bx, by_s + 9, bx + DISPLAY_BOARD_PX, by_s + DISPLAY_BOARD_PX + 11], radius=24, fill=(42, 54, 70, 255))
             canvas.alpha_composite(framed_board, (bx, by_s))
+            if badge in ("!!", "??", "#") and badge_elapsed > 0.0:
+                rim_pulse = 0.55 + 0.45 * math.sin(badge_elapsed * 7.5)
+                rim_a = int(min(1.0, badge_elapsed / 0.14) * 195 * rim_pulse)
+                rim_col = BADGE_STYLES[badge]["ring"]
+                cdraw.rounded_rectangle(
+                    [bx - 2, by_s - 2, bx + DISPLAY_BOARD_PX + 2, by_s + DISPLAY_BOARD_PX + 2],
+                    radius=26,
+                    outline=(*rim_col, rim_a),
+                    width=4,
+                )
 
             draw_eval_bar_subpixel(canvas, gx, by, eval_w, DISPLAY_BOARD_PX, ev_now, str(st.get("eval_txt", "")), flip=flip)
             draw_format_headers(
