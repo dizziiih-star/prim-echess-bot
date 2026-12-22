@@ -1,0 +1,169 @@
+{
+  "format": "GM_LEGEND",
+  "title": "Witty Alien's 8-Move Englund Gambit Trap",
+  "hero_side": "black",
+  "white_player": "bobby_fischer",
+  "black_player": "witty_alien",
+  "caption": "An 8-move back-rank ambush in the Englund Gambit! 👽♟️\n\nWould you have spotted 6... Bb4!! pinning the bishop? 👇\n\nFollow @prim.echess for GM clashes & sharp chess tactics!\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #wittyalien #englundgambit #chesstraps #checkmate #chessreels",
+  "steps": [
+    {
+      "is_vs_intro": true,
+      "narration": "What if Witty Alien played the Englund Gambit against 1972 Fischer?!",
+      "accent": [
+        46,
+        238,
+        224
+      ]
+    },
+    {
+      "fast_chain": [
+        "d2d4",
+        "e7e5",
+        "d4e5",
+        "b8c6",
+        "g1f3",
+        "d8e7",
+        "c1f4",
+        "e7b4"
+      ],
+      "narration": "Witty gambits e5 and fires Queen b4 check — a nasty triple fork!",
+      "accent": [
+        255,
+        215,
+        75
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "b4",
+      "label": "4... Qb4+! • TRIPLE FORK",
+      "arrows": [
+        [
+          "b4",
+          "e1",
+          [
+            255,
+            205,
+            55,
+            200
+          ]
+        ],
+        [
+          "b4",
+          "b2",
+          [
+            46,
+            238,
+            224,
+            195
+          ]
+        ]
+      ],
+      "eval_frac": 0.689,
+      "eval_txt": "+1.7",
+      "top_mat": "+1",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "f4d2",
+        "b4b2",
+        "d2c3"
+      ],
+      "narration": "Queen takes b2 attacks the Rook, and White blocks with Bishop c3!",
+      "accent": [
+        255,
+        88,
+        88
+      ],
+      "badge": "??",
+      "zoom": 1.0,
+      "focus_sq": "c3",
+      "label": "6. Bc3?? • FATAL BLOCK",
+      "arrows": [],
+      "eval_frac": 0.185,
+      "eval_txt": "-3.2",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "uci": "f8b4",
+      "narration": "BOOM! Bishop b4! Pinning the c3 bishop straight to the King!",
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "badge": "!!",
+      "zoom": 1.48,
+      "focus_sq": "b4",
+      "label": "6... Bb4!! • DEADLY PIN",
+      "arrows": [
+        [
+          "b4",
+          "e1",
+          [
+            46,
+            238,
+            224,
+            215
+          ]
+        ]
+      ],
+      "eval_frac": 0.172,
+      "eval_txt": "!!",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "d1d2",
+        "b4c3",
+        "d2c3"
+      ],
+      "narration": "White defends with Queen d2, trades on c3, and abandons the first rank!",
+      "accent": [
+        255,
+        215,
+        75
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "c3",
+      "label": "7. Qd2 Bxc3 8. Qxc3",
+      "arrows": [],
+      "eval_frac": 0.05,
+      "eval_txt": "-9.9",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "uci": "b2c1",
+      "narration": "Queen c1 slams down for instant checkmate in eight moves!",
+      "accent": [
+        255,
+        215,
+        65
+      ],
+      "badge": "#",
+      "zoom": 1.5,
+      "focus_sq": "c1",
+      "label": "8... Qc1# • CHECKMATE",
+      "arrows": [
+        [
+          "c1",
+          "e1",
+          [
+            255,
+            205,
+            55,
+            225
+          ]
+        ]
+      ],
+      "eval_frac": 0.02,
+      "eval_txt": "0-1",
+      "bot_mat": "WIN",
+      "top_mat": ""
+    }
+  ]
+}
