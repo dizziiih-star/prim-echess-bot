@@ -1582,7 +1582,8 @@ Title: {draft_ep.get('title')}
 PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
 1. STEP 0 HOOK (`step_index = 0`) MUST BE AN INSTANT PATTERN-INTERRUPT (5 to 8 words MAX, <1.6s spoken! Cut EVERY filler word):
    - STRICTLY FORBIDDEN dull openers on Step 0: NEVER start with "Watch...", "In this...", "Today...", "Here is...", "See how...", "Let's...", or "This is...".
-   - Hit the payoff, paradox, or challenge in the VERY FIRST 3 words (numbers, ELO callouts, "you", or a bold question):
+   - Hit the payoff, paradox, or challenge in the VERY FIRST 3 words (numbers, ELO callouts, "you", or a bold question).
+   - ALWAYS talk directly to the viewer using **"you" / "your"** in the hook AND throughout the script (e.g. "96% blunder this. Would YOU take?", "Your opponent spams Qh5 — mate them on f2!", "If YOU fall for this, it's over in six moves.").
      * ELO / Ego Paradox (TACTICAL_PUZZLE): e.g. "96% blunder this. Can you win?" or "Only 1600+ ELO find this mate."
      * Forbidden Blitz Weapon (OPENING_TRAP): e.g. "Hang your Queen. Win in eight." or "85% fall for this move-five trap."
      * Time-Clash / Audacious Bet (GM_LEGEND): e.g. "Tal hung his Queen on move six. Why?" or "Would 1972 Fischer fall for this?"
@@ -1772,10 +1773,25 @@ def generate_episode(out_json: Path, forced_format: str | None = None) -> dict:
                     print(f"Selected Stockfish-verified [{ep_copy['format']}] bank episode: {ep_copy['title']}")
                     return ep_copy
 
-    # Fallback 2: rotate non-smothered bank episodes first so we NEVER loop back to Greco smothered mate!
+    # Fallback 2: pick the LEAST recently used non-smothered episode (NEVER repeat a recent video!)
     non_smother_bank = [c for c in VERIFIED_EPISODE_BANK if "smother" not in c.get("title", "").lower()]
-    pool = [c for c in non_smother_bank if c.get("format") == target_fmt] or non_smother_bank or VERIFIED_EPISODE_BANK
-    ep_copy = json.loads(json.dumps(pool[len(used) % len(pool)]))
+    recent_tail = set(used[-15:])
+    fresh_pool = [c for c in non_smother_bank if c["title"] not in recent_tail]
+    pool = (
+        [c for c in fresh_pool if c.get("format") == target_fmt]
+        or fresh_pool
+        or [c for c in non_smother_bank if c.get("format") == target_fmt]
+        or non_smother_bank
+        or VERIFIED_EPISODE_BANK
+    )
+    def _last_used_idx(cand: dict) -> int:
+        t = cand.get("title", "")
+        for rev_i in range(len(used) - 1, -1, -1):
+            if used[rev_i] == t or _normalize_opening_key(used[rev_i]) == _normalize_opening_key(t):
+                return rev_i
+        return -1
+    pool.sort(key=_last_used_idx)
+    ep_copy = json.loads(json.dumps(pool[0]))
     normalize_and_validate_episode(ep_copy)
     out_json.write_text(json.dumps(ep_copy, indent=2), encoding="utf-8")
     return ep_copy

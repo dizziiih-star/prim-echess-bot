@@ -1867,10 +1867,11 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
                 flip=flip, badge=badge, badge_elapsed_sec=badge_elapsed, arrows=arrows, in_check_sq=check_sq,
             )
 
-            # Continuous 60Hz camera springs (hold 1.0x during early moves of a fast_chain so full board is visible!)
+            # Continuous 60Hz camera springs + constant subtle living motion (never frozen for a single frame!)
             eff_target_z = 1.00 if (len(sub_moves) > 1 and not is_last_sub) else target_zoom
-            drift = (0.022 * min(1.0, t_local / max(0.3, step_dur))) if eff_target_z > 1.02 else 0.0
-            z_now = zoom_spring.step(min(1.52, eff_target_z + drift))
+            breath = 0.012 * math.sin((cur_time + t_local) * 2.2)
+            drift = (0.045 * min(1.0, t_local / max(0.3, step_dur))) if eff_target_z > 1.02 else 0.018 * min(1.0, t_local / max(0.3, step_dur))
+            z_now = zoom_spring.step(min(1.54, max(1.0, eff_target_z + drift + breath)))
             fx_now = fx_spring.step(target_fx)
             fy_now = fy_spring.step(target_fy)
             ev_now = eval_spring.step(target_eval)
