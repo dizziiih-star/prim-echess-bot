@@ -1,0 +1,167 @@
+{
+  "format": "TACTICAL_PUZZLE",
+  "title": "Double Check Queen Sacrifice Puzzle (Mate in 3)",
+  "hero_side": "white",
+  "format_badge": "TACTICAL PUZZLE",
+  "header_title": "MATE IN 3",
+  "header_tag": "1850 ELO",
+  "header_subtitle": "96% Miss This Queen Sacrifice",
+  "motif_name": "ATTRACTION + DOUBLE CHECK",
+  "initial_fen": "rnb1kb1r/pp3ppp/2p2n2/4q3/4N3/3Q4/PPPB1PPP/2KR1BNR b kq - 1 8",
+  "caption": "96% of players miss this cold-blooded Queen Sacrifice! 🤯♟️\n\nDid you spot 9. Qd8+!! before the timer ran out? Comment below! 👇\n\nFollow @prim.echess for daily chess puzzles, traps & GM brilliancies!\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #chesspuzzle #queensacrifice #checkmate #chesstactics #chessreels",
+  "steps": [
+    {
+      "uci": "f6e4",
+      "narration": "96% resign after Knight takes e4 — spot why Black loses!",
+      "accent": [
+        255,
+        88,
+        88
+      ],
+      "badge": "??",
+      "zoom": 1.0,
+      "focus_sq": "e4",
+      "label": "8... Nxe4?? • GREEDY CAPTURE",
+      "arrows": [
+        [
+          "e5",
+          "e4",
+          [
+            235,
+            75,
+            75,
+            185
+          ]
+        ]
+      ],
+      "eval_frac": 0.95,
+      "eval_txt": "M3",
+      "top_mat": "+3",
+      "bot_mat": ""
+    },
+    {
+      "is_puzzle_prompt": true,
+      "narration": "Three seconds — what do you sacrifice for forced mate?",
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "zoom": 1.0,
+      "label": "WHITE TO MOVE • 3s TO SOLVE",
+      "eval_frac": 0.5,
+      "eval_txt": "?"
+    },
+    {
+      "uci": "d3d8",
+      "narration": "BOOM! Queen d8 check! Sacrificing the Queen to drag the King out!",
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "badge": "!!",
+      "zoom": 1.48,
+      "focus_sq": "d8",
+      "label": "9. Qd8+!! • QUEEN SACRIFICE",
+      "arrows": [
+        [
+          "d1",
+          "d8",
+          [
+            46,
+            238,
+            224,
+            210
+          ]
+        ]
+      ],
+      "eval_frac": 0.95,
+      "eval_txt": "!!",
+      "top_mat": "+3",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "e8d8",
+        "d2g5",
+        "d8c7"
+      ],
+      "narration": "King takes d8, and Bishop g5 fires an unstoppable double check!",
+      "accent": [
+        255,
+        215,
+        75
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "g5",
+      "label": "9... Kxd8 10. Bg5+! Kc7",
+      "arrows": [
+        [
+          "g5",
+          "d8",
+          [
+            255,
+            205,
+            55,
+            210
+          ]
+        ],
+        [
+          "d1",
+          "d8",
+          [
+            46,
+            238,
+            224,
+            210
+          ]
+        ]
+      ],
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+12",
+      "bot_mat": ""
+    },
+    {
+      "uci": "g5d8",
+      "narration": "King c7 is forced, and Bishop d8 delivers pure checkmate!",
+      "accent": [
+        255,
+        215,
+        65
+      ],
+      "badge": "#",
+      "zoom": 1.5,
+      "focus_sq": "d8",
+      "label": "11. Bd8# • CHECKMATE",
+      "arrows": [
+        [
+          "d8",
+          "c7",
+          [
+            255,
+            205,
+            55,
+            225
+          ]
+        ],
+        [
+          "d1",
+          "d8",
+          [
+            46,
+            238,
+            224,
+            205
+          ]
+        ]
+      ],
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": ""
+    }
+  ]
+}
