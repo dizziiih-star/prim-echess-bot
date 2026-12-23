@@ -1,0 +1,156 @@
+{
+  "format": "BLUNDER_PUNISH",
+  "title": "Punish Copycat Players in 6 Moves (Win Their Queen)",
+  "hero_side": "white",
+  "format_badge": "HOW TO PUNISH",
+  "header_title": "COPYCAT PLAYERS",
+  "header_tag": "700-1400 ELO",
+  "header_subtitle": "Win Their Queen on Move 6",
+  "motif_name": "DISCOVERED CHECK FORK",
+  "caption": "Opponent copying every single move you make? Win their Queen in 6 moves! 💀👑\n\nHave you caught a copycat with 5. Nc6+! yet? 👇\n\nFollow @prim.echess for practical blitz killers!\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #chesstips #petroff #chessopenings #chesstraps #chessreels",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "narration": "Opponent copying your moves? Win their Queen clean on move six!",
+      "accent": [
+        255,
+        92,
+        92
+      ],
+      "preview_step_idx": 3,
+      "preview_focus_sq": "c6"
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "g8f6",
+        "f3e5",
+        "f6e4"
+      ],
+      "narration": "When Black copies you in the Petroff and grabs e4 right back...",
+      "accent": [
+        255,
+        88,
+        88
+      ],
+      "badge": "?!",
+      "zoom": 1.0,
+      "focus_sq": "e4",
+      "label": "3... Nxe4?! • COPYCAT HABIT",
+      "arrows": [],
+      "eval_frac": 0.593,
+      "eval_txt": "+0.8",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "d1e2",
+        "e4f6"
+      ],
+      "narration": "Play Queen e2 — if they retreat Knight f6, they are already lost!",
+      "accent": [
+        255,
+        88,
+        88
+      ],
+      "badge": "??",
+      "zoom": 1.0,
+      "focus_sq": "f6",
+      "label": "4. Qe2 Nf6?? • FATAL RETREAT",
+      "arrows": [
+        [
+          "e2",
+          "e8",
+          [
+            46,
+            238,
+            224,
+            195
+          ]
+        ]
+      ],
+      "eval_frac": 0.906,
+      "eval_txt": "+5.3",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "uci": "e5c6",
+      "narration": "BOOM! Knight c6 discovered check — attacking the Black Queen too!",
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "badge": "!!",
+      "zoom": 1.48,
+      "focus_sq": "c6",
+      "label": "5. Nc6+!! • DISCOVERED ATTACK",
+      "arrows": [
+        [
+          "e2",
+          "e8",
+          [
+            255,
+            205,
+            55,
+            215
+          ]
+        ],
+        [
+          "c6",
+          "d8",
+          [
+            235,
+            75,
+            75,
+            215
+          ]
+        ]
+      ],
+      "eval_frac": 0.907,
+      "eval_txt": "!!",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "uci": "f8e7",
+      "narration": "Black is forced to block the check on e7, abandoning their Queen!",
+      "accent": [
+        255,
+        215,
+        75
+      ],
+      "badge": null,
+      "zoom": 1.34,
+      "focus_sq": "e7",
+      "label": "5... Be7 • FORCED BLOCK",
+      "arrows": [],
+      "eval_frac": 0.909,
+      "eval_txt": "+5.4",
+      "top_mat": "",
+      "bot_mat": ""
+    },
+    {
+      "uci": "c6d8",
+      "narration": "And Knight takes d8 snatches Black's Queen clean on move six!",
+      "accent": [
+        255,
+        215,
+        65
+      ],
+      "badge": "!",
+      "zoom": 1.48,
+      "focus_sq": "d8",
+      "label": "6. Nxd8! • QUEEN WON",
+      "arrows": [],
+      "eval_frac": 0.916,
+      "eval_txt": "+5.7",
+      "bot_mat": "WIN",
+      "top_mat": ""
+    }
+  ]
+}
