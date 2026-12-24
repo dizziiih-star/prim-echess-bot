@@ -25,7 +25,8 @@
     "How to Punish the Foolish f6 Pawn",
     "The Deadly 7-Move Mortimer Smothered Mate",
     "Punish Copycat Players in 6 Moves (Win Their Queen)",
-    "Double Check Queen Sacrifice Puzzle (Mate in 3)"
+    "Double Check Queen Sacrifice Puzzle (Mate in 3)",
+    "What If Magnus Carlsen Played Witty Alien (The Immortal King Hunt)"
   ],
   "recent_formats": [
     "TACTICAL_PUZZLE",
@@ -53,7 +54,8 @@
     "BLUNDER_PUNISH",
     "TACTICAL_PUZZLE",
     "TACTICAL_PUZZLE",
-    "TACTICAL_PUZZLE"
+    "TACTICAL_PUZZLE",
+    "GM_LEGEND"
   ],
   "used_signatures": [
     {
@@ -167,6 +169,14 @@
       "tail_uci": "c5f2 e1e2 c8g4",
       "head_uci": "e2e4 e7e5 g1f3 g8f6 f3e5 b8c6 e5c6 d7c6",
       "full_uci": "e2e4 e7e5 g1f3 g8f6 f3e5 b8c6 e5c6 d7c6 d2d3 f8c5 c1g5 f6e4 g5d8 c5f2 e1e2 c8g4"
+    },
+    {
+      "title": "What If Magnus Carlsen Played Witty Alien (The Immortal King Hunt)",
+      "opening_key": "what if magnus carlsen played wi",
+      "final_board_fen": "rn3r2/pbppq1p1/1p2pN2/8/3P2NP/6P1/PPPKBP1R/R5k1",
+      "tail_uci": "h1h2 g2g1 e1d2",
+      "head_uci": "",
+      "full_uci": "h5h7 g8h7 e4f6 h7h6 e5g4 h6g5 h2h4 g5f4 g2g3 f4f3 d3e2 f3g2 h1h2 g2g1 e1d2"
     }
   ]
 }

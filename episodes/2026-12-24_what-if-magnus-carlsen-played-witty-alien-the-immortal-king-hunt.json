@@ -1,0 +1,200 @@
+{
+  "format": "GM_LEGEND",
+  "title": "What If Magnus Carlsen Played Witty Alien (The Immortal King Hunt)",
+  "hero_side": "white",
+  "white_player": "magnus_carlsen",
+  "black_player": "witty_alien",
+  "steps": [
+    {
+      "is_vs_intro": true,
+      "accent": [
+        240,
+        180,
+        0
+      ],
+      "narration": "Magnus Carlsen sacrificed his Queen here. Would you?"
+    },
+    {
+      "uci": "h5h7",
+      "san": "Qxh7+",
+      "annotation": "!!",
+      "speaker_comment": "Magnus shocks Witty Alien with a legendary Queen sacrifice on h7!",
+      "eval_frac": 0.95,
+      "eval_txt": "M7",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "11. Qxh7+!! • QUEEN SACRIFICE",
+      "focus_sq": "h7",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        240,
+        180,
+        0
+      ],
+      "narration": "Boom. Magnus sacrifices his Queen on h7 with check."
+    },
+    {
+      "fast_chain": [
+        "g8h7",
+        "e4f6"
+      ],
+      "speaker_comment": "Kxh7 is forced, followed by a vicious double check from Knight and Bishop!",
+      "eval_frac": 0.95,
+      "eval_txt": "M6",
+      "top_mat": "+5",
+      "bot_mat": "",
+      "badge": null,
+      "label": "12. Nxf6+ • DOUBLE KNIGHT ATTACK",
+      "focus_sq": "f6",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        76,
+        175,
+        80
+      ],
+      "narration": "Witty Alien takes, but Knight to f6 checks the King!"
+    },
+    {
+      "fast_chain": [
+        "h7h6",
+        "e5g4",
+        "h6g5",
+        "h2h4",
+        "g5f4"
+      ],
+      "speaker_comment": "The Black King is dragged completely into White's half of the board!",
+      "eval_frac": 0.95,
+      "eval_txt": "M4",
+      "top_mat": "+5",
+      "bot_mat": "",
+      "badge": null,
+      "label": "14. h4+ • KING HUNT",
+      "focus_sq": "f4",
+      "arrows": [
+        [
+          "h2",
+          "h4",
+          [
+            76,
+            175,
+            80,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        76,
+        175,
+        80
+      ],
+      "narration": "Wait... the King gets hunted all the way to f4!"
+    },
+    {
+      "fast_chain": [
+        "g2g3",
+        "f4f3",
+        "d3e2",
+        "f3g2"
+      ],
+      "speaker_comment": "Magnus relentlessly drives the enemy King toward his own back rank!",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+5",
+      "bot_mat": "",
+      "badge": null,
+      "label": "16. Be2+ • DRIVING THE KING",
+      "focus_sq": "g2",
+      "arrows": [
+        [
+          "d3",
+          "e2",
+          [
+            76,
+            175,
+            80,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        76,
+        175,
+        80
+      ],
+      "narration": "Pawn g3 check, then Bishop e2 pushes him to g2."
+    },
+    {
+      "fast_chain": [
+        "h1h2",
+        "g2g1"
+      ],
+      "speaker_comment": "The King is trapped on g1 with nowhere left to run!",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+5",
+      "bot_mat": "",
+      "badge": null,
+      "label": "17. Rh2+ • NO ESCAPE",
+      "focus_sq": "g1",
+      "arrows": [
+        [
+          "h1",
+          "h2",
+          [
+            76,
+            175,
+            80,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        76,
+        175,
+        80
+      ],
+      "narration": "Here it comes... Rook to h2 checks, forcing him to g1!"
+    },
+    {
+      "uci": "e1d2",
+      "san": "Kd2#",
+      "annotation": "#",
+      "speaker_comment": "Kd2#! Discovered checkmate with the White King stepping aside for the Rook!",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "18. Kd2# • DISCOVERED CHECKMATE",
+      "focus_sq": "d2",
+      "arrows": [
+        [
+          "e1",
+          "d2",
+          [
+            255,
+            40,
+            40,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        255,
+        40,
+        40
+      ],
+      "narration": "Brutal. King to d2 steps aside and delivers checkmate!"
+    }
+  ],
+  "initial_fen": "rn3rk1/pbppq1pp/1p2pb2/4N2Q/3PN3/3B4/PPP2PPP/R3K2R w KQ - 4 11",
+  "caption": "Magnus Carlsen sacrificed his Queen to start an insane King hunt against Witty Alien! Could you spot this sequence?\n\nComment your ELO if you saw it!\n\nFollow @prim.echess\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #magnuscarlsen #chessgame #grandmaster #chessmate",
+  "shorts_title": "Magnus Carlsen's Wildest King Hunt"
+}
