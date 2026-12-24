@@ -28,8 +28,12 @@ def archive(ep_json: Path | None = None, day: str | None = None) -> Path | None:
     day = day or os.environ.get("EPISODE_DATE") or datetime.now(timezone.utc).strftime("%Y-%m-%d")
     EPISODES_DIR.mkdir(exist_ok=True)
 
-    # Stejný den + stejný název = přepis (idempotentní), jinak nový soubor.
-    out = EPISODES_DIR / f"{day}_{slugify(title)}.json"
+    # Nikdy potichu nepřepisovat existující archiv ze stejného dne — přidat HHMMSS suffix pro audit v gitu.
+    base_slug = slugify(title)
+    out = EPISODES_DIR / f"{day}_{base_slug}.json"
+    if out.exists():
+        ts = datetime.now(timezone.utc).strftime("%H%M%S")
+        out = EPISODES_DIR / f"{day}_{ts}_{base_slug}.json"
     out.write_text(json.dumps(ep, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Archived episode -> {out}")
     return out

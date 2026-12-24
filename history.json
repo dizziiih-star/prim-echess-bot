@@ -10,7 +10,6 @@
     "What If Horatio Caro Played Mikhail Tal (The Budapest Smother)",
     "What If Bobby Fischer Played Hikaru Nakamura (L\u00e9gal's Mate)",
     "What If Mikhail Tal Played Magnus Carlsen (The Halosar Trap)",
-    "Double Check Queen Sacrifice Puzzle (Mate in 3)",
     "Stafford Gambit 8-Move Queen Sacrifice Trap",
     "Magnus Carlsen's Lethal Fishing Pole Attack",
     "How to Destroy Early Queen Qh5 Scholar's Mate Players",
@@ -25,7 +24,8 @@
     "R\u00e9ti's Immortal Queen Sacrifice Checkmate",
     "How to Punish the Foolish f6 Pawn",
     "The Deadly 7-Move Mortimer Smothered Mate",
-    "Punish Copycat Players in 6 Moves (Win Their Queen)"
+    "Punish Copycat Players in 6 Moves (Win Their Queen)",
+    "Double Check Queen Sacrifice Puzzle (Mate in 3)"
   ],
   "recent_formats": [
     "TACTICAL_PUZZLE",
@@ -53,5 +53,119 @@
     "BLUNDER_PUNISH",
     "TACTICAL_PUZZLE",
     "TACTICAL_PUZZLE"
+  ],
+  "used_signatures": [
+    {
+      "title": "What If Mikhail Tal Played Hikaru Nakamura (The Siberian Trap)",
+      "opening_key": "siberian",
+      "final_board_fen": "r1b1kb1r/pp1p1ppp/4p3/8/2BNP1n1/2N4P/PP2QPPq/R1B2RK1",
+      "tail_uci": "c6d4 f3d4 c7h2",
+      "head_uci": "e2e4 c7c5 d2d4 c5d4 c2c3 d4c3 b1c3 b8c6",
+      "full_uci": "e2e4 c7c5 d2d4 c5d4 c2c3 d4c3 b1c3 b8c6 g1f3 e7e6 f1c4 d8c7 e1g1 g8f6 d1e2 f6g4 h2h3 c6d4 f3d4 c7h2"
+    },
+    {
+      "title": "Albin Gambit Move-7 Knight Underpromotion Trap",
+      "opening_key": "albin",
+      "final_board_fen": "rn2k1nr/ppp2ppp/8/4P3/1BP3b1/8/PP3KPP/RN1q1BR1",
+      "tail_uci": "c8g4 e2f2 d8d1",
+      "head_uci": "d2d4 d7d5 c2c4 e7e5 d4e5 d5d4 e2e3 f8b4",
+      "full_uci": "d2d4 d7d5 c2c4 e7e5 d4e5 d5d4 e2e3 f8b4 c1d2 d4e3 d2b4 e3f2 e1e2 f2g1n h1g1 c8g4 e2f2 d8d1"
+    },
+    {
+      "title": "How to Destroy Early Queen Qh5 Scholar's Mate Players",
+      "opening_key": "scholar",
+      "final_board_fen": "r3kb1r/ppp2p1p/6p1/3Pp3/2Bnn1P1/8/PPPP1q1P/RNBQ1KNR",
+      "tail_uci": "d8h4 e1f1 h4f2",
+      "head_uci": "e2e4 e7e5 d1h5 b8c6 f1c4 g7g6 h5f3 g8f6",
+      "full_uci": "e2e4 e7e5 d1h5 b8c6 f1c4 g7g6 h5f3 g8f6 g2g4 c6d4 f3d1 d7d5 e4d5 c8g4 f2f3 f6e4 f3g4 d8h4 e1f1 h4f2"
+    },
+    {
+      "title": "Magnus Carlsen's Lethal Fishing Pole Attack",
+      "opening_key": "fishing pole",
+      "final_board_fen": "r1b1kb1r/pppp1pp1/2n5/1B2p3/4PP2/5Rp1/PPPP2P1/RNBQN1Kq",
+      "tail_uci": "g4g3 f1f3 h4h1",
+      "head_uci": "e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1 f6g4",
+      "full_uci": "e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1 f6g4 h2h3 h7h5 h3g4 h5g4 f3e1 d8h4 f2f4 g4g3 f1f3 h4h1"
+    },
+    {
+      "title": "The Brutal Dutch Defense Queen Sac Trap",
+      "opening_key": "dutch",
+      "final_board_fen": "rnbqkbn1/ppppp3/6B1/6pr/3P1p2/4P1B1/PPP2PPP/RN2K1NR",
+      "tail_uci": "d1h5 h6h5 d3g6",
+      "head_uci": "d2d4 f7f5 c1g5 h7h6 g5h4 g7g5 h4g3 f5f4",
+      "full_uci": "d2d4 f7f5 c1g5 h7h6 g5h4 g7g5 h4g3 f5f4 e2e3 h6h5 f1d3 h8h6 d1h5 h6h5 d3g6"
+    },
+    {
+      "title": "The Immortal Boden's Mate Queen Sacrifice",
+      "opening_key": "boden",
+      "final_board_fen": "2k1r2r/ppp3pp/2n5/3B1b2/5P2/b1P1B3/P2NQP1P/2KR3R",
+      "tail_uci": "f6c3 b2c3 f8a3",
+      "head_uci": "",
+      "full_uci": "c4d5 f6c3 b2c3 f8a3"
+    },
+    {
+      "title": "R\u00e9ti's Immortal Queen Sacrifice Checkmate",
+      "opening_key": "reti",
+      "final_board_fen": "rnbB1b1r/ppk2ppp/2p5/4q3/4n3/8/PPP2PPP/2KR1BNR",
+      "tail_uci": "d2g5 d8c7 g5d8",
+      "head_uci": "",
+      "full_uci": "f6e4 d3d8 e8d8 d2g5 d8c7 g5d8"
+    },
+    {
+      "title": "Greco's Cold-Blooded Smothered Mate Puzzle",
+      "opening_key": "greco",
+      "final_board_fen": "r1b2rk1/pppp1ppp/8/2b1P3/2B5/5N2/PP3nPP/RNBQ2RK",
+      "tail_uci": "f2g1 e1g1 g4f2",
+      "head_uci": "",
+      "full_uci": "g1h1 f2g1 e1g1 g4f2"
+    },
+    {
+      "title": "How to Punish the Foolish f6 Pawn",
+      "opening_key": "damiano",
+      "final_board_fen": "rnbq2nr/ppppbQkp/8/6P1/2BPP3/8/PPP2PP1/RNB1K2R",
+      "tail_uci": "h4g5 h6g7 f5f7",
+      "head_uci": "e2e4 e7e5 g1f3 f7f6 f3e5 f6e5 d1h5 e8e7",
+      "full_uci": "e2e4 e7e5 g1f3 f7f6 f3e5 f6e5 d1h5 e8e7 h5e5 e7f7 f1c4 f7g6 e5f5 g6h6 d2d4 g7g5 h2h4 f8e7 h4g5 h6g7 f5f7"
+    },
+    {
+      "title": "The Deadly 7-Move Mortimer Smothered Mate",
+      "opening_key": "mortimer",
+      "final_board_fen": "r1bqkb1r/pp1pnppp/3N1n2/1p6/4P3/3P4/PPP2PPP/RNBQK2R",
+      "tail_uci": "e5c4 c6b5 c4d6",
+      "head_uci": "e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 d2d3 c6e7",
+      "full_uci": "e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 d2d3 c6e7 f3e5 c7c6 e5c4 c6b5 c4d6"
+    },
+    {
+      "title": "Witty Alien's 8-Move Englund Gambit Trap",
+      "opening_key": "englund",
+      "final_board_fen": "r1b1k1nr/pppp1ppp/2n5/4P3/8/2Q2N2/P1P1PPPP/RNq1KB1R",
+      "tail_uci": "b4c3 d2c3 b2c1",
+      "head_uci": "d2d4 e7e5 d4e5 b8c6 g1f3 d8e7 c1f4 e7b4",
+      "full_uci": "d2d4 e7e5 d4e5 b8c6 g1f3 d8e7 c1f4 e7b4 f4d2 b4b2 d2c3 f8b4 d1d2 b4c3 d2c3 b2c1"
+    },
+    {
+      "title": "Double Check Queen Sacrifice Puzzle (Mate in 3)",
+      "opening_key": "double check queen sacrifice puz",
+      "final_board_fen": "rnbB1b1r/ppk2ppp/2p5/4q3/4n3/8/PPP2PPP/2KR1BNR",
+      "tail_uci": "d2g5 d8c7 g5d8",
+      "head_uci": "",
+      "full_uci": "f6e4 d3d8 e8d8 d2g5 d8c7 g5d8"
+    },
+    {
+      "title": "Punish Copycat Players in 6 Moves (Win Their Queen)",
+      "opening_key": "copycat",
+      "final_board_fen": "rnbNk2r/ppppbppp/5n2/8/8/8/PPPPQPPP/RNB1KB1R",
+      "tail_uci": "e5c6 f8e7 c6d8",
+      "head_uci": "e2e4 e7e5 g1f3 g8f6 f3e5 f6e4 d1e2 e4f6",
+      "full_uci": "e2e4 e7e5 g1f3 g8f6 f3e5 f6e4 d1e2 e4f6 e5c6 f8e7 c6d8"
+    },
+    {
+      "title": "Stafford Gambit 8-Move Queen Sacrifice Trap",
+      "opening_key": "stafford",
+      "final_board_fen": "r2Bk2r/ppp2ppp/2p5/8/4n1b1/3P4/PPP1KbPP/RN1Q1B1R",
+      "tail_uci": "c5f2 e1e2 c8g4",
+      "head_uci": "e2e4 e7e5 g1f3 g8f6 f3e5 b8c6 e5c6 d7c6",
+      "full_uci": "e2e4 e7e5 g1f3 g8f6 f3e5 b8c6 e5c6 d7c6 d2d3 f8c5 c1g5 f6e4 g5d8 c5f2 e1e2 c8g4"
+    }
   ]
 }
