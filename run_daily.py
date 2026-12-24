@@ -18,7 +18,7 @@ def main():
     print(f"2/2 Rendering 60fps Reel [{ep.get('format', 'GM_LEGEND')}]: {ep['title']}...")
     render_episode(ep, out_mp4)
 
-    save_history(ep["title"], ep.get("format"))
+    save_history(ep["title"], ep.get("format"), ep)
     print(f"Done! Video ready at: {out_mp4}")
 
 
