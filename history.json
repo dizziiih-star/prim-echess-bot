@@ -26,7 +26,8 @@
     "The Deadly 7-Move Mortimer Smothered Mate",
     "Punish Copycat Players in 6 Moves (Win Their Queen)",
     "Double Check Queen Sacrifice Puzzle (Mate in 3)",
-    "What If Magnus Carlsen Played Witty Alien (The Immortal King Hunt)"
+    "What If Magnus Carlsen Played Witty Alien (The Immortal King Hunt)",
+    "The Italian Bishop Sacrifice Knockout"
   ],
   "recent_formats": [
     "TACTICAL_PUZZLE",
@@ -55,7 +56,8 @@
     "TACTICAL_PUZZLE",
     "TACTICAL_PUZZLE",
     "TACTICAL_PUZZLE",
-    "GM_LEGEND"
+    "GM_LEGEND",
+    "TACTICAL_PUZZLE"
   ],
   "used_signatures": [
     {
@@ -177,6 +179,14 @@
       "tail_uci": "h1h2 g2g1 e1d2",
       "head_uci": "",
       "full_uci": "h5h7 g8h7 e4f6 h7h6 e5g4 h6g5 h2h4 g5f4 g2g3 f4f3 d3e2 f3g2 h1h2 g2g1 e1d2"
+    },
+    {
+      "title": "The Italian Bishop Sacrifice Knockout",
+      "opening_key": "the italian bishop sacrifice kno",
+      "final_board_fen": "3rr1k1/bppq1pQ1/p1n2n2/3bpN2/7N/1BPP3P/PP3PP1/R3R1K1",
+      "tail_uci": "d2h6 h7g8 h6g7",
+      "head_uci": "",
+      "full_uci": "g8h7 d2h6 h7g8 h6g7"
     }
   ]
 }

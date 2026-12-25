@@ -1,0 +1,115 @@
+{
+  "format": "TACTICAL_PUZZLE",
+  "title": "The Italian Bishop Sacrifice Knockout",
+  "hero_side": "white",
+  "header_title": "MATE IN 2",
+  "header_tag": "1900 ELO",
+  "header_subtitle": "94% Miss This Queen Demolition",
+  "motif_name": "QUEEN SACRIFICE & MATE",
+  "steps": [
+    {
+      "uci": "g8h7",
+      "san": "Kh7?",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "17... Kh7 • BLUNDER",
+      "focus_sq": "h7",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        69,
+        0
+      ],
+      "narration": "95% of players miss this instant win. Can you?"
+    },
+    {
+      "is_puzzle_prompt": true,
+      "eval_frac": 0.5,
+      "eval_txt": "?",
+      "zoom": 1.0,
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "label": "PUZZLE • WHITE TO MOVE",
+      "narration": "White to move... can you find the forced mate?"
+    },
+    {
+      "uci": "d2h6",
+      "san": "Qxh6+!!",
+      "badge": "!!",
+      "eval_frac": 0.95,
+      "eval_txt": "!!",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "label": "18. Qxh6+!! • QUEEN SACRIFICE",
+      "focus_sq": "h6",
+      "arrows": [],
+      "zoom": 1.44,
+      "accent": [
+        0,
+        230,
+        118
+      ],
+      "narration": "Boom. Queen crushes h6 with check, ripping open the king!"
+    },
+    {
+      "uci": "h7g8",
+      "san": "Kg8",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": null,
+      "label": "18... Kg8 • FORCED RETREAT",
+      "focus_sq": "g8",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        180,
+        180,
+        180
+      ],
+      "narration": "Black slides the king back, but it is already over."
+    },
+    {
+      "uci": "h6g7",
+      "san": "Qg7#",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "19. Qg7# • CHECKMATE",
+      "focus_sq": "g7",
+      "arrows": [
+        [
+          "h6",
+          "g7",
+          [
+            0,
+            230,
+            118,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        0,
+        230,
+        118
+      ],
+      "narration": "Brutal. Queen to g7 delivers checkmate... did you spot it?"
+    }
+  ],
+  "format_badge": "TACTICAL PUZZLE",
+  "initial_fen": "3rr1k1/bppq1p2/p1n2n1p/3bpN2/7N/1BPP3P/PP1Q1PP1/R3R1K1 b - - 1 17",
+  "caption": "Can you spot the ruthless queen sacrifice that wins instantly?\n\nComment your ELO if you saw it!\n\nFollow @prim.echess for daily chess puzzles!\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #chesstok #chesstactics #puzzles #checkmate",
+  "shorts_title": "95% Miss This Instant Queen Mate"
+}
