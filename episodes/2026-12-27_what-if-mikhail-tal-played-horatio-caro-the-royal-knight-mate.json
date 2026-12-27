@@ -1,0 +1,232 @@
+{
+  "format": "GM_LEGEND",
+  "title": "What If Mikhail Tal Played Horatio Caro (The Royal Knight Mate)",
+  "hero_side": "white",
+  "white_player": "mikhail_tal",
+  "black_player": "horatio_caro",
+  "steps": [
+    {
+      "is_vs_intro": true,
+      "accent": [
+        255,
+        200,
+        50
+      ],
+      "narration": "Tal sacrificed his Queen here. Would you?"
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "d7d6",
+        "f1c4",
+        "h7h6"
+      ],
+      "eval_frac": 0.609,
+      "eval_txt": "+0.9",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "1-3. e4 e5 | QUIET START",
+      "focus_sq": "h6",
+      "arrows": [
+        [
+          "c4",
+          "f7",
+          [
+            255,
+            200,
+            50,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        90,
+        180,
+        255
+      ],
+      "narration": "Tal opens sharp, Caro plays h6 too slowly."
+    },
+    {
+      "fast_chain": [
+        "b1c3",
+        "c8g4"
+      ],
+      "eval_frac": 0.613,
+      "eval_txt": "+0.9",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "4... Bg4 | THE PIN",
+      "focus_sq": "g4",
+      "arrows": [
+        [
+          "g4",
+          "d1",
+          [
+            255,
+            80,
+            80,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        130,
+        60
+      ],
+      "narration": "Caro pins your knight with g4. Big mistake."
+    },
+    {
+      "uci": "f3e5",
+      "annotation": "!!",
+      "speaker": "white",
+      "text": "Tal unleashes a shocking Queen sacrifice on move five!",
+      "eval_frac": 0.75,
+      "eval_txt": "+2.3",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "5. Nxe5! | QUEEN OFFER",
+      "focus_sq": "e5",
+      "arrows": [
+        [
+          "e5",
+          "f7",
+          [
+            255,
+            200,
+            50,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        80,
+        220,
+        140
+      ],
+      "narration": "Knight takes e5, leaving your Queen. Looks free, right?"
+    },
+    {
+      "uci": "g4d1",
+      "speaker": "black",
+      "text": "Caro greedily accepts the free Queen, walking straight into the trap!",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+8",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "5... Bxd1?? | BLUNDER",
+      "focus_sq": "d1",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        255,
+        70,
+        70
+      ],
+      "narration": "Oof. Caro grabs your Queen and falls right in."
+    },
+    {
+      "uci": "c4f7",
+      "annotation": "+",
+      "speaker": "white",
+      "text": "Bxf7+! The Black King is forced to step forward!",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+7",
+      "bot_mat": "",
+      "badge": null,
+      "label": "6. Bxf7+ | FORCED CHECK",
+      "focus_sq": "f7",
+      "arrows": [
+        [
+          "e5",
+          "f7",
+          [
+            80,
+            220,
+            140,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        200,
+        50
+      ],
+      "narration": "Bishop takes f7, check! Only one square left."
+    },
+    {
+      "uci": "e8e7",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+7",
+      "bot_mat": "",
+      "badge": null,
+      "label": "6... Ke7 | ONLY MOVE",
+      "focus_sq": "e7",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        150,
+        60
+      ],
+      "narration": "Here it comes... Caro's King steps to e7."
+    },
+    {
+      "uci": "c3d5",
+      "annotation": "#",
+      "speaker": "white",
+      "text": "Nd5#! Pure sacrificial magic — an incredible checkmate!",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "7. Nd5# | CHECKMATE",
+      "focus_sq": "d5",
+      "arrows": [
+        [
+          "c3",
+          "d5",
+          [
+            255,
+            215,
+            0,
+            210
+          ]
+        ],
+        [
+          "d5",
+          "e7",
+          [
+            255,
+            60,
+            60,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        255,
+        215,
+        0
+      ],
+      "narration": "Boom. Knight d5 checkmates, zero escape squares! Would you dare?"
+    }
+  ],
+  "caption": "Free Queen or instant checkmate? Most players grab d1 without blinking. Comment your ELO if you saw Nd5#! Follow @prim.echess #chess #mikhailtal #checkmate #chesspuzzles #chesstraps\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)",
+  "shorts_title": "Would You Sacrifice Your Queen On Move 5?"
+}
