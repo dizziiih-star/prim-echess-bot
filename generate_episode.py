@@ -123,14 +123,17 @@ BADGE_NORMALIZE = {
 
 GEMINI_MODELS_CASCADE = [
     "gemini-3.8-flash",
-    "gemini-3.7-flash",
+    "gemini-helium",
+    "gemini-hydrogen",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash-lite",
     "gemini-2.5-flash",
-    "gemini-2.5-pro",
-    "gemini-3.5-flash",
-    "gemini-2.0-flash",
 ]
 
 _UNSUPPORTED_GEMINI_MODELS: set[str] = set()
+_QUOTA_EXHAUSTED_GEMINI_MODELS: set[str] = set()
 
 
 def find_stockfish() -> str | None:
@@ -149,9 +152,47 @@ def find_stockfish() -> str | None:
 
 def make_genai_client(api_key: str) -> genai.Client:
     try:
-        return genai.Client(api_key=api_key, http_options={"timeout": 60000})
+        return genai.Client(api_key=api_key, http_options={"timeout": 90000})
     except Exception:
         return genai.Client(api_key=api_key)
+
+
+def _coerce_gemini_json_dict(raw_text: str) -> dict:
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", (raw_text or "").strip()).strip()
+    if not text:
+        raise ValueError("Empty JSON response from Gemini")
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        m = re.search(r"(\{.*\}|\[.*\])", text, flags=re.DOTALL)
+        if not m:
+            raise
+        parsed = json.loads(m.group(1))
+
+    if isinstance(parsed, list):
+        dict_items = [x for x in parsed if isinstance(x, dict)]
+        if len(dict_items) == 1:
+            return dict_items[0]
+        if len(dict_items) > 1:
+            if "narration" in dict_items[0]:
+                return {"step_updates": dict_items}
+            return {"steps": dict_items}
+        raise ValueError("Gemini returned a JSON array without object elements")
+    if not isinstance(parsed, dict):
+        raise ValueError(f"Expected JSON object from Gemini, got {type(parsed).__name__}")
+    return parsed
+
+
+def _is_daily_quota_exhausted(err_str: str) -> bool:
+    up = err_str.upper()
+    if "429" not in up and "RESOURCE_EXHAUSTED" not in up:
+        return False
+    if any(k in up for k in ("PERDAY", "PER_DAY", "FREE_TIER_REQUESTS", "LIMIT: 0", "LIMIT: 20")):
+        return True
+    m_delay = re.search(r"RETRYDELAY['\"]?\s*:\s*['\"]?(\d+)", up)
+    if m_delay and int(m_delay.group(1)) >= 120:
+        return True
+    return False
 
 
 def call_gemini_json(client: genai.Client, prompt: str, temperature: float = 0.85) -> dict:
@@ -162,7 +203,7 @@ def call_gemini_json(client: genai.Client, prompt: str, temperature: float = 0.8
             time.sleep(sleep_s)
         transient_err_seen = False
         for m_name in GEMINI_MODELS_CASCADE:
-            if m_name in _UNSUPPORTED_GEMINI_MODELS:
+            if m_name in _UNSUPPORTED_GEMINI_MODELS or m_name in _QUOTA_EXHAUSTED_GEMINI_MODELS:
                 continue
             try:
                 resp = client.models.generate_content(
@@ -173,21 +214,25 @@ def call_gemini_json(client: genai.Client, prompt: str, temperature: float = 0.8
                         "temperature": temperature,
                     },
                 )
-                raw_text = (resp.text or "").strip()
-                text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text)
-                return json.loads(text)
+                return _coerce_gemini_json_dict(resp.text or "")
             except Exception as e:
                 last_err = e
-                msg = str(e).upper()
+                raw_msg = str(e)
+                msg = raw_msg.upper()
                 if "404" in msg or "NOT_FOUND" in msg:
                     _UNSUPPORTED_GEMINI_MODELS.add(m_name)
                     continue
-                if any(tok in msg for tok in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "TIMEOUT", "DEADLINE")):
+                if _is_daily_quota_exhausted(raw_msg):
+                    _QUOTA_EXHAUSTED_GEMINI_MODELS.add(m_name)
+                    continue
+                if any(tok in msg for tok in ("503", "504", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "TIMEOUT", "DEADLINE")):
                     transient_err_seen = True
                 continue
         if not transient_err_seen and round_idx == 0:
-            # Non-transient error across all models (e.g. JSON syntax slip) -> one quick retry
+            # Non-transient error across available models (e.g. JSON syntax slip) -> one quick retry
             continue
+        if not transient_err_seen:
+            break
     raise RuntimeError(f"All Gemini models failed: {last_err}")
 
 
@@ -348,6 +393,61 @@ def _coerce_move_list(raw) -> list[str]:
     return []
 
 
+_ALT_STEP_MOVE_KEYS = ("moves", "uci_moves", "line", "move", "san", "pgn")
+
+
+def _extract_step_moves(step) -> list[str]:
+    """Extracts move tokens regardless of whether Gemini named the key uci, fast_chain, move, san, moves, or pgn."""
+    if not isinstance(step, dict):
+        return _coerce_move_list(step)
+    for list_key in ("fast_chain", "moves", "uci_moves", "line"):
+        if step.get(list_key):
+            res = _coerce_move_list(step[list_key])
+            if res:
+                return res
+    for single_key in ("uci", "move", "san", "pgn"):
+        if step.get(single_key):
+            res = _coerce_move_list(step[single_key])
+            if res:
+                return res
+    return []
+
+
+def _is_decisive_hero_material_win(
+    board: chess.Board,
+    hero_color: chess.Color,
+    hero_mat_adv: int,
+    hero_cp: int,
+    fmt: str,
+    last_captured_piece: str | None = None,
+) -> tuple[bool, str]:
+    """
+    Determines whether a non-checkmate final position is a decisive tactical win for hero_side:
+    - Queen advantage (e.g. Tennison/ICBM Gambit sacrificing N+B for the enemy Queen: +3 mat, ~290 cp)
+    - Heavy +4/+5 material advantage (full Rook or Queen up, >= 320 cp)
+    - Clean trapped/won minor piece or Rook in OPENING_TRAP / BLUNDER_PUNISH (e.g. Noah's Ark Trap: +2/+3 mat, >= 285 cp)
+    """
+    hero_queens = len(board.pieces(chess.QUEEN, hero_color))
+    opp_queens = len(board.pieces(chess.QUEEN, not hero_color))
+
+    if hero_queens > opp_queens and hero_mat_adv >= 1 and hero_cp >= 230:
+        return True, "WON_OPPONENT_QUEEN"
+    if (hero_mat_adv >= 5 and hero_cp >= 320) or (hero_mat_adv >= 4 and hero_cp >= 360):
+        if last_captured_piece == "Queen" or hero_queens > opp_queens:
+            return True, "WON_OPPONENT_QUEEN"
+        return True, f"WON_DECISIVE_MATERIAL (+{hero_mat_adv}, captured {last_captured_piece or 'material'})"
+    if (
+        fmt in ("OPENING_TRAP", "BLUNDER_PUNISH")
+        and hero_mat_adv >= 2
+        and hero_cp >= 285
+        and (last_captured_piece in ("Queen", "Rook", "Bishop", "Knight") or hero_cp >= 350)
+    ):
+        return True, f"WON_TRAPPED_PIECE (+{hero_mat_adv}, captured {last_captured_piece or 'piece'})"
+    if hero_mat_adv >= 3 and hero_cp >= 450:
+        return True, f"WON_DECISIVE_MATERIAL (+{hero_mat_adv}, captured {last_captured_piece or 'piece'})"
+    return False, ""
+
+
 def _coerce_player_key(val, default_key: str) -> str:
     if isinstance(val, str) and val in AVAILABLE_PLAYERS:
         return val
@@ -418,10 +518,18 @@ def analyze_and_verify_game(
     rejects unfinished/mid-story games, enforces puzzle turn & spoiler rules, computes ground-truth Eval Bar +
     Material counts + Badges, and extracts exact move facts per step.
     """
+    if not isinstance(ep, dict):
+        return False, "Episode payload must be a JSON object.", []
     ensure_format_metadata(ep)
     fmt = ep["format"]
 
-    # Resolve starting board: supports `pre_moves` (converted deterministically to `initial_fen`) or `initial_fen`
+    # Resolve starting board: supports `pre_moves` (or `setup_moves` / `initial_moves`) or `initial_fen`
+    for pm_alias in ("setup_moves", "initial_moves"):
+        if ep.get(pm_alias) and not ep.get("pre_moves"):
+            ep["pre_moves"] = ep.pop(pm_alias)
+        else:
+            ep.pop(pm_alias, None)
+
     if ep.get("pre_moves"):
         pre_tokens = _coerce_move_list(ep["pre_moves"])
         pre_board = chess.Board()
@@ -445,13 +553,64 @@ def analyze_and_verify_game(
     else:
         board = chess.Board()
 
-    raw_steps = ep.get("steps", [])
+    raw_steps_in = ep.get("steps", [])
+    if not isinstance(raw_steps_in, list):
+        return False, "Episode 'steps' must be a list.", []
+
+    # Normalize step dicts & auto-heal minor AI schema quirks (string moves, extra empty intro steps, missing hook flag)
+    norm_steps: list[dict] = []
+    for item in raw_steps_in:
+        if isinstance(item, dict):
+            norm_steps.append(dict(item))
+        elif isinstance(item, (str, list)):
+            mvs = _coerce_move_list(item)
+            if len(mvs) == 1:
+                norm_steps.append({"uci": mvs[0]})
+            elif len(mvs) > 1:
+                norm_steps.append({"fast_chain": mvs})
+
+    if fmt == "TACTICAL_PUZZLE":
+        while (
+            len(norm_steps) >= 2
+            and not norm_steps[0].get("is_puzzle_prompt")
+            and (norm_steps[0].get("is_cold_open") or norm_steps[0].get("is_vs_intro") or not _extract_step_moves(norm_steps[0]))
+            and (_extract_step_moves(norm_steps[1]) and not norm_steps[1].get("is_puzzle_prompt"))
+        ):
+            norm_steps.pop(0)
+    elif fmt in ("OPENING_TRAP", "BLUNDER_PUNISH"):
+        if norm_steps and _extract_step_moves(norm_steps[0]) and not norm_steps[0].get("is_cold_open") and not norm_steps[0].get("is_vs_intro"):
+            norm_steps.insert(0, {"is_cold_open": True})
+        elif norm_steps and not _extract_step_moves(norm_steps[0]) and not norm_steps[0].get("is_cold_open"):
+            norm_steps[0].pop("is_vs_intro", None)
+            norm_steps[0]["is_cold_open"] = True
+    elif fmt == "GM_LEGEND":
+        if norm_steps and _extract_step_moves(norm_steps[0]) and not norm_steps[0].get("is_vs_intro") and not norm_steps[0].get("is_cold_open"):
+            norm_steps.insert(0, {"is_vs_intro": True})
+        elif norm_steps and not _extract_step_moves(norm_steps[0]) and not norm_steps[0].get("is_vs_intro"):
+            norm_steps[0].pop("is_cold_open", None)
+            norm_steps[0]["is_vs_intro"] = True
+
+    # Drop any extraneous empty non-hook / non-prompt filler steps so "Step N has no moves" never triggers on prose filler
+    cleaned_steps: list[dict] = []
+    for s_idx, st in enumerate(norm_steps):
+        is_special = (
+            (s_idx == 0 and (st.get("is_vs_intro") or st.get("is_cold_open")))
+            or bool(st.get("is_puzzle_prompt"))
+        )
+        if is_special or _extract_step_moves(st):
+            if s_idx > 0:
+                st.pop("is_vs_intro", None)
+                st.pop("is_cold_open", None)
+            cleaned_steps.append(st)
+
     expanded_steps: list[dict] = []
-    for st in raw_steps:
+    for st in cleaned_steps:
         if st.get("is_vs_intro") or st.get("is_cold_open") or st.get("is_puzzle_prompt"):
             expanded_steps.append(st)
             continue
-        rm = _coerce_move_list(st.get("fast_chain")) or (_coerce_move_list([st["uci"]]) if st.get("uci") else [])
+        rm = _extract_step_moves(st)
+        for k in _ALT_STEP_MOVE_KEYS:
+            st.pop(k, None)
         if len(rm) > 10:
             # Split long setup chain (e.g. 14 plies) into crisp <=8-ply setup steps instead of rejecting the game
             chunk_size = 7 if len(rm) <= 14 else 8
@@ -466,6 +625,12 @@ def analyze_and_verify_game(
                     st_copy["fast_chain"] = chunk
                 expanded_steps.append(st_copy)
         else:
+            if len(rm) == 1:
+                st.pop("fast_chain", None)
+                st["uci"] = rm[0]
+            elif len(rm) > 1:
+                st.pop("uci", None)
+                st["fast_chain"] = rm
             expanded_steps.append(st)
 
     # If splitting pushed total steps past 10, fold the earliest move step into initial_fen
@@ -481,9 +646,7 @@ def analyze_and_verify_game(
         if first_mv_idx is None or first_mv_idx >= len(expanded_steps) - 2:
             break
         fold_st = expanded_steps[first_mv_idx]
-        fold_moves = _coerce_move_list(fold_st.get("fast_chain")) or (
-            _coerce_move_list([fold_st["uci"]]) if fold_st.get("uci") else []
-        )
+        fold_moves = _extract_step_moves(fold_st)
         fold_ok = True
         fold_board = board.copy()
         for tok in fold_moves:
@@ -501,7 +664,8 @@ def analyze_and_verify_game(
     ep["steps"] = expanded_steps
     steps = ep["steps"]
     min_steps = 4 if fmt == "TACTICAL_PUZZLE" else 5
-    if len(steps) < min_steps or len(steps) > 10:
+    pre_extend_min = (min_steps - 1) if (_allow_auto_extend and require_climax) else min_steps
+    if len(steps) < pre_extend_min or len(steps) > 10:
         return False, f"Episode ({fmt}) must have {min_steps} to 10 steps (got {len(steps)}).", []
 
     # Enforce format-specific opening hook structure (eliminates 5s repetitive VS intro across non-GM videos!)
@@ -590,9 +754,7 @@ def analyze_and_verify_game(
                 continue
 
             # 2. Gameplay move steps
-            raw_moves = _coerce_move_list(step.get("fast_chain")) or (
-                _coerce_move_list([step["uci"]]) if step.get("uci") else []
-            )
+            raw_moves = _extract_step_moves(step)
             if not raw_moves:
                 return False, f"Step {idx} has no moves.", []
             if len(raw_moves) > 10:
@@ -673,10 +835,21 @@ def analyze_and_verify_game(
             step["eval_frac"] = w_frac
             step["eval_txt"] = ev_txt
 
-            # Ground-truth Material Display (top_mat = opponent, bot_mat = hero)
+            # Ground-truth Badge Validation & Material Display (top_mat = opponent, bot_mat = hero)
             mat_diff_w = material_balance_white_minus_black(board)
             hero_mat_adv = mat_diff_w if hero_is_white else -mat_diff_w
-            if is_final_step and (board.is_checkmate() or (hero_mat_adv >= 5)):
+            hero_cp_before = prev_white_cp if hero_is_white else -prev_white_cp
+            hero_cp_after = white_cp if hero_is_white else -white_cp
+            hero_mat_before = prev_mat_diff if hero_is_white else -prev_mat_diff
+
+            is_decisive_mat_final, _ = (
+                _is_decisive_hero_material_win(
+                    board, hero_color, hero_mat_adv, hero_cp_after, fmt, last_captured_piece
+                )
+                if (is_final_step and last_mover_color == hero_color)
+                else (False, "")
+            )
+            if is_final_step and (board.is_checkmate() or is_decisive_mat_final):
                 step["bot_mat"] = "WIN"
                 step["top_mat"] = ""
             elif hero_mat_adv > 0:
@@ -688,11 +861,6 @@ def analyze_and_verify_game(
             else:
                 step["top_mat"] = ""
                 step["bot_mat"] = ""
-
-            # Ground-truth Badge Validation
-            hero_cp_before = prev_white_cp if hero_is_white else -prev_white_cp
-            hero_cp_after = white_cp if hero_is_white else -white_cp
-            hero_mat_before = prev_mat_diff if hero_is_white else -prev_mat_diff
 
             req_raw = step.get("badge")
             req_badge = BADGE_NORMALIZE.get(str(req_raw).strip().upper()) if req_raw is not None else None
@@ -722,7 +890,7 @@ def analyze_and_verify_game(
             if prev_was_puzzle_prompt:
                 if len(uci_list) != 1 or last_mover_color != hero_color:
                     return False, f"Step {idx} right after is_puzzle_prompt must be a single hero solution move!", []
-                if not board.is_checkmate() and hero_cp_after < 280:
+                if not board.is_checkmate() and hero_cp_after < 250:
                     return (
                         False,
                         f"Puzzle solution move at step {idx} is NOT winning according to Stockfish (hero_cp={hero_cp_after})!",
@@ -751,21 +919,24 @@ def analyze_and_verify_game(
             last_from_sq = uci_list[-1][0:2]
             last_to_sq = uci_list[-1][2:4]
             clean_arrows = []
-            for arr in step.get("arrows", []):
-                if isinstance(arr, (list, tuple)) and len(arr) >= 3:
-                    try:
-                        s_a = str(arr[0]).lower()
-                        e_a = str(arr[1]).lower()
-                        chess.parse_square(s_a)
-                        chess.parse_square(e_a)
-                        if s_a == last_from_sq and e_a == last_to_sq and not board.is_checkmate():
+            raw_arrows = step.get("arrows", [])
+            if isinstance(raw_arrows, list):
+                for arr in raw_arrows:
+                    if isinstance(arr, (list, tuple)) and len(arr) >= 3 and isinstance(arr[2], (list, tuple)):
+                        try:
+                            s_a = str(arr[0]).lower()
+                            e_a = str(arr[1]).lower()
+                            chess.parse_square(s_a)
+                            chess.parse_square(e_a)
+                            if s_a == last_from_sq and e_a == last_to_sq and not board.is_checkmate():
+                                continue
+                            col = [int(c) for c in list(arr[2])[:4]]
+                            if len(col) == 3:
+                                col.append(205)
+                            if len(col) == 4:
+                                clean_arrows.append([s_a, e_a, col])
+                        except (ValueError, TypeError):
                             continue
-                        col = list(arr[2])
-                        if len(col) == 3:
-                            col.append(205)
-                        clean_arrows.append([s_a, e_a, col[:4]])
-                    except ValueError:
-                        continue
             step["arrows"] = clean_arrows
 
             # Keep full 64-square board visible (1.0x) on multi-move setup chains & puzzle setup so back ranks aren't clipped;
@@ -788,7 +959,7 @@ def analyze_and_verify_game(
                 step["zoom"] = float(min(1.50, max(1.0, raw_z)))
 
             acc = step.get("accent")
-            if not isinstance(acc, list) or len(acc) != 3 or sum(acc) > 720:
+            if not isinstance(acc, list) or len(acc) != 3 or not all(isinstance(x, (int, float)) for x in acc) or sum(acc) > 720:
                 if step["badge"] == "!!":
                     acc = [46, 238, 224]
                 elif step["badge"] in ("??", "?!"):
@@ -797,7 +968,7 @@ def analyze_and_verify_game(
                     acc = [255, 215, 65]
                 else:
                     acc = [245, 205, 95]
-            step["accent"] = acc
+            step["accent"] = [int(x) for x in acc]
 
             step_facts.append({
                 "step_index": idx,
@@ -835,16 +1006,28 @@ def analyze_and_verify_game(
             final_hero_cp = final_fact["stockfish_eval_for_hero_cp"]
             final_hero_mat = final_fact["hero_material_balance"]
 
+            decisive_ok, decisive_detail = (
+                _is_decisive_hero_material_win(
+                    board,
+                    hero_color,
+                    final_hero_mat,
+                    final_hero_cp,
+                    fmt,
+                    final_fact.get("last_captured_piece"),
+                )
+                if final_fact["last_mover"] == ("White" if hero_is_white else "Black")
+                else (False, "")
+            )
+
             if board.is_checkmate():
                 winner_is_white = board.turn == chess.BLACK
                 if winner_is_white != hero_is_white:
                     return False, f"hero_side is '{ep['hero_side']}', but the OTHER side delivered checkmate!", []
                 final_fact["climax_type"] = "CHECKMATE"
-            elif (
-                final_fact["last_mover"] == ("White" if hero_is_white else "Black")
-                and ((final_hero_mat >= 5 and final_hero_cp >= 460) or (final_hero_mat >= 4 and final_hero_cp >= 600))
-            ):
+                final_fact["climax_detail"] = "CHECKMATE"
+            elif decisive_ok:
                 final_fact["climax_type"] = "DECISIVE_MATERIAL_WIN"
+                final_fact["climax_detail"] = decisive_detail
             else:
                 pv_hint = ""
                 if engine and not board.is_game_over():
@@ -876,16 +1059,21 @@ def analyze_and_verify_game(
                             engine = None
                             return analyze_and_verify_game(ep, require_climax=True, _allow_auto_extend=False)
 
-                    # Auto-extend if it's hero's turn and pv[0] immediately snatches a Queen/Rook cleanly
+                    # Auto-extend if it's hero's turn and pv[0] immediately captures a Queen/Rook/trapped piece decisively
                     if _allow_auto_extend and board.turn == hero_color and len(steps) < 10 and pv_moves:
                         sim_b = board.copy()
                         first_mv = pv_moves[0]
                         if first_mv in sim_b.legal_moves and sim_b.is_capture(first_mv):
+                            cap_p_next = sim_b.piece_at(first_mv.to_square)
+                            cap_name_next = PIECE_NAMES.get(cap_p_next.piece_type, "Piece") if cap_p_next else "Pawn"
                             sim_b.push(first_mv)
                             mat_after = material_balance_white_minus_black(sim_b)
                             hero_mat_next = mat_after if hero_is_white else -mat_after
                             cp_next = hero_score.score(mate_score=10000) or 0
-                            if hero_mat_next >= 5 and cp_next >= 480:
+                            ext_ok, _ = _is_decisive_hero_material_win(
+                                sim_b, hero_color, hero_mat_next, cp_next, fmt, cap_name_next
+                            )
+                            if ext_ok:
                                 ep["steps"].append({"uci": first_mv.uci(), "badge": "!"})
                                 engine.quit()
                                 engine = None
@@ -904,12 +1092,14 @@ def analyze_and_verify_game(
 
                 return (
                     False,
-                    f"UNFINISHED GAME CUTOFF: Final position is NOT checkmate and NOT a decisive +5 material win "
+                    f"UNFINISHED GAME CUTOFF: Final position is NOT checkmate and NOT a decisive material/Queen win "
                     f"(Stockfish hero eval: {final_hero_cp} cp, hero material diff: {final_hero_mat:+d}).{pv_hint} "
-                    f"Continue the moves all the way to actual checkmate (#) or the clean Queen capture!",
+                    f"Continue the moves all the way to actual checkmate (#) or the clean Queen/piece capture!",
                     [],
                 )
 
+        if len(steps) < min_steps:
+            return False, f"Episode ({fmt}) must have {min_steps} to 10 steps (got {len(steps)}).", []
         return True, "OK", step_facts
     finally:
         if engine:
@@ -1685,6 +1875,8 @@ def _normalize_opening_key(title: str) -> str:
 
 def extract_episode_signature(ep: dict) -> dict:
     """Replays an episode on python-chess to compute deterministic board & move-sequence fingerprints."""
+    if not isinstance(ep, dict):
+        return {"title": "", "opening_key": "", "final_board_fen": "", "tail_uci": "", "head_uci": "", "full_uci": ""}
     title = str(ep.get("title", "")).strip()
     sig: dict = {
         "title": title,
@@ -1696,9 +1888,10 @@ def extract_episode_signature(ep: dict) -> dict:
     }
     try:
         had_initial_fen = False
-        if ep.get("pre_moves"):
+        pre_raw = ep.get("pre_moves") or ep.get("setup_moves") or ep.get("initial_moves")
+        if pre_raw:
             board = chess.Board()
-            for tok in _coerce_move_list(ep["pre_moves"]):
+            for tok in _coerce_move_list(pre_raw):
                 mv = _apply_move_token(board, tok)
                 if mv is None:
                     return sig
@@ -1710,11 +1903,14 @@ def extract_episode_signature(ep: dict) -> dict:
         else:
             board = chess.Board()
 
+        raw_steps = ep.get("steps", [])
+        if not isinstance(raw_steps, list):
+            return sig
         ucis: list[str] = []
-        for st in ep.get("steps", []):
-            if st.get("is_vs_intro") or st.get("is_cold_open") or st.get("is_puzzle_prompt"):
+        for st in raw_steps:
+            if isinstance(st, dict) and (st.get("is_vs_intro") or st.get("is_cold_open") or st.get("is_puzzle_prompt")):
                 continue
-            rm = _coerce_move_list(st.get("fast_chain")) or (_coerce_move_list([st["uci"]]) if st.get("uci") else [])
+            rm = _extract_step_moves(st)
             for tok in rm:
                 mv = _apply_move_token(board, tok)
                 if mv is None:
@@ -1810,6 +2006,8 @@ def check_episode_duplicate(
     2) Motif cooldown (smothered mate / underpromotion / back-to-back queen sac)
     3) Board-level & UCI move-sequence collision (catches identical games like Reti's Immortal under a new title!)
     """
+    if not isinstance(candidate_ep, dict):
+        return False, ""
     title = str(candidate_ep.get("title", "")).strip()
     if _is_trap_already_used(title, used_titles):
         return True, f"Opening/game '{title}' was already published recently — choose a completely different opening, trap, or famous game!"
@@ -1846,15 +2044,17 @@ def check_episode_duplicate(
         try:
             b = chess.Board(candidate_ep["initial_fen"]) if candidate_ep.get("initial_fen") else chess.Board()
             last_piece = None
-            for st in candidate_ep.get("steps", []):
-                if st.get("is_vs_intro") or st.get("is_cold_open") or st.get("is_puzzle_prompt"):
-                    continue
-                rm = _coerce_move_list(st.get("fast_chain")) or (_coerce_move_list([st["uci"]]) if st.get("uci") else [])
-                for tok in rm:
-                    mv = _apply_move_token(b, tok)
-                    if mv:
-                        last_piece = b.piece_type_at(mv.from_square)
-                        b.push(mv)
+            raw_steps = candidate_ep.get("steps", [])
+            if isinstance(raw_steps, list):
+                for st in raw_steps:
+                    if isinstance(st, dict) and (st.get("is_vs_intro") or st.get("is_cold_open") or st.get("is_puzzle_prompt")):
+                        continue
+                    rm = _extract_step_moves(st)
+                    for tok in rm:
+                        mv = _apply_move_token(b, tok)
+                        if mv:
+                            last_piece = b.piece_type_at(mv.from_square)
+                            b.push(mv)
             if b.is_checkmate() and last_piece == chess.KNIGHT:
                 king_sq = b.king(b.turn)
                 if king_sq is not None:
@@ -1913,16 +2113,16 @@ Banned recent tactical endings (UCI):
 CREATE ONE 100%-LEGAL, RAZOR-SHARP TACTICAL PUZZLE STARTING DIRECTLY IN THE MID-GAME!
 How to guarantee 100% legal mid-game setup WITHOUT inventing invalid FENs:
 - Provide `"pre_moves"`: an array of 10 to 26 legal moves from the starting chess board (a real tactical game or sharp main-line opening) leading right up to the opponent's last move before the combination!
-- Then provide `"steps"` (5 to 6 steps total):
-  - `steps[0]`: Opponent plays their natural-looking blunder or final defensive move (`"uci"` or 1 SAN move).
+- Then provide `"steps"` (5 to 6 JSON objects, using `"uci"` for single moves and `"fast_chain"` for 2+ moves):
+  - `steps[0]`: `{{"uci": "<opponent_blunder_move>"}}` — Opponent plays their natural-looking blunder or final defensive move (NO `is_cold_open` on TACTICAL_PUZZLE!).
   - `steps[1]`: `{{"is_puzzle_prompt": true}}` (pauses for 3 seconds on `hero_side`'s turn so the viewer can solve it!).
-  - `steps[2]`: `hero_side` plays ONE brilliant sacrifice or killer tactical move (`"uci"` / single SAN move, `"badge": "!!"`).
-  - `steps[3..N]`: Play ALL forced replies ALL THE WAY to the final `"#"` CHECKMATE move on the board (strongly preferred!) or the actual capture of the opponent's Queen (+6 material)! Do NOT stop 1 move early!
+  - `steps[2]`: `{{"uci": "<hero_brilliant_move>", "badge": "!!"}}` — `hero_side` plays ONE brilliant sacrifice or killer tactical move.
+  - `steps[3..N]`: Play ALL forced replies ALL THE WAY to the final `"#"` CHECKMATE move on the board (strongly preferred!) or the actual capture of the opponent's Queen! Do NOT stop 1 move early!
 
 Fresh UNUSED tactical motifs you can draw inspiration from (or invent another 100%-legal gem not in the banned list):
 {fresh_ideas}
 
-Return ONLY valid JSON with:
+Return ONLY a single JSON object (NOT a list) with:
 `"format": "TACTICAL_PUZZLE"`, `"title"`, `"hero_side"` ("white" or "black"),
 `"header_title"` (e.g. "MATE IN 2" or "MATE IN 3"), `"header_tag"` (e.g. "1850 ELO"),
 `"header_subtitle"` (e.g. "95% Miss This Deflection"), `"motif_name"` (e.g. "DEFLECTION + MATE"),
@@ -1937,12 +2137,12 @@ Select ONE deadly, practical, 100%-legal chess OPENING TRAP (6 to 12 full moves)
 Fresh UNUSED opening trap ideas to consider (or pick another sharp, legal opening trap not in the banned list):
 {fresh_ideas}
 
-STRICT STRUCTURE (6 to 8 steps total):
+STRICT STRUCTURE (6 to 8 steps total, using `"fast_chain"` for 2+ moves and `"uci"` for single moves):
 - `steps[0]`: `{{"is_cold_open": true}}` (our renderer automatically flashes forward to the climax board position for 2 seconds!).
-- `steps[1]` (and optional `steps[2]`): Compress early opening moves briskly into `"fast_chain"` (4 to 8 plies per step) so we reach the critical trap within 5 seconds!
-- Key opponent blunder (`??`), your brilliant move (`!!`), and final checkmate (`#` or actual capture winning the enemy Queen clean): give them single-move `"uci"` steps! Play the moves ALL THE WAY to `#` or the Queen capture!
+- `steps[1]` (and optional `steps[2]`): `{{"fast_chain": ["e4", "e5", ...]}}` — Compress early opening moves briskly (4 to 8 plies per step) so we reach the critical trap within 5 seconds!
+- Key opponent blunder (`??`), your brilliant move (`!!`), and final checkmate (`#` or actual capture winning the enemy Queen/trapped piece clean): give them single-move `"uci"` steps! Play the moves ALL THE WAY to `#` or the decisive capture!
 
-Return ONLY valid JSON with:
+Return ONLY a single JSON object (NOT a list) with:
 `"format": "OPENING_TRAP"`, `"title"`, `"hero_side"` ("white" or "black"),
 `"header_title"` (UPPERCASE opening name, max 22 chars), `"header_tag"` ("PLAY AS WHITE" or "PLAY AS BLACK"),
 `"header_subtitle"` (short hook, max 34 chars), `"motif_name"` (e.g. "DEFLECTION CHECKMATE"), and `"steps"`."""
@@ -1952,15 +2152,15 @@ Return ONLY valid JSON with:
 {err_note}
 {banned_block}
 
-Show how to RUTHLESSLY PUNISH one common amateur chess mistake (700-1500 ELO) in 6 to 12 legal moves, ending in ACTUAL CHECKMATE (`#`) on the board or capturing their Queen clean (+6 material)!
-Fresh UNUSED amateur blunders to consider (pick ONE you know 100% legal moves for and play all the way to `#` or the Queen capture):
+Show how to RUTHLESSLY PUNISH one common amateur chess mistake (700-1500 ELO) in 6 to 12 legal moves, ending in ACTUAL CHECKMATE (`#`) on the board or capturing their Queen/trapped piece clean!
+Fresh UNUSED amateur blunders to consider (pick ONE you know 100% legal moves for and play all the way to `#` or the decisive capture):
 {fresh_ideas}
 
-STRICT STRUCTURE (6 to 8 steps total):
+STRICT STRUCTURE (6 to 8 steps total, using `"fast_chain"` for 2+ moves and `"uci"` for single moves):
 - `steps[0]`: `{{"is_cold_open": true}}` (flashes forward to the punishment position!).
-- `steps[1..N]`: Show the amateur mistake (`??`) briskly (`fast_chain` for setup, single `uci` for the blunder, refutation `!!`, and `#` / Queen capture).
+- `steps[1..N]`: Show the amateur mistake (`??`) briskly (`"fast_chain"` for setup, single `"uci"` for the blunder, refutation `!!`, and `#` / decisive capture).
 
-Return ONLY valid JSON with:
+Return ONLY a single JSON object (NOT a list) with:
 `"format": "BLUNDER_PUNISH"`, `"title"`, `"hero_side"` ("white" or "black"),
 `"header_title"` (e.g. "PREMATURE Bg4 PIN" or "POISONED b2 PAWN"), `"header_tag"` ("800-1500 ELO"),
 `"header_subtitle"` (max 34 chars), `"motif_name"` (max 24 chars), and `"steps"`."""
@@ -1977,12 +2177,12 @@ Fresh UNUSED matchup / tactical styles to draw from:
 {fresh_ideas}
 
 Create ONE thrilling Grandmaster miniature or iconic real-game tactical combination (7 to 15 moves, OR use `"pre_moves"` of 10-24 legal moves if starting mid-game in a famous GM sacrificial attack!) ending in ACTUAL CHECKMATE (`#`) by `hero_side` or capturing the opponent's Queen clean!
-STRICT STRUCTURE (6 to 8 steps total):
+STRICT STRUCTURE (6 to 8 steps total, using `"fast_chain"` for 2+ moves and `"uci"` for single moves):
 - `steps[0]`: `{{"is_vs_intro": true}}` (snappy 2-second matchup splash).
 - Compress early book moves into 1-2 brisk `"fast_chain"` steps (4-8 plies each) so the tactical fireworks begin immediately!
 - Give the critical sacrifice (`!!`) and final checkmate (`#`) their own single-move `"uci"` steps. Do NOT stop 1 move before mate or Queen capture!
 
-Return ONLY valid JSON with:
+Return ONLY a single JSON object (NOT a list) with:
 `"format": "GM_LEGEND"`, `"title"`, `"hero_side"` ("white" or "black"),
 `"white_player"`, `"black_player"`, optional `"pre_moves"`, and `"steps"`."""
 
@@ -1995,19 +2195,18 @@ def generate_two_stage_ai_episode(
     used_sigs: list[dict] | None = None,
 ) -> dict:
     """
-    Three-Stage Fact-Locked Multi-Format Chess Pipeline:
-    Stage 1: Gemini proposes a legal, 100%-original game/puzzle tailored to `target_format`.
-    Stage 2: Stockfish + python-chess verifies 100% move legality, auto-completes short forced mates,
-             and rejects any title/opening/board/move duplicate against all historical episodes.
-    Stage 3: Gemini writes ultra-crisp narration strictly locked to `step_facts` (with up to 3 dedicated
-             script-level retries so a minor word-count slip never discards a valid original chess game!).
+    Two-Call Fact-Locked Multi-Format Chess Pipeline (optimized for Free-Tier RPD quotas):
+    Call 1: Gemini proposes a legal, 100%-original game/puzzle tailored to `target_format`.
+    Engine Pass: Stockfish + python-chess verifies 100% move legality, auto-completes short forced mates/captures,
+                 and rejects any title/opening/board/move duplicate against all historical episodes.
+    Call 2: Gemini writes ultra-crisp narration strictly locked to `step_facts`, audited deterministically in Python.
     """
     client = make_genai_client(api_key)
     sigs = used_sigs if used_sigs is not None else collect_used_signatures()
     err_note = f"\nCRITICAL FIX REQUIRED FROM PREVIOUS ATTEMPT:\n{feedback_error}\n" if feedback_error else ""
 
     stage1_prompt = _build_stage1_prompt_for_format(target_format, used_titles, sigs, err_note)
-    draft_ep = call_gemini_json(client, stage1_prompt, temperature=0.92)
+    draft_ep = call_gemini_json(client, stage1_prompt, temperature=0.90)
     draft_ep["format"] = target_format
 
     # Fast pre-check on title before firing Stockfish
@@ -2086,14 +2285,14 @@ PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
    - Interjections count toward the word limits; facts rules below still apply 100%.
 2c. RETENTION & REWATCH (keep viewers till the last second):
    - Right BEFORE the big `!!` sacrifice or blunder, drop a 3-5 word tension pivot ("Looks free... right?", "Wait for this.", "Big mistake.").
-   - End the final line with a crisp takeaway or sly jab that invites a comment or rewatch (e.g. "Checkmate. Would you have taken?" or "Queen trapped — never grab b2 early.").
+   - End the final line with a crisp takeaway or sly jab that invites a comment or rewatch (e.g. "Checkmate. Would you have taken?" or "Queen won — never grab that pawn!").
 3. ZERO HALLUCINATIONS:
-   - Strictly match `moves_played`, `last_moved_piece`, `last_captured_piece`, `is_check`, and `is_checkmate`!
+   - Strictly match `moves_played`, `last_moved_piece`, `last_captured_piece`, `is_check`, `is_checkmate`, and `climax_detail`!
    - NEVER call a checkmating piece "trapped"!
    - NEVER say "captures the Queen" unless `moves_played` explicitly contains `captures ... Queen`!
    - NEVER say "Checkmate" on a step where `is_checkmate` is `false`!
-   - On the final step (`step_index = {len(step_facts) - 1}`): announce checkmate if `is_checkmate` is `true`, or winning the Queen/material if `climax_type` is `DECISIVE_MATERIAL_WIN`, and briefly say WHY (e.g. "because the g7 pawn is pinned!").
-4. Return JSON object with:
+   - On the final step (`step_index = {len(step_facts) - 1}`): announce checkmate if `is_checkmate` is `true`, or announce the exact piece/Queen won shown in `climax_detail` if `climax_type` is `DECISIVE_MATERIAL_WIN`, and briefly say WHY.
+4. Return a single JSON object (NOT a list) with:
    - `"viral_title"`: punchy YouTube Shorts title (4 to 9 words, curiosity/ego/shock, NO hashtags, e.g. `"96% Fall For This Move-6 Trap"` or `"Why You Can't Take This Bishop"`).
    - `"caption"`: punchy Reel/Short caption written for chess-culture engagement. Include: (1) a bold/funny debate hook line, (2) an easy comment prompt ("Comment your ELO if you saw it"), (3) `Follow @prim.echess`, and (4) 5 focused hashtags.
    - `"step_updates"`: array of `{len(step_facts)}` objects in exact order `0..{len(step_facts) - 1}`, each with:
@@ -2105,10 +2304,12 @@ PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
 Return ONLY valid JSON."""
 
         try:
-            nar_data = call_gemini_json(client, stage2_prompt, temperature=0.8)
+            nar_data = call_gemini_json(client, stage2_prompt, temperature=0.78)
             updates = nar_data.get("step_updates", [])
-            if len(updates) != len(working_ep["steps"]):
-                raise ValueError(f"Expected {len(working_ep['steps'])} step_updates, got {len(updates)}.")
+            if not isinstance(updates, list) or len(updates) != len(working_ep["steps"]):
+                raise ValueError(
+                    f"Expected {len(working_ep['steps'])} step_updates, got {len(updates) if isinstance(updates, list) else type(updates).__name__}."
+                )
 
             working_ep["caption"] = str(
                 nar_data.get("caption", f"{working_ep['title']}! Follow @prim.echess #chess #chessreels")
@@ -2118,8 +2319,13 @@ Return ONLY valid JSON."""
                 working_ep["shorts_title"] = vt
             for idx, upd in enumerate(updates):
                 st = working_ep["steps"][idx]
+                if isinstance(upd, str):
+                    st["narration"] = upd.strip()
+                    continue
+                if not isinstance(upd, dict):
+                    raise ValueError(f"step_updates[{idx}] must be an object, got {type(upd).__name__}.")
                 st["narration"] = str(upd.get("narration", "")).strip()
-                if isinstance(upd.get("accent"), list) and len(upd["accent"]) == 3:
+                if isinstance(upd.get("accent"), list) and len(upd["accent"]) == 3 and all(isinstance(c, (int, float)) for c in upd["accent"]):
                     st["accent"] = [int(c) for c in upd["accent"]]
                 if not (st.get("is_vs_intro") or st.get("is_cold_open")):
                     if upd.get("label"):
@@ -2136,30 +2342,6 @@ Return ONLY valid JSON."""
             ok_sem, sem_reason = deterministic_narration_audit(working_ep, verified_facts)
             if not ok_sem:
                 raise ValueError(f"Narration accuracy/pacing check failed: {sem_reason}")
-
-            # Stage 3: Independent AI Critic Coherence Pass
-            critic_payload = [
-                {
-                    "step": i,
-                    "board_fact": verified_facts[i],
-                    "narration": working_ep["steps"][i]["narration"],
-                }
-                for i in range(len(verified_facts))
-            ]
-            critic_prompt = f"""You are a strict chess broadcast editor auditing a short-form `{fmt}` script before publication.
-Compare each step's `narration` against its ground-truth `board_fact`:
-{json.dumps(critic_payload, indent=2)}
-
-Reject if ANY of these errors exist:
-1. Contradicting the board (wrong piece/capture, confusing White/Black, calling non-mate "checkmate", or calling a checkmate move a "trapped queen").
-2. If `is_puzzle_prompt` is present, spoiling the exact answer move before the next step.
-3. Disconnected or nonsensical story flow.
-
-Return JSON: {{"valid": true, "issue": ""}} if 100% accurate and punchy, OR {{"valid": false, "issue": "exact error"}}."""
-
-            verdict = call_gemini_json(client, critic_prompt, temperature=0.2)
-            if not verdict.get("valid", False):
-                raise ValueError(f"Chess Editor Critic rejected script: {verdict.get('issue')}")
 
             return working_ep
         except Exception as ne:
