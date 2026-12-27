@@ -31,7 +31,14 @@ ROOT = W.ROOT
 EPISODES = ROOT / "episodes"
 DROPS = ROOT / "drops"
 PUBLISHED = DROPS / "published.json"
-GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash"]
+GEMINI_MODELS = [
+    "gemini-3.8-flash",
+    "gemini-helium",
+    "gemini-hydrogen",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+]
 PLAYER_NAMES = ["Mikhail Tal", "Magnus Carlsen", "Hikaru Nakamura", "Bobby Fischer", "Witty Alien", "Horatio Caro",
                 "Tal", "Magnus", "Carlsen", "Hikaru", "Nakamura", "Fischer", "Bobby"]
 SAN_RE = re.compile(r"\b(?:O-O(?:-O)?|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8]|[a-h][1-8](?:=[QRBN])?)[+#]?")
