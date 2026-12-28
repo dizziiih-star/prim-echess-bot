@@ -1,0 +1,275 @@
+{
+  "format": "OPENING_TRAP",
+  "title": "The French Defense Milner-Barry Trap",
+  "hero_side": "white",
+  "header_title": "MILNER-BARRY TRAP",
+  "header_tag": "PLAY AS WHITE",
+  "header_subtitle": "Punish greedy French Defense players",
+  "motif_name": "DISCOVERED DEFLECTION",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "accent": [
+        255,
+        200,
+        50
+      ],
+      "preview_step_idx": 8,
+      "preview_focus_sq": "d4",
+      "narration": "88% take your pawn. Lose their queen."
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "e7e6",
+        "d2d4",
+        "d7d5",
+        "e4e5",
+        "c7c5",
+        "c2c3"
+      ],
+      "eval_frac": 0.541,
+      "eval_txt": "+0.3",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "4. c3 | ADVANCE SETUP",
+      "focus_sq": "c3",
+      "arrows": [
+        [
+          "c3",
+          "d4",
+          [
+            100,
+            200,
+            255,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        100,
+        200,
+        255
+      ],
+      "narration": "Against the French, you back d4 with c3."
+    },
+    {
+      "fast_chain": [
+        "b8c6",
+        "g1f3",
+        "d8b6",
+        "f1d3",
+        "c5d4",
+        "c3d4"
+      ],
+      "eval_frac": 0.5,
+      "eval_txt": "0.0",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "7. cxd4 | TARGETING D4",
+      "focus_sq": "d4",
+      "arrows": [
+        [
+          "b6",
+          "d4",
+          [
+            255,
+            165,
+            60,
+            210
+          ]
+        ],
+        [
+          "c6",
+          "d4",
+          [
+            255,
+            165,
+            60,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        165,
+        60
+      ],
+      "narration": "After trades, their queen and knight target d4."
+    },
+    {
+      "uci": "c6d4",
+      "speaker": "opponent",
+      "text": "Black grabs the d4-pawn, thinking White just blundered it!",
+      "highlight_squares": [
+        "c6",
+        "d4"
+      ],
+      "eval_frac": 0.823,
+      "eval_txt": "+3.3",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "7... Nxd4?? | BLUNDER",
+      "focus_sq": "d4",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        255,
+        70,
+        70
+      ],
+      "narration": "Oof. Their knight grabs d4... looks free?"
+    },
+    {
+      "uci": "f3d4",
+      "speaker": "hero",
+      "text": "Recapture with your knight, dangling the poison pawn bait!",
+      "highlight_squares": [
+        "f3",
+        "d4"
+      ],
+      "eval_frac": 0.81,
+      "eval_txt": "+3.1",
+      "bot_mat": "+2",
+      "top_mat": "",
+      "badge": null,
+      "label": "8. Nxd4 | SETTING THE BAIT",
+      "focus_sq": "d4",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        80,
+        220,
+        120
+      ],
+      "narration": "You recapture, tempting their queen to take."
+    },
+    {
+      "uci": "b6d4",
+      "speaker": "opponent",
+      "text": "Black greedily takes back with their queen, falling right into the trap!",
+      "highlight_squares": [
+        "b6",
+        "d4"
+      ],
+      "eval_frac": 0.933,
+      "eval_txt": "+6.6",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "8... Qxd4?? | QUEEN BAITED",
+      "focus_sq": "d4",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        255,
+        70,
+        70
+      ],
+      "narration": "Their queen takes your knight. Wait for this."
+    },
+    {
+      "uci": "d3b5",
+      "speaker": "hero",
+      "text": "BOOM! Bishop check on b5! A brutal deflection check!",
+      "highlight_squares": [
+        "d3",
+        "b5",
+        "e8"
+      ],
+      "eval_frac": 0.932,
+      "eval_txt": "+6.6",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": null,
+      "label": "9. Bb5+ | DISCOVERED CHECK",
+      "focus_sq": "b5",
+      "arrows": [
+        [
+          "d1",
+          "d4",
+          [
+            80,
+            220,
+            120,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        215,
+        0
+      ],
+      "narration": "Boom. Bishop b5 check, uncovering your queen!"
+    },
+    {
+      "uci": "c8d7",
+      "speaker": "opponent",
+      "text": "Black is forced to block the check with their bishop.",
+      "highlight_squares": [
+        "c8",
+        "d7"
+      ],
+      "eval_frac": 0.931,
+      "eval_txt": "+6.5",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": null,
+      "label": "9... Bd7 | QUEEN HANGING",
+      "focus_sq": "d7",
+      "arrows": [
+        [
+          "d1",
+          "d4",
+          [
+            80,
+            220,
+            120,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        165,
+        60
+      ],
+      "narration": "Their bishop blocks, leaving their queen hanging."
+    },
+    {
+      "uci": "d1d4",
+      "speaker": "hero",
+      "text": "Now snap off their helpless queen for a resign-worthy advantage!",
+      "highlight_squares": [
+        "d1",
+        "d4"
+      ],
+      "eval_frac": 0.879,
+      "eval_txt": "+4.4",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": null,
+      "label": "10. Qxd4 | QUEEN WON",
+      "focus_sq": "d4",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        80,
+        240,
+        130
+      ],
+      "narration": "Brutal. You capture the queen from that check!"
+    }
+  ],
+  "format_badge": "OPENING TRAP",
+  "caption": "Every French Defense player gets greedy on d4 once... and loses their queen immediately. Comment your ELO if you spotted 9. Bb5+ before it happened! Follow @prim.echess #chess #frenchdefense #chesstraps #chessopenings #chesstactics\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)",
+  "shorts_title": "88% Fall For This Move-7 French Trap"
+}

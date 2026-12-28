@@ -30,10 +30,10 @@
     "The Italian Bishop Sacrifice Knockout",
     "The Deadly Tennison ICBM Queen Trap",
     "What If Mikhail Tal Played Horatio Caro (The Royal Knight Mate)",
-    "How to Punish Greedy f4 Players in 7 Moves (Rook Sac Mate)"
+    "How to Punish Greedy f4 Players in 7 Moves (Rook Sac Mate)",
+    "The French Defense Milner-Barry Trap"
   ],
   "recent_formats": [
-    "OPENING_TRAP",
     "GM_LEGEND",
     "BLUNDER_PUNISH",
     "OPENING_TRAP",
@@ -62,7 +62,8 @@
     "TACTICAL_PUZZLE",
     "OPENING_TRAP",
     "GM_LEGEND",
-    "BLUNDER_PUNISH"
+    "BLUNDER_PUNISH",
+    "OPENING_TRAP"
   ],
   "used_signatures": [
     {
@@ -216,6 +217,14 @@
       "tail_uci": "h8h4 g3h4 d8h4",
       "head_uci": "f2f4 e7e5 f4e5 d7d6 e5d6 f8d6 g2g3 h7h5",
       "full_uci": "f2f4 e7e5 f4e5 d7d6 e5d6 f8d6 g2g3 h7h5 g1f3 h5h4 f3h4 h8h4 g3h4 d8h4"
+    },
+    {
+      "title": "The French Defense Milner-Barry Trap",
+      "opening_key": "milner-barry",
+      "final_board_fen": "r3kbnr/pp1b1ppp/4p3/1B1pP3/3Q4/8/PP3PPP/RNB1K2R",
+      "tail_uci": "d3b5 c8d7 d1d4",
+      "head_uci": "e2e4 e7e6 d2d4 d7d5 e4e5 c7c5 c2c3 b8c6",
+      "full_uci": "e2e4 e7e6 d2d4 d7d5 e4e5 c7c5 c2c3 b8c6 g1f3 d8b6 f1d3 c5d4 c3d4 c6d4 f3d4 b6d4 d3b5 c8d7 d1d4"
     }
   ]
 }
