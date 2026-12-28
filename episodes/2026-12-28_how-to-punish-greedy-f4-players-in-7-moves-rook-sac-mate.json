@@ -1,0 +1,159 @@
+{
+  "format": "BLUNDER_PUNISH",
+  "title": "How to Punish Greedy f4 Players in 7 Moves (Rook Sac Mate)",
+  "hero_side": "black",
+  "header_title": "GREEDY h4 PAWN TRAP",
+  "header_tag": "800-1500 ELO",
+  "header_subtitle": "Punish f4 with a rook sac mate",
+  "motif_name": "ROOK SAC DIAGONAL MATE",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "narration": "Opponent plays f4? Punish them instantly.",
+      "accent": [
+        255,
+        69,
+        0
+      ],
+      "preview_step_idx": 6,
+      "preview_focus_sq": "h4"
+    },
+    {
+      "fast_chain": [
+        "f2f4",
+        "e7e5",
+        "f4e5",
+        "d7d6",
+        "e5d6",
+        "f8d6"
+      ],
+      "narration": "Offer the From Gambit with e5 and d6 to open your bishop.",
+      "eval_frac": 0.561,
+      "eval_txt": "+0.5",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": null,
+      "label": "3... Bxd6 • FROM GAMBIT",
+      "focus_sq": "d6",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        0,
+        230,
+        118
+      ]
+    },
+    {
+      "fast_chain": [
+        "g2g3",
+        "h7h5",
+        "g1f3",
+        "h5h4"
+      ],
+      "narration": "White plays g3, so storm your h-pawn right up their face.",
+      "eval_frac": 0.393,
+      "eval_txt": "-0.9",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": null,
+      "label": "5... h4 • PAWN STORM",
+      "focus_sq": "h4",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        3,
+        169,
+        244
+      ]
+    },
+    {
+      "uci": "f3h4",
+      "annotation": "??",
+      "narration": "Looks safe... right? White grabs your pawn on h4 with their knight.",
+      "eval_frac": 0.136,
+      "eval_txt": "-4.1",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "6. Nxh4?? • BLUNDER",
+      "focus_sq": "h4",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        255,
+        23,
+        68
+      ]
+    },
+    {
+      "uci": "h8h4",
+      "annotation": "!!",
+      "narration": "Boom. Sacrifice your rook by taking on h4!",
+      "eval_frac": 0.128,
+      "eval_txt": "-4.3",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "6... Rxh4!! • ROOK SACRIFICE",
+      "focus_sq": "h4",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        215,
+        0
+      ]
+    },
+    {
+      "uci": "g3h4",
+      "narration": "Yikes. White recaptures with their pawn, opening the fatal diagonal.",
+      "eval_frac": 0.05,
+      "eval_txt": "-9.9",
+      "top_mat": "+4",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "7. gxh4?? • FATAL MISTAKE",
+      "focus_sq": "h4",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        255,
+        23,
+        68
+      ]
+    },
+    {
+      "uci": "d8h4",
+      "annotation": "#",
+      "narration": "Queen takes h4, delivering checkmate in seven moves!",
+      "eval_frac": 0.02,
+      "eval_txt": "0-1",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "7... Qxh4# • CHECKMATE",
+      "focus_sq": "h4",
+      "arrows": [
+        [
+          "d8",
+          "h4",
+          [
+            0,
+            230,
+            118,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        0,
+        230,
+        118
+      ]
+    }
+  ],
+  "format_badge": "HOW TO PUNISH",
+  "caption": "Whenever White plays 1. f4, hit them with the From Gambit and rip open their kingside! Have you ever landed this 7-move mate?\n\nComment your ELO if you saw the rook sac!\n\nFollow @prim.echess for daily traps.\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #chesstraps #chessmate #chessmaster #chessgame",
+  "shorts_title": "How to Punish Greedy f4 Players"
+}

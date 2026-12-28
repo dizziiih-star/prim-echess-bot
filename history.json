@@ -29,10 +29,10 @@
     "What If Magnus Carlsen Played Witty Alien (The Immortal King Hunt)",
     "The Italian Bishop Sacrifice Knockout",
     "The Deadly Tennison ICBM Queen Trap",
-    "What If Mikhail Tal Played Horatio Caro (The Royal Knight Mate)"
+    "What If Mikhail Tal Played Horatio Caro (The Royal Knight Mate)",
+    "How to Punish Greedy f4 Players in 7 Moves (Rook Sac Mate)"
   ],
   "recent_formats": [
-    "TACTICAL_PUZZLE",
     "OPENING_TRAP",
     "GM_LEGEND",
     "BLUNDER_PUNISH",
@@ -61,7 +61,8 @@
     "GM_LEGEND",
     "TACTICAL_PUZZLE",
     "OPENING_TRAP",
-    "GM_LEGEND"
+    "GM_LEGEND",
+    "BLUNDER_PUNISH"
   ],
   "used_signatures": [
     {
@@ -207,6 +208,14 @@
       "tail_uci": "c4f7 e8e7 c3d5",
       "head_uci": "e2e4 e7e5 g1f3 d7d6 f1c4 h7h6 b1c3 c8g4",
       "full_uci": "e2e4 e7e5 g1f3 d7d6 f1c4 h7h6 b1c3 c8g4 f3e5 g4d1 c4f7 e8e7 c3d5"
+    },
+    {
+      "title": "How to Punish Greedy f4 Players in 7 Moves (Rook Sac Mate)",
+      "opening_key": "how to punish greedy f4 players ",
+      "final_board_fen": "rnb1k1n1/ppp2pp1/3b4/8/7q/8/PPPPP2P/RNBQKB1R",
+      "tail_uci": "h8h4 g3h4 d8h4",
+      "head_uci": "f2f4 e7e5 f4e5 d7d6 e5d6 f8d6 g2g3 h7h5",
+      "full_uci": "f2f4 e7e5 f4e5 d7d6 e5d6 f8d6 g2g3 h7h5 g1f3 h5h4 f3h4 h8h4 g3h4 d8h4"
     }
   ]
 }
