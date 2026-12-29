@@ -1,0 +1,177 @@
+{
+  "format": "BLUNDER_PUNISH",
+  "title": "Punish Greedy Nxd5?? in the Queen's Gambit (Elephant Trap)",
+  "hero_side": "black",
+  "header_title": "GREEDY NXD5 PAWN GRAB",
+  "header_tag": "800-1500 ELO",
+  "header_subtitle": "Ignore the pin and win a piece",
+  "motif_name": "THE ELEPHANT TRAP",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "accent": [
+        255,
+        70,
+        70
+      ],
+      "preview_step_idx": 7,
+      "preview_focus_sq": "d8",
+      "narration": "Opponent greedily takes your pawn? Punish them."
+    },
+    {
+      "fast_chain": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "e7e6",
+        "b1c3",
+        "g8f6",
+        "c1g5",
+        "b8d7",
+        "c4d5",
+        "e6d5"
+      ],
+      "narration": "You set up the famous trap in the Queen's Gambit.",
+      "eval_frac": 0.54,
+      "eval_txt": "+0.3",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "5... exd5 • TRAP IS SET",
+      "focus_sq": "d5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        70,
+        180,
+        255
+      ]
+    },
+    {
+      "uci": "c3d5",
+      "narration": "White grabs your d5 pawn, falling into the snare...",
+      "eval_frac": 0.13,
+      "eval_txt": "-4.2",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "6. Nxd5?? • GREEDY BLUNDER",
+      "focus_sq": "d5",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        255,
+        70,
+        70
+      ]
+    },
+    {
+      "uci": "f6d5",
+      "narration": "Wait... you take back, leaving your queen completely unprotected.",
+      "eval_frac": 0.14,
+      "eval_txt": "-4.0",
+      "bot_mat": "+2",
+      "top_mat": "",
+      "badge": null,
+      "label": "6... Nxd5! • QUEEN BAIT",
+      "focus_sq": "d5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        170,
+        0
+      ]
+    },
+    {
+      "uci": "g5d8",
+      "narration": "White instantly takes your queen, thinking it is game over.",
+      "eval_frac": 0.145,
+      "eval_txt": "-3.9",
+      "top_mat": "+7",
+      "bot_mat": "",
+      "badge": null,
+      "label": "7. Bxd8 • TAKES THE BAIT",
+      "focus_sq": "d8",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        70,
+        70
+      ]
+    },
+    {
+      "uci": "f8b4",
+      "narration": "Boom. Bishop b4 check! White is suddenly frozen.",
+      "eval_frac": 0.152,
+      "eval_txt": "-3.8",
+      "top_mat": "+7",
+      "bot_mat": "",
+      "badge": null,
+      "label": "7... Bb4+! • DEADLY CHECK",
+      "focus_sq": "b4",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        0,
+        230,
+        120
+      ]
+    },
+    {
+      "uci": "d1d2",
+      "narration": "White is forced to block with their own queen.",
+      "eval_frac": 0.149,
+      "eval_txt": "-3.8",
+      "top_mat": "+7",
+      "bot_mat": "",
+      "badge": null,
+      "label": "8. Qd2 • ONLY BLOCK",
+      "focus_sq": "d2",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        170,
+        0
+      ]
+    },
+    {
+      "fast_chain": [
+        "b4d2",
+        "e1d2",
+        "e8d8"
+      ],
+      "narration": "Oof! You trade off and grab their bishop, up a whole knight!",
+      "eval_frac": 0.142,
+      "eval_txt": "-4.0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": null,
+      "label": "9... Kxd8 • KNIGHT AHEAD (+2)",
+      "focus_sq": "d8",
+      "arrows": [
+        [
+          "b4",
+          "d2",
+          [
+            0,
+            230,
+            120,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        0,
+        230,
+        120
+      ]
+    }
+  ],
+  "format_badge": "HOW TO PUNISH",
+  "caption": "Never get greedy against the Elephant Trap! 🐘 With Black, you lure White into taking d5, sacrificing your Queen for a forced piece win. Have you fallen for this before?\n\nComment your ELO if you saw it!\n\nFollow @prim.echess\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #chessopenings #queensgambit #chesstraps #chessgame",
+  "shorts_title": "96% Fall For This Move-6 Trap"
+}
