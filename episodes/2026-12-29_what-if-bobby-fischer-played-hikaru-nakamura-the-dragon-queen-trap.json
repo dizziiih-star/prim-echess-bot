@@ -1,0 +1,199 @@
+{
+  "format": "GM_LEGEND",
+  "title": "What If Bobby Fischer Played Hikaru Nakamura (The Dragon Queen Trap)",
+  "hero_side": "white",
+  "white_player": "bobby_fischer",
+  "black_player": "hikaru_nakamura",
+  "steps": [
+    {
+      "is_vs_intro": true,
+      "accent": [
+        255,
+        215,
+        0
+      ],
+      "narration": "Fischer crushed this in twelve moves. Could you?"
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "c7c5",
+        "g1f3",
+        "b8c6",
+        "d2d4",
+        "c5d4",
+        "f3d4",
+        "g7g6"
+      ],
+      "text": "Fischer unleashes his signature 1.e4 against Nakamura's sharp Sicilian Dragon setup!",
+      "eval_frac": 0.551,
+      "eval_txt": "+0.4",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "ACCELERATED DRAGON",
+      "focus_sq": "g6",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        100,
+        200,
+        255
+      ],
+      "narration": "Hikaru enters the Dragon, but Fischer wants blood."
+    },
+    {
+      "fast_chain": [
+        "b1c3",
+        "f8g7",
+        "c1e3",
+        "g8f6",
+        "f1c4",
+        "e8g8",
+        "c4b3",
+        "c6a5"
+      ],
+      "text": "Both sides develop rapidly as White prepares classical queenside pressure.",
+      "eval_frac": 0.548,
+      "eval_txt": "+0.4",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "8... Na5 * HUNTING THE BISHOP",
+      "focus_sq": "a5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        100,
+        200,
+        255
+      ],
+      "narration": "Hikaru attacks Fischer's bishop with knight to a5."
+    },
+    {
+      "fast_chain": [
+        "e4e5",
+        "f6e8"
+      ],
+      "text": "Fischer strikes with e5! Hikaru retreats his Knight to e8, stepping right into a lethal trap!",
+      "eval_frac": 0.505,
+      "eval_txt": "0.0",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "9. e5! * KICKING THE KNIGHT",
+      "focus_sq": "e8",
+      "arrows": [
+        [
+          "e4",
+          "e5",
+          [
+            255,
+            170,
+            0,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        170,
+        0
+      ],
+      "narration": "Fischer pushes e5, kicking the defender. Wait for this..."
+    },
+    {
+      "uci": "b3f7",
+      "text": "Bxf7+!! ABSOLUTE THUNDERBOLT! Fischer sacrifices his Bishop to crack open the King!",
+      "eval_frac": 0.848,
+      "eval_txt": "+3.8",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "10. Bxf7+!! * BISHOP SACRIFICE",
+      "focus_sq": "f7",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        50,
+        50
+      ],
+      "narration": "Boom! Fischer sacrifices the bishop on f7 with check!"
+    },
+    {
+      "uci": "f8f7",
+      "text": "Hikaru captures with the Rook, believing White has simply miscalculated...",
+      "eval_frac": 0.868,
+      "eval_txt": "+4.2",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": null,
+      "label": "10... Rxf7 * FORCED CAPTURE",
+      "focus_sq": "f7",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        100,
+        200,
+        255
+      ],
+      "narration": "Hikaru takes back with the rook, looking safe."
+    },
+    {
+      "uci": "d4e6",
+      "text": "Ne6!! THE MORTAL KNIGHT SACRIFICE! Fischer plunges into the core of Black's defense!",
+      "eval_frac": 0.856,
+      "eval_txt": "+3.9",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": null,
+      "label": "11. Ne6!! * THE QUEEN TRAP",
+      "focus_sq": "e6",
+      "arrows": [
+        [
+          "e6",
+          "d8",
+          [
+            255,
+            50,
+            50,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        50,
+        50
+      ],
+      "narration": "Brutal. Knight to e6, trapping Hikaru's queen completely!"
+    },
+    {
+      "fast_chain": [
+        "d7e6",
+        "d1d8"
+      ],
+      "text": "dxe6, Qxd8! Black's Queen is wiped off the board clean! An immortal tactical masterpiece!",
+      "eval_frac": 0.88,
+      "eval_txt": "+4.5",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": null,
+      "label": "12. Qxd8 * QUEEN WON",
+      "focus_sq": "d8",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        50,
+        205,
+        50
+      ],
+      "narration": "Hikaru takes, and Fischer wins the queen clean. Unbelievable."
+    }
+  ],
+  "caption": "Could Hikaru survive Fischer's prime Sicilian preparation? This famous Dragon Queen trap proves nobody was safe! Comment your ELO if you saw move eleven. Follow @prim.echess #chess #bobbyfischer #hikaru #chesstactics #grandmaster\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)",
+  "shorts_title": "Fischer Crushed This In 12 Moves"
+}

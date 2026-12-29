@@ -31,10 +31,10 @@
     "The Deadly Tennison ICBM Queen Trap",
     "What If Mikhail Tal Played Horatio Caro (The Royal Knight Mate)",
     "How to Punish Greedy f4 Players in 7 Moves (Rook Sac Mate)",
-    "The French Defense Milner-Barry Trap"
+    "The French Defense Milner-Barry Trap",
+    "What If Bobby Fischer Played Hikaru Nakamura (The Dragon Queen Trap)"
   ],
   "recent_formats": [
-    "GM_LEGEND",
     "BLUNDER_PUNISH",
     "OPENING_TRAP",
     "TACTICAL_PUZZLE",
@@ -63,7 +63,8 @@
     "OPENING_TRAP",
     "GM_LEGEND",
     "BLUNDER_PUNISH",
-    "OPENING_TRAP"
+    "OPENING_TRAP",
+    "GM_LEGEND"
   ],
   "used_signatures": [
     {
@@ -225,6 +226,14 @@
       "tail_uci": "d3b5 c8d7 d1d4",
       "head_uci": "e2e4 e7e6 d2d4 d7d5 e4e5 c7c5 c2c3 b8c6",
       "full_uci": "e2e4 e7e6 d2d4 d7d5 e4e5 c7c5 c2c3 b8c6 g1f3 d8b6 f1d3 c5d4 c3d4 c6d4 f3d4 b6d4 d3b5 c8d7 d1d4"
+    },
+    {
+      "title": "What If Bobby Fischer Played Hikaru Nakamura (The Dragon Queen Trap)",
+      "opening_key": "what if bobby fischer played hik",
+      "final_board_fen": "r1bQn1k1/pp2prbp/4p1p1/n3P3/8/2N1B3/PPP2PPP/R3K2R",
+      "tail_uci": "d4e6 d7e6 d1d8",
+      "head_uci": "e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g7g6",
+      "full_uci": "e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g7g6 b1c3 f8g7 c1e3 g8f6 f1c4 e8g8 c4b3 c6a5 e4e5 f6e8 b3f7 f8f7 d4e6 d7e6 d1d8"
     }
   ]
 }
