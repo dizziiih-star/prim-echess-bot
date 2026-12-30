@@ -34,10 +34,10 @@
     "The French Defense Milner-Barry Trap",
     "What If Bobby Fischer Played Hikaru Nakamura (The Dragon Queen Trap)",
     "Punish Greedy Nxd5?? in the Queen's Gambit (Elephant Trap)",
-    "The Legendary Noah's Ark Trap"
+    "The Legendary Noah's Ark Trap",
+    "What If Mikhail Tal Played Magnus Carlsen (The Ryder Gambit Queen Sac)"
   ],
   "recent_formats": [
-    "TACTICAL_PUZZLE",
     "GM_LEGEND",
     "TACTICAL_PUZZLE",
     "OPENING_TRAP",
@@ -66,7 +66,8 @@
     "OPENING_TRAP",
     "GM_LEGEND",
     "BLUNDER_PUNISH",
-    "OPENING_TRAP"
+    "OPENING_TRAP",
+    "GM_LEGEND"
   ],
   "used_signatures": [
     {
@@ -252,6 +253,14 @@
       "tail_uci": "c5c4 b3c4 b5c4",
       "head_uci": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 d7d6",
       "full_uci": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 d7d6 d2d4 b7b5 a4b3 c6d4 f3d4 e5d4 d1d4 c7c5 d4d5 c8e6 d5d3 c5c4 b3c4 b5c4"
+    },
+    {
+      "title": "What If Mikhail Tal Played Magnus Carlsen (The Ryder Gambit Queen Sac)",
+      "opening_key": "what if mikhail tal played magnu",
+      "final_board_fen": "rn2kb1r/ppN1pppp/5n2/8/1q6/4Bb2/PPP3PP/2KR1BNR",
+      "tail_uci": "c3b5 g4f3 b5c7",
+      "head_uci": "d2d4 d7d5 e2e4 d5e4 b1c3 g8f6 f2f3 e4f3",
+      "full_uci": "d2d4 d7d5 e2e4 d5e4 b1c3 g8f6 f2f3 e4f3 d1f3 d8d4 c1e3 d4b4 e1c1 c8g4 c3b5 g4f3 b5c7"
     }
   ]
 }

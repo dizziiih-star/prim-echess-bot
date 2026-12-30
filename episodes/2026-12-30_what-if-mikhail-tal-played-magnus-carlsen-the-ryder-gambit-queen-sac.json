@@ -1,0 +1,172 @@
+{
+  "format": "GM_LEGEND",
+  "title": "What If Mikhail Tal Played Magnus Carlsen (The Ryder Gambit Queen Sac)",
+  "hero_side": "white",
+  "white_player": "mikhail_tal",
+  "black_player": "magnus_carlsen",
+  "steps": [
+    {
+      "is_vs_intro": true,
+      "accent": [
+        255,
+        215,
+        0
+      ],
+      "narration": "Tal offered Carlsen his queen. Would you take?"
+    },
+    {
+      "fast_chain": [
+        "d2d4",
+        "d7d5",
+        "e2e4",
+        "d5e4",
+        "b1c3",
+        "g8f6",
+        "f2f3",
+        "e4f3"
+      ],
+      "commentary": "Tal offers the volatile Blackmar-Diemer Gambit, offering pawns for rapid development!",
+      "sfx": "move_fast",
+      "eval_frac": 0.442,
+      "eval_txt": "-0.5",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": null,
+      "label": "4... exf3 • RYDER GAMBIT",
+      "focus_sq": "f3",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        170,
+        0
+      ],
+      "narration": "Tal gambits two pawns early for pure attack."
+    },
+    {
+      "fast_chain": [
+        "d1f3",
+        "d8d4",
+        "c1e3",
+        "d4b4",
+        "e1c1",
+        "c8g4"
+      ],
+      "commentary": "Carlsen gobbles the center pawns and pins White's Queen and Rook!",
+      "sfx": "move_fast",
+      "eval_frac": 0.731,
+      "eval_txt": "+2.1",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": null,
+      "label": "7... Bg4 • BISHOP PIN",
+      "focus_sq": "g4",
+      "arrows": [
+        [
+          "g4",
+          "f3",
+          [
+            239,
+            68,
+            68,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        239,
+        68,
+        68
+      ],
+      "narration": "Oof. Carlsen pins Tal's queen to the rook on g4."
+    },
+    {
+      "uci": "c3b5",
+      "annotation": "!!",
+      "commentary": "COLD-BLOODED QUEEN SACRIFICE! Tal completely ignores his Queen to threaten a lethal knight blow on c7!",
+      "sfx": "brilliant_sac",
+      "eval_frac": 0.786,
+      "eval_txt": "+2.8",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": null,
+      "label": "8. Nb5!! • KNIGHT THREAT",
+      "focus_sq": "b5",
+      "arrows": [
+        [
+          "b5",
+          "c7",
+          [
+            59,
+            130,
+            246,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        59,
+        130,
+        246
+      ],
+      "narration": "Wait... Tal ignores the pin and jumps his knight forward!"
+    },
+    {
+      "uci": "g4f3",
+      "annotation": "?",
+      "commentary": "Magnus accepts the ultimate gift and takes the White Queen!",
+      "sfx": "capture",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+11",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "8... Bxf3?? • QUEEN TAKEN",
+      "focus_sq": "f3",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        239,
+        68,
+        68
+      ],
+      "narration": "Carlsen snatches the queen. Looks like a free win, right?"
+    },
+    {
+      "uci": "b5c7",
+      "annotation": "#",
+      "commentary": "CHECKMATE! The Knight leaps to c7 for a stunning smothered knockout! Pure Magician magic!",
+      "sfx": "checkmate",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "9. Nxc7# • CHECKMATE",
+      "focus_sq": "c7",
+      "arrows": [
+        [
+          "b5",
+          "c7",
+          [
+            34,
+            197,
+            94,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        34,
+        197,
+        94
+      ],
+      "narration": "Boom. Knight to c7 is checkmate! Would you have fallen for it?"
+    }
+  ],
+  "caption": "Would you take Tal's queen or smell the checkmate? Drop your thoughts below!\n\nComment your ELO if you saw this mate coming!\n\nFollow @prim.echess for daily tactical masterclasses.\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #mikhailtal #magnuscarlsen #chessgambit #checkmate",
+  "shorts_title": "Tal's Queen Sac Trap Against Carlsen"
+}
