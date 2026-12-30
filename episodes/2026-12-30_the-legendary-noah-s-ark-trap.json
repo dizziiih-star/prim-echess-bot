@@ -1,0 +1,257 @@
+{
+  "format": "OPENING_TRAP",
+  "title": "The Legendary Noah's Ark Trap",
+  "hero_side": "black",
+  "header_title": "RUY LOPEZ: NOAH'S ARK",
+  "header_tag": "PLAY AS BLACK",
+  "header_subtitle": "Trap White's Bishop in 10 Moves",
+  "motif_name": "BISHOP TRAP",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "accent": [
+        250,
+        204,
+        21
+      ],
+      "preview_step_idx": 8,
+      "preview_focus_sq": "c4",
+      "narration": "85% lose their bishop here. Do you?"
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1b5",
+        "a7a6",
+        "b5a4"
+      ],
+      "eval_frac": 0.539,
+      "eval_txt": "+0.3",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "4. Ba4 | RUY LOPEZ",
+      "focus_sq": "a4",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        59,
+        130,
+        246
+      ],
+      "narration": "White slides back to a4 against your a6."
+    },
+    {
+      "fast_chain": [
+        "d7d6",
+        "d2d4",
+        "b7b5",
+        "a4b3",
+        "c6d4",
+        "f3d4",
+        "e5d4"
+      ],
+      "eval_frac": 0.534,
+      "eval_txt": "+0.3",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "7... exd4 | BAIT SET",
+      "focus_sq": "d4",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        34,
+        197,
+        94
+      ],
+      "narration": "You trade knights on d4... looks free, right?"
+    },
+    {
+      "uci": "d1d4",
+      "commentary": {
+        "overlay_text": "Qxd4?? DEADLY BLUNDER!",
+        "audio_text": "White greedy recaptures the pawn with their Queen, falling straight into a classic trap!"
+      },
+      "eval_frac": 0.238,
+      "eval_txt": "-2.5",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "8. Qxd4?? | HUGE BLUNDER",
+      "focus_sq": "d4",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        239,
+        68,
+        68
+      ],
+      "narration": "Oof. White recaptures with the queen, huge blunder."
+    },
+    {
+      "uci": "c7c5",
+      "commentary": {
+        "overlay_text": "c5! Attacks the Queen",
+        "audio_text": "Black pushes c5, kicking the Queen and preparing to lock down White's bishop."
+      },
+      "eval_frac": 0.243,
+      "eval_txt": "-2.4",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "8... c5 | ATTACK QUEEN",
+      "focus_sq": "c5",
+      "arrows": [
+        [
+          "c5",
+          "d4",
+          [
+            250,
+            204,
+            21,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        34,
+        197,
+        94
+      ],
+      "narration": "You push c5, attacking White's queen fast."
+    },
+    {
+      "uci": "d4d5",
+      "commentary": {
+        "overlay_text": "White threatens f7 mate & a8 rook",
+        "audio_text": "White tries to counter-attack on d5, threatening mate on f7 and attacking the a8 rook."
+      },
+      "eval_frac": 0.191,
+      "eval_txt": "-3.1",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "9. Qd5 | F7 THREAT",
+      "focus_sq": "d5",
+      "arrows": [
+        [
+          "d5",
+          "f7",
+          [
+            239,
+            68,
+            68,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        249,
+        115,
+        22
+      ],
+      "narration": "White jumps to d5, targeting the f7 pawn."
+    },
+    {
+      "uci": "c8e6",
+      "commentary": {
+        "overlay_text": "Be6! Shuts down both threats",
+        "audio_text": "Bishop to e6 cleanly shuts down both threats simultaneously!"
+      },
+      "eval_frac": 0.189,
+      "eval_txt": "-3.1",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "9... Be6 | BLOCK + ATTACK",
+      "focus_sq": "e6",
+      "arrows": [
+        [
+          "e6",
+          "d5",
+          [
+            250,
+            204,
+            21,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        34,
+        197,
+        94
+      ],
+      "narration": "Wait... Be6 blocks it and kicks the queen."
+    },
+    {
+      "uci": "d5d3",
+      "commentary": {
+        "overlay_text": "Queen forced to retreat",
+        "audio_text": "The Queen has nowhere better to go and retreats to d3."
+      },
+      "eval_frac": 0.143,
+      "eval_txt": "-3.9",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "10. Qd3 | ONE MOVE AWAY",
+      "focus_sq": "d3",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        249,
+        115,
+        22
+      ],
+      "narration": "Here it comes... White retreats to d3."
+    },
+    {
+      "fast_chain": [
+        "c5c4",
+        "b3c4",
+        "b5c4"
+      ],
+      "commentary": {
+        "overlay_text": "c4!! TRAPS THE BISHOP! WINNING!",
+        "audio_text": "Now c4 forks Queen and Bishop, trapping the bishop on b3 to win a clean piece!"
+      },
+      "eval_frac": 0.162,
+      "eval_txt": "-3.6",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": null,
+      "label": "11... bxc4 | BISHOP TRAPPED (+2)",
+      "focus_sq": "c4",
+      "arrows": [
+        [
+          "c5",
+          "c4",
+          [
+            250,
+            204,
+            21,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        16,
+        185,
+        129
+      ],
+      "narration": "Boom. c4 traps White's bishop, bxc4 wins it. Ever tried this?"
+    }
+  ],
+  "format_badge": "OPENING TRAP",
+  "caption": "White thought that d4 pawn was free... three moves later the bishop ran out of squares. Comment your ELO if you already know the Noah's Ark Trap! Follow @prim.echess #chess #chesstraps #ruylopez #chessopenings #chessshorts\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)",
+  "shorts_title": "85% Lose Their Bishop To This Trap"
+}
