@@ -35,10 +35,10 @@
     "What If Bobby Fischer Played Hikaru Nakamura (The Dragon Queen Trap)",
     "Punish Greedy Nxd5?? in the Queen's Gambit (Elephant Trap)",
     "The Legendary Noah's Ark Trap",
-    "What If Mikhail Tal Played Magnus Carlsen (The Ryder Gambit Queen Sac)"
+    "What If Mikhail Tal Played Magnus Carlsen (The Ryder Gambit Queen Sac)",
+    "How to Punish Automatic Castling (Greek Gift Mate)"
   ],
   "recent_formats": [
-    "GM_LEGEND",
     "TACTICAL_PUZZLE",
     "OPENING_TRAP",
     "OPENING_TRAP",
@@ -67,7 +67,8 @@
     "GM_LEGEND",
     "BLUNDER_PUNISH",
     "OPENING_TRAP",
-    "GM_LEGEND"
+    "GM_LEGEND",
+    "BLUNDER_PUNISH"
   ],
   "used_signatures": [
     {
@@ -261,6 +262,14 @@
       "tail_uci": "c3b5 g4f3 b5c7",
       "head_uci": "d2d4 d7d5 e2e4 d5e4 b1c3 g8f6 f2f3 e4f3",
       "full_uci": "d2d4 d7d5 e2e4 d5e4 b1c3 g8f6 f2f3 e4f3 d1f3 d8d4 c1e3 d4b4 e1c1 c8g4 c3b5 g4f3 b5c7"
+    },
+    {
+      "title": "How to Punish Automatic Castling (Greek Gift Mate)",
+      "opening_key": "greek gift",
+      "final_board_fen": "rnbqr3/pp1nk1Q1/4p3/2bpP1N1/8/2N5/PPP2PPP/R1B1K2R",
+      "tail_uci": "h7h8 f8e7 h8g7",
+      "head_uci": "e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 e4e5 f6d7",
+      "full_uci": "e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 e4e5 f6d7 g1f3 c7c5 d4c5 f8c5 f1d3 e8g8 d3h7 g8h7 f3g5 h7g8 d1h5 f8e8 h5f7 g8h8 f7h5 h8g8 h5h7 g8f8 h7h8 f8e7 h8g7"
     }
   ]
 }

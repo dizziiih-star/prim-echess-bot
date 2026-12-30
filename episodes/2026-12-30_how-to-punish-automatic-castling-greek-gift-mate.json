@@ -1,0 +1,209 @@
+{
+  "format": "BLUNDER_PUNISH",
+  "title": "How to Punish Automatic Castling (Greek Gift Mate)",
+  "hero_side": "white",
+  "header_title": "AUTOMATIC O-O BLUNDER",
+  "header_tag": "800-1500 ELO",
+  "header_subtitle": "Greek Gift forced mate punish",
+  "motif_name": "GREEK GIFT SACRIFICE",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "accent": [
+        255,
+        68,
+        68
+      ],
+      "preview_step_idx": 8,
+      "preview_focus_sq": "g7",
+      "narration": "Opponent castles on autopilot? Punish it."
+    },
+    {
+      "narration": "Lock the center and push their knight back.",
+      "fast_chain": [
+        "e2e4",
+        "e7e6",
+        "d2d4",
+        "d7d5",
+        "b1c3",
+        "g8f6",
+        "e4e5"
+      ],
+      "eval_frac": 0.529,
+      "eval_txt": "+0.2",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "4. e5 • SPACE ADVANTAGE",
+      "focus_sq": "e5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        59,
+        130,
+        246
+      ]
+    },
+    {
+      "narration": "Develop your bishop and aim straight at h7.",
+      "fast_chain": [
+        "f6d7",
+        "g1f3",
+        "c7c5",
+        "d4c5",
+        "f8c5",
+        "f1d3"
+      ],
+      "eval_frac": 0.505,
+      "eval_txt": "0.0",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "7. Bd3 • TARGETING H7",
+      "focus_sq": "d3",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        59,
+        130,
+        246
+      ]
+    },
+    {
+      "uci": "e8g8",
+      "narration": "Wait... they castled right into your crosshairs.",
+      "eval_frac": 0.701,
+      "eval_txt": "+1.8",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "7... O-O • FATAL CASTLING",
+      "focus_sq": "g8",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        239,
+        68,
+        68
+      ]
+    },
+    {
+      "uci": "d3h7",
+      "narration": "Boom. Sacrifice the bishop on h7 with check!",
+      "eval_frac": 0.691,
+      "eval_txt": "+1.7",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "8. Bxh7+ • GREEK GIFT SACRIFICE",
+      "focus_sq": "h7",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        245,
+        158,
+        11
+      ]
+    },
+    {
+      "fast_chain": [
+        "g8h7",
+        "f3g5",
+        "h7g8",
+        "d1h5"
+      ],
+      "narration": "Bring in the knight and queen for attack.",
+      "eval_frac": 0.828,
+      "eval_txt": "+3.4",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": null,
+      "label": "10. Qh5 • MATING THREAT",
+      "focus_sq": "h5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        59,
+        130,
+        246
+      ]
+    },
+    {
+      "uci": "f8e8",
+      "narration": "Oof. Black tries escaping, but it is mate.",
+      "eval_frac": 0.95,
+      "eval_txt": "M5",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "10... Re8?? • BLUNDER",
+      "focus_sq": "e8",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        239,
+        68,
+        68
+      ]
+    },
+    {
+      "fast_chain": [
+        "h5f7",
+        "g8h8",
+        "f7h5",
+        "h8g8",
+        "h5h7",
+        "g8f8",
+        "h7h8",
+        "f8e7"
+      ],
+      "narration": "Hunt their king across the entire board.",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": null,
+      "label": "14... Ke7 • KING ON THE RUN",
+      "focus_sq": "e7",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        59,
+        130,
+        246
+      ]
+    },
+    {
+      "uci": "h8g7",
+      "narration": "Queen takes g7 delivers checkmate. Never castle blind!",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "15. Qxg7# • CHECKMATE",
+      "focus_sq": "g7",
+      "arrows": [
+        [
+          "h8",
+          "g7",
+          [
+            34,
+            197,
+            94,
+            210
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        34,
+        197,
+        94
+      ]
+    }
+  ],
+  "format_badge": "HOW TO PUNISH",
+  "caption": "Automatic castling will cost you the game! Have you ever hit the Greek Gift sacrifice? Comment your ELO if you saw it. Follow @prim.echess for daily chess tactics! #chess #chesstactics #checkmate #chessgame #chessmemes\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)",
+  "shorts_title": "Why You Never Castle on Autopilot"
+}
