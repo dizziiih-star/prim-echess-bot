@@ -1,0 +1,194 @@
+{
+  "format": "OPENING_TRAP",
+  "title": "The Deadly Traxler Counterattack Trap",
+  "hero_side": "black",
+  "header_title": "TRAXLER COUNTERATTACK",
+  "header_tag": "PLAY AS BLACK",
+  "header_subtitle": "Punish 5.Nxf7?? with a mate trap",
+  "motif_name": "COUNTER-SACRIFICE MATE",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "narration": "85% blunder into your bishop trap.",
+      "accent": [
+        255,
+        195,
+        50
+      ],
+      "preview_step_idx": 7,
+      "preview_focus_sq": "d4"
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1c4",
+        "g8f6",
+        "f3g5",
+        "f8c5"
+      ],
+      "narration": "White attacks f7. Ignore it, play bishop c5.",
+      "eval_frac": 0.633,
+      "eval_txt": "+1.1",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "4... Bc5 | COUNTERATTACK SETUP",
+      "focus_sq": "c5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        80,
+        200,
+        255
+      ]
+    },
+    {
+      "uci": "g5f7",
+      "badge": "??",
+      "narration": "Oof. White grabs f7 pawn. Big mistake.",
+      "eval_frac": 0.653,
+      "eval_txt": "+1.3",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "label": "5. Nxf7?? | FALLS FOR THE BAIT",
+      "focus_sq": "f7",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        235,
+        75,
+        75
+      ]
+    },
+    {
+      "uci": "c5f2",
+      "badge": "!",
+      "narration": "Boom. Bishop takes f2 with check!",
+      "eval_frac": 0.661,
+      "eval_txt": "+1.4",
+      "top_mat": "",
+      "bot_mat": "",
+      "label": "5... Bxf2+! | BISHOP SACRIFICE",
+      "focus_sq": "f2",
+      "arrows": [
+        [
+          "f2",
+          "e1",
+          [
+            46,
+            238,
+            224,
+            215
+          ]
+        ]
+      ],
+      "zoom": 1.16,
+      "accent": [
+        80,
+        210,
+        120
+      ]
+    },
+    {
+      "fast_chain": [
+        "e1f2",
+        "f6e4",
+        "f2e3",
+        "d8h4"
+      ],
+      "narration": "King takes, knight takes e4 check, queen h4.",
+      "eval_frac": 0.588,
+      "eval_txt": "+0.7",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": null,
+      "label": "7... Qh4 | KING HUNT BEGINS",
+      "focus_sq": "h4",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        195,
+        50
+      ]
+    },
+    {
+      "uci": "f7h8",
+      "badge": "??",
+      "narration": "White takes your rook. Mate in four.",
+      "eval_frac": 0.05,
+      "eval_txt": "M4",
+      "top_mat": "+7",
+      "bot_mat": "",
+      "label": "8. Nxh8?? | FORCED MATE IN 4",
+      "focus_sq": "h8",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        235,
+        75,
+        75
+      ]
+    },
+    {
+      "fast_chain": [
+        "h4f4",
+        "e3e2",
+        "f4f2",
+        "e2d3",
+        "e4c5",
+        "d3c3"
+      ],
+      "narration": "Here it comes... endless checks drag White to c3.",
+      "eval_frac": 0.05,
+      "eval_txt": "-9.9",
+      "top_mat": "+7",
+      "bot_mat": "",
+      "badge": null,
+      "label": "10... Nc5+ | NO ESCAPE",
+      "focus_sq": "c3",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        140,
+        50
+      ]
+    },
+    {
+      "uci": "f2d4",
+      "badge": "#",
+      "narration": "Brutal. Queen d4, checkmate! Would you take that rook?",
+      "eval_frac": 0.02,
+      "eval_txt": "0-1",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "label": "11... Qd4# | CHECKMATE 0-1",
+      "focus_sq": "d4",
+      "arrows": [
+        [
+          "d4",
+          "c3",
+          [
+            255,
+            208,
+            60,
+            228
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        80,
+        210,
+        120
+      ]
+    }
+  ],
+  "format_badge": "OPENING TRAP",
+  "caption": "Taking the free rook on h8 is the greediest blunder in chess.\n\nComment your ELO if you'd sacrifice the bishop on f2!\n\nFollow @prim.echess\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #chesstraps #traxler #chessopening #chessreels",
+  "shorts_title": "85% Fall For This Traxler Bishop Trap"
+}

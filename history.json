@@ -36,10 +36,10 @@
     "Punish Greedy Nxd5?? in the Queen's Gambit (Elephant Trap)",
     "The Legendary Noah's Ark Trap",
     "What If Mikhail Tal Played Magnus Carlsen (The Ryder Gambit Queen Sac)",
-    "How to Punish Automatic Castling (Greek Gift Mate)"
+    "How to Punish Automatic Castling (Greek Gift Mate)",
+    "The Deadly Traxler Counterattack Trap"
   ],
   "recent_formats": [
-    "TACTICAL_PUZZLE",
     "OPENING_TRAP",
     "OPENING_TRAP",
     "BLUNDER_PUNISH",
@@ -68,7 +68,8 @@
     "BLUNDER_PUNISH",
     "OPENING_TRAP",
     "GM_LEGEND",
-    "BLUNDER_PUNISH"
+    "BLUNDER_PUNISH",
+    "OPENING_TRAP"
   ],
   "used_signatures": [
     {
@@ -270,6 +271,14 @@
       "tail_uci": "h7h8 f8e7 h8g7",
       "head_uci": "e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 e4e5 f6d7",
       "full_uci": "e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 e4e5 f6d7 g1f3 c7c5 d4c5 f8c5 f1d3 e8g8 d3h7 g8h7 f3g5 h7g8 d1h5 f8e8 h5f7 g8h8 f7h5 h8g8 h5h7 g8f8 h7h8 f8e7 h8g7"
+    },
+    {
+      "title": "The Deadly Traxler Counterattack Trap",
+      "opening_key": "traxler",
+      "final_board_fen": "r1b1k2N/pppp2pp/2n5/2n1p3/2Bq4/2K5/PPPP2PP/RNBQ3R",
+      "tail_uci": "e4c5 d3c3 f2d4",
+      "head_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 f8c5",
+      "full_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 f8c5 g5f7 c5f2 e1f2 f6e4 f2e3 d8h4 f7h8 h4f4 e3e2 f4f2 e2d3 e4c5 d3c3 f2d4"
     }
   ]
 }
