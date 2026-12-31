@@ -11,6 +11,7 @@ OUTPUT_DIR.mkdir(exist_ok=True)
 def main():
     ep_json = OUTPUT_DIR / "current_episode.json"
     out_mp4 = OUTPUT_DIR / "daily_reel.mp4"
+    (OUTPUT_DIR / ".fish_circuit_open").unlink(missing_ok=True)
 
     print("1/2 Generating & verifying original chess episode...")
     ep = generate_episode(ep_json)

@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
+import shutil
 import subprocess
 import tempfile
 import wave
@@ -24,6 +26,23 @@ W, H, FPS = 1080, 1920, 60
 ACC = (38, 194, 163)
 RED = (230, 33, 23)
 IG = [(254, 218, 117), (250, 126, 30), (214, 41, 118), (150, 47, 191), (79, 91, 213)]
+
+
+def _find_media_bin(name: str) -> str:
+    p = shutil.which(name)
+    if p:
+        return p
+    winget_root = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Packages"
+    if winget_root.exists():
+        exe = f"{name}.exe" if os.name == "nt" else name
+        matches = list(winget_root.glob(f"Gyan.FFmpeg*/*/bin/{exe}"))
+        if matches:
+            return str(matches[0])
+    return name
+
+
+FFMPEG_BIN = _find_media_bin("ffmpeg")
+FFPROBE_BIN = _find_media_bin("ffprobe")
 
 
 def font(size, w="Black"):
@@ -200,7 +219,7 @@ def click_wav(path: Path, at: float, total: float, sr=44100):
 
 
 def duration(p: Path) -> float:
-    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)],
+    out = subprocess.run([FFPROBE_BIN, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)],
                          capture_output=True, text=True, check=True).stdout
     return float(out.strip())
 
@@ -217,7 +236,7 @@ def add_cta(src: Path, dst: Path, kind: str, secs: float = 2.6) -> Path:
             frame(kind, i / FPS, secs, avatar).save(td / f"f{i:04d}.png", compress_level=1)
         click = td / "click.wav"
         click_wav(click, 1.25, secs)
-        cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(src),
+        cmd = [FFMPEG_BIN, "-v", "error", "-y", "-i", str(src),
                "-framerate", str(FPS), "-i", str(td / "f%04d.png"), "-i", str(click),
                "-filter_complex",
                f"[1:v]setpts=PTS+{start:.3f}/TB[ov];[0:v][ov]overlay=0:0:eof_action=pass[v];"

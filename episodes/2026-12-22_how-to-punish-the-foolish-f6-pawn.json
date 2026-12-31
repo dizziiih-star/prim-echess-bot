@@ -9,10 +9,6 @@
   "steps": [
     {
       "is_cold_open": true,
-      "fen": "rnbq2nr/ppppb1kp/8/5QP1/2BPP3/8/PPP2PP1/RNB1K2R w KQ - 1 11",
-      "uci": "f5f7",
-      "san": "Qf7#",
-      "commentary": "Defending e5 with f6? Punish this amateur blunder with a brutal checkmate!",
       "accent": [
         255,
         180,

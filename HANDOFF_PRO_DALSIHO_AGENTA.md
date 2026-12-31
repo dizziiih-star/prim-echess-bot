@@ -1,5 +1,5 @@
 # Handoff pro dalšího agenta – Prime Chess (@prim.echess)
-Aktualizováno 20. 12. 2026. Uživatel píše česky, odpovídej česky. Chce krátké zprávy, rychlé výsledky a preview dřív, než se cokoli pustí naostro.
+Aktualizováno 31. 12. 2026. Uživatel píše česky, odpovídej česky. Chce krátké zprávy, rychlé výsledky a preview dřív, než se cokoli pustí naostro.
 
 ## 1. Co projekt je
 Automat na šachové Shorts/Reels: Instagram, YouTube Shorts a TikTok (TikTok je teď rozbitý). Monetizace: týdenní placený PDF sešit (3 USD) na Gumroadu a web s nabídkou.
@@ -86,3 +86,26 @@ B) **Šipky – předělat animace, časování a logiku („blikají, dělají 
 - Logika: šipky generuje Gemini (`generate_episode.py`, sanitizace ř. ~640–656 `clean_arrows`). Validovat přes python-chess na pozici PO tahu kroku: šipka musí být legální tah/útok figury stojící na startovním poli (nebo hrozba Stockfish best move), jinak zahodit; ideálně šipky generovat deterministicky ze Stockfishe (best move / hrozba soupeře) místo z Gemini. Barvy: hrozba červená, náš nápad tyrkys.
 - Po úpravě: lokálně vyrenderovat preview z `episodes/*.json` (bez publikace), zkontrolovat snímky, ukázat uživateli, teprve pak commit.
 C) Zbytek TODO viz sekce 6 (GM pilíř skutečné partie, longform rework, TikTok token, kontrola nedělního sešitu).
+
+## 9. Aktualizace 31. 12. 2026 – Kompletní audit & oprava všech pipeline chyb (AKTUÁLNÍ STAV)
+Hotovo:
+1. **Opraven 45m zásek Fish Audio TTS (`render_publish_reel.py`, `add_promo.py`, `run_daily.py`):**
+   - Model `s3-pro-free` byl u Fish Audio vyřazen a visel 60 s na každém requestu (celkem ~36 minut mrtvého čekání → GitHub Actions `45m` cancel 31. 12.).
+   - Přepnuto na aktuální bezplatný model **`s2.1-pro-free`** (~1.3 s odezva), přidána automatická detekce případné budoucí změny free modelu z HTTP 402 hlášky, timeout snížen na `12 s` (max 2 pokusy) a zaveden sdílený circuit-breaker (`output/.fish_circuit_open`), který při výpadku Fish okamžitě přepne zbytek videa i všechny 3 `add_promo.py` běhy na `edge-tts` (< 15 s místo 36 min).
+2. **Opraven generátor epizod, modely a reálné GM partie (`generate_episode.py`):**
+   - Aktualizována kaskáda modelů pro prosinec 2026 (`gemini-4-neon`, `gemini-4-carbon`, `gemini-helium`, `gemini-4-hydrogen` — opraven překlep `gemini-hydrogen` → 404 a odstraněny zastaralé `gemini-2.5-*`).
+   - Přidána automatická oprava matového závěru přes Stockfish, pokud AI po ≥ 6 legálních půltazích v jasně vyhrané matové pozici splete poslední tah.
+   - Z kroků bez tahů (`is_cold_open`, `is_vs_intro`, `is_puzzle_prompt`) se striktně čistí zbloudilé `uci`/`fast_chain`/`fen`/`arrows` klíče (vyčištěn i archivní `2026-12-22_how-to-punish-the-foolish-f6-pawn.json`).
+   - Pilíř `GM_LEGEND` přepsán na **100% skutečné historické velmistrovské partie** s podporou reálných soupeřů, roku a turnaje (`white_player_custom` / `black_player_custom`, např. Carlsen vs. Sipke Ernst 2004, Fischer vs. Myagmarsuren 1967, Tal vs. Tringov 1964 — žádné vymyšlené amatérské „What If Magnus vs Hikaru" chyby).
+   - Rozšířena záložní banka `VERIFIED_EPISODE_BANK` na 13 Stockfishem ověřených partií + bezpečný neduplikátní fallback při výpadku Gemini API.
+3. **Opravena animace proměny pěšce a taktických šipek (`render_publish_reel.py`, `generate_episode.py`):**
+   - **Proměna pěšce (`A`):** Pěšec se při `mv.promotion` v `t_move >= 0.54` plynule (s pružinovým popem) mění na novou figuru (jezdec/dáma) a po dopadu (`t_move >= 0.999`) už nikdy nezůstane vykreslený jako pěšec.
+   - **Taktické šipky (`B`):** Odstraněno dvojité naskočení/probliknutí šipek při aktivaci odznaku `!!`/`#` (monotónní `arrow_progress` + jemný fade-out na konci kroku). Všechny šipky se geometricky validují přes `python-chess` (`board.attacks` + 1-blocker X-ray vazba) a na `#`/`!!` tazích se deterministicky doplňují reálné útočné/matové šipky (zlatá = mat, tyrkysová = náš útok/vazba, červená = hrozba/napadená figura).
+4. **Opraven nedělní PDF sešit (`weekly_drop.py`, `weekly_auto.py`, `weekly_workbook.yml`, `.gitignore`):**
+   - Opraven pád nedělního běhu 27. 12. (`is_cold_open` krok s `uci`) i pád PGN exportu na pozicích začínajících z `initial_fen` (`game.setup(board)` — nyní prochází **26/26** archivovaných epizod).
+   - Adaptivní velikost SVG šachovnic na stranách 3–4 (zabraňuje přetečení přes 5 stran A4), `--no-sandbox` pro headless Chrome na Ubuntu CI a ochrana placeného PDF před veřejným stažením z GitHub Actions artefaktů poté, co se repozitář stal public.
+   - Do `.gitignore` přidány `backups/`, `site-repo/` a `longform/`.
+
+Zbývá do budoucna (čeká na uživatele / další fázi):
+- **TikTok OAuth (`invalid_grant`):** vyžaduje nové interaktivní přihlášení v prohlížeči a uložení nového `TIKTOK_REFRESH_TOKEN` do GitHub Secrets.
+- **Longform 16:9 videa (`longform/`):** samostatný budoucí projekt na přání uživatele.

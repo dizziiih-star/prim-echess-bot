@@ -32,15 +32,19 @@ EPISODES = ROOT / "episodes"
 DROPS = ROOT / "drops"
 PUBLISHED = DROPS / "published.json"
 GEMINI_MODELS = [
-    "gemini-3.8-flash",
     "gemini-helium",
-    "gemini-hydrogen",
-    "gemini-3.6-flash",
+    "gemini-4-neon",
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
 ]
-PLAYER_NAMES = ["Mikhail Tal", "Magnus Carlsen", "Hikaru Nakamura", "Bobby Fischer", "Witty Alien", "Horatio Caro",
-                "Tal", "Magnus", "Carlsen", "Hikaru", "Nakamura", "Fischer", "Bobby"]
+PLAYER_NAMES = [
+    "Mikhail Tal", "Magnus Carlsen", "Hikaru Nakamura", "Bobby Fischer", "Witty Alien", "Horatio Caro",
+    "Paul Morphy", "Sipke Ernst", "Georgi Tringov", "Myagmarsuren", "Sergey Karjakin", "Boris Spassky",
+    "Bent Larsen", "Samuel Reshevsky", "Reuben Fine",
+    "Tal", "Magnus", "Carlsen", "Hikaru", "Nakamura", "Fischer", "Bobby", "Morphy", "Ernst", "Tringov", "Karjakin",
+]
 SAN_RE = re.compile(r"\b(?:O-O(?:-O)?|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8]|[a-h][1-8](?:=[QRBN])?)[+#]?")
 
 
@@ -49,50 +53,80 @@ def load_published() -> dict:
     return json.loads(PUBLISHED.read_text(encoding="utf-8")) if PUBLISHED.exists() else {"episodes": [], "drops": []}
 
 
-def pick_episode(days: int = 7) -> Path:
+def pick_episodes(days: int = 7) -> list[Path]:
     used = set(load_published()["episodes"])
     today = dt.date.today()
-    cands = []
-    for p in sorted(EPISODES.glob("*.json")):
-        if p.name in used:
-            continue
-        try:
-            d = dt.date.fromisoformat(p.name[:10])
-        except ValueError:
-            continue
-        if (today - d).days > days:
-            continue
-        ep = json.loads(p.read_text(encoding="utf-8"))
-        moves = sum(len(s.get("fast_chain") or []) + bool(s.get("uci")) for s in ep.get("steps", []))
-        # opening traps make the best workbooks (a full line from move 1); puzzles from a FEN are weaker
-        score = {"OPENING_TRAP": 3, "BLUNDER_PUNISH": 3, "GM_LEGEND": 2, "TACTICAL_PUZZLE": 1}.get(ep.get("format"), 2)
-        score += 1 if not ep.get("initial_fen") else 0
-        score += min(moves, 24) / 24
-        cands.append((score, p.name, p))
-    if not cands:
-        sys.exit(f"No unused episode from the last {days} days in {EPISODES}")
-    cands.sort(reverse=True)
-    return cands[0][2]
+    for window in dict.fromkeys([days, 14, 30, 365]):
+        cands = []
+        for p in sorted(EPISODES.glob("*.json")):
+            if p.name in used:
+                continue
+            try:
+                d = dt.date.fromisoformat(p.name[:10])
+            except ValueError:
+                continue
+            if (today - d).days > window:
+                continue
+            try:
+                ep = json.loads(p.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            move_steps = [
+                s for s in ep.get("steps", [])
+                if not (s.get("is_cold_open") or s.get("is_vs_intro") or s.get("is_puzzle_prompt"))
+            ]
+            moves = sum(len(s.get("fast_chain") or []) + (1 if (not s.get("fast_chain") and s.get("uci")) else 0) for s in move_steps)
+            if moves == 0:
+                continue
+            # opening traps make the best workbooks (a full line from move 1); puzzles from a FEN are weaker
+            score = {"OPENING_TRAP": 3, "BLUNDER_PUNISH": 3, "GM_LEGEND": 2, "TACTICAL_PUZZLE": 1}.get(ep.get("format"), 2)
+            score += 1 if not ep.get("initial_fen") else 0
+            score += min(moves, 24) / 24
+            cands.append((score, p.name, p))
+        if cands:
+            cands.sort(reverse=True)
+            return [c[2] for c in cands]
+    sys.exit(f"No unused episode found in {EPISODES}")
+
+
+def pick_episode(days: int = 7) -> Path:
+    return pick_episodes(days)[0]
+
+
+def _collect_episode_names(ep: dict | None = None) -> list[str]:
+    names = list(PLAYER_NAMES)
+    if isinstance(ep, dict):
+        for k in ("white_player_custom", "black_player_custom"):
+            cust = ep.get(k)
+            if isinstance(cust, dict) and cust.get("name"):
+                raw = re.sub(r"^(?:GM|IM|FM|WGM)\s+", "", str(cust["name"]).strip(), flags=re.I)
+                if raw:
+                    names.insert(0, raw)
+                    parts = [pt for pt in raw.split() if len(pt) >= 3 and not pt.endswith(".")]
+                    names.extend(parts)
+    # Longest phrases first so "Magnus Carlsen" is replaced before "Magnus"
+    return sorted(set(names), key=len, reverse=True)
 
 
 # ----------------------------------------------------------------- facts for the writer
 def facts(ep: dict, a: dict) -> dict:
+    extra_names = _collect_episode_names(ep)
     return {
-        "video_title": ep["title"],
+        "video_title": strip_names(ep["title"], extra_names),
         "hero_side": ep.get("hero_side", "white"),
         "steps": [{"n": i + 1, "move": s["label"], "eval_after": s["eval"], "engine_best": s["best"],
                    "next_move": (a["steps"][i + 1]["label"] if i + 1 < len(a["steps"]) else ""),
-                   "video_text": strip_names(s["narration"])} for i, s in enumerate(a["steps"])],
+                   "video_text": strip_names(s["narration"], extra_names)} for i, s in enumerate(a["steps"])],
         "decisive_mistake": {"move": a["blunder"]["label"], "eval": a["blunder"]["eval"],
                              "better_moves": [f"{r['san']} ({r['eval']}): {r['line']}" for r in a["refutation"]]},
         "pgn": a["pgn"],
     }
 
 
-def strip_names(s: str) -> str:
-    for n in PLAYER_NAMES:
-        s = re.sub(rf"\b{re.escape(n)}'s\b", "the attacker's", s)
-        s = re.sub(rf"\b{re.escape(n)}\b", "the player", s)
+def strip_names(s: str, names_list: list[str] | None = None) -> str:
+    for n in (names_list or _collect_episode_names()):
+        s = re.sub(rf"\b{re.escape(n)}'s\b", "the attacker's", s, flags=re.I)
+        s = re.sub(rf"\b{re.escape(n)}\b", "the player", s, flags=re.I)
     return s
 
 
@@ -143,8 +177,14 @@ def gemini_meta(f: dict) -> dict:
 
 def fallback_meta(f: dict) -> dict:
     b = f["decisive_mistake"]
+    clean_t = re.sub(r"^What If .*?\((.*?)\)$", r"\1", f["video_title"]).strip()
+    clean_t = re.sub(r"^(?:13-Year-Old\s+)?the attacker's\s+", "The ", clean_t, flags=re.I)
+    clean_t = re.sub(r"\bthe player\b", "Master", clean_t, flags=re.I)
+    clean_t = strip_names(clean_t)[:60].strip(" -:")
+    if not clean_t:
+        clean_t = "Tactical Checkmate Study"
     return {
-        "title": re.sub(r"^What If .*?(The .*)$", r"\1", f["video_title"])[:60],
+        "title": clean_t,
         "subtitle": f"{f['steps'][-1]['move']} - the full line, engine-checked",
         "anatomy": f"The decisive mistake is {b['move']} (Stockfish {b['eval']}). Study the position before it and compare with the better moves on page 2.",
         "tips": ["Before every move, list the opponent's checks, captures and threats.",
@@ -224,11 +264,26 @@ def main():
     ap.add_argument("--no-record", action="store_true", help="do not write drops/published.json")
     args = ap.parse_args()
 
-    ep_path = Path(args.episode) if args.episode else pick_episode(args.days)
-    ep = json.loads(ep_path.read_text(encoding="utf-8"))
+    cand_paths = [Path(args.episode)] if args.episode else pick_episodes(args.days)
+    ep_path = None
+    ep = None
+    a = None
+    last_ep_err = None
+    for cp in cand_paths:
+        try:
+            cand_ep = json.loads(cp.read_text(encoding="utf-8"))
+            brill = {i for i, s in enumerate(cand_ep["steps"]) if s.get("badge") in ("!!", "BRILLIANT")}
+            a = W.analyse_episode(cand_ep, args.depth, brill)
+            ep_path, ep = cp, cand_ep
+            break
+        except Exception as exc:
+            last_ep_err = exc
+            print(f"   skipping candidate {cp.name}: {exc}")
+            if args.episode:
+                raise
+    if ep is None or ep_path is None or a is None:
+        sys.exit(f"All candidate episodes failed engine analysis: {last_ep_err}")
     print(f"[1/5] episode: {ep_path.name}")
-    brill = {i for i, s in enumerate(ep["steps"]) if s.get("badge") == "BRILLIANT"}
-    a = W.analyse_episode(ep, args.depth, brill)
     f = facts(ep, a)
 
     print("[2/5] texts …")
@@ -250,9 +305,10 @@ def main():
             sys.exit(f"Fallback text failed validation: {errs}")
 
     # narration on PDF = writer's explanation (names stripped), never the video's dramatised line
+    ep_names = _collect_episode_names(ep)
     narr = {int(k): v for k, v in meta.pop("narrations", {}).items()}
     for i, s in enumerate(a["steps"]):
-        s["narration"] = narr.get(i + 1) or strip_names(s["narration"])
+        s["narration"] = narr.get(i + 1) or strip_names(s["narration"], ep_names)
     # coach tips are keyed by step number n (1-based) -> weekly_drop keys them by episode idx
     coach = {a["steps"][int(k) - 1]["idx"]: v for k, v in meta.get("coach_tips", {}).items()
              if str(k).isdigit() and 1 <= int(k) <= len(a["steps"])}

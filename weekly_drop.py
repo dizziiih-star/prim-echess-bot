@@ -71,11 +71,28 @@ def classify(loss_cp: int, best_cp: int, played_cp: int, is_best: bool, mate_now
     return "" if not is_best else "!"
 
 
+def _parse_move_any(board: chess.Board, tok: str) -> chess.Move:
+    tok = str(tok).strip()
+    try:
+        mv = chess.Move.from_uci(tok)
+        if mv in board.legal_moves:
+            return mv
+    except ValueError:
+        pass
+    try:
+        return board.parse_san(tok)
+    except ValueError as exc:
+        raise ValueError(f"Illegal move {tok} in {board.fen()}") from exc
+
+
 def analyse_episode(ep: dict, depth: int, brilliant_hint: set[int]) -> dict:
     if not STOCKFISH.exists():
         sys.exit(f"Stockfish not found: {STOCKFISH}")
-    board = chess.Board(ep.get("initial_fen") or chess.STARTING_FEN)
+    init_fen = ep.get("initial_fen")
+    board = chess.Board(init_fen or chess.STARTING_FEN)
     game = chess.pgn.Game()
+    if init_fen:
+        game.setup(board)
     game.headers.update({"Event": ep["title"], "Site": "Prime Chess", "White": ep.get("white_player", "?"),
                          "Black": ep.get("black_player", "?")})
     node = game
@@ -83,14 +100,19 @@ def analyse_episode(ep: dict, depth: int, brilliant_hint: set[int]) -> dict:
     with chess.engine.SimpleEngine.popen_uci(str(STOCKFISH)) as eng:
         lim = chess.engine.Limit(depth=depth)
         for idx, st in enumerate(ep["steps"]):
-            ucis = list(st.get("fast_chain") or []) + ([st["uci"]] if st.get("uci") else [])
-            if not ucis:
+            if st.get("is_cold_open") or st.get("is_vs_intro") or st.get("is_puzzle_prompt"):
                 continue
-            for k, u in enumerate(ucis):
-                mv = chess.Move.from_uci(u)
-                if mv not in board.legal_moves:
-                    raise ValueError(f"Illegal move {u} in step {idx}: {board.fen()}")
-                is_key = k == len(ucis) - 1
+            raw_tokens = list(st["fast_chain"]) if st.get("fast_chain") else ([st["uci"]] if st.get("uci") else [])
+            if not raw_tokens:
+                continue
+            ucis: list[str] = []
+            for k, u in enumerate(raw_tokens):
+                try:
+                    mv = _parse_move_any(board, u)
+                except ValueError as exc:
+                    raise ValueError(f"Illegal move {u} in step {idx}: {board.fen()}") from exc
+                ucis.append(mv.uci())
+                is_key = k == len(raw_tokens) - 1
                 if is_key:
                     before = board.copy()
                     mover_white = board.turn == chess.WHITE
@@ -130,11 +152,20 @@ def analyse_episode(ep: dict, depth: int, brilliant_hint: set[int]) -> dict:
         holdable = [s for s in steps if s["loss_cp"] >= 250 and s["best_cp"] > -300]
         blunder = holdable[0] if holdable else max(steps, key=lambda s: s["loss_cp"])
         prev = chess.Board(blunder["fen_before"])
-        top = eng.analyse(prev, lim, multipv=3)
-        refut = [{"san": prev.san(i["pv"][0]), "eval": fmt_eval(i),
-                  "line": prev.variation_san(i["pv"][:6])} for i in top]
+        top = eng.analyse(prev, lim, multipv=4)
+        refut = [
+            {"san": prev.san(i["pv"][0]), "eval": fmt_eval(i), "line": prev.variation_san(i["pv"][:6])}
+            for i in top
+            if i.get("pv") and i["pv"][0].uci() != blunder["move"]
+        ][:3]
+        if not refut and top:
+            refut = [{"san": prev.san(top[0]["pv"][0]), "eval": fmt_eval(top[0]), "line": prev.variation_san(top[0]["pv"][:6])}]
     game.headers["Result"] = board.result() if board.is_game_over() else "*"
-    return {"steps": steps, "pgn": str(game).split("\n\n", 1)[1].strip(), "game": game,
+    exporter = chess.pgn.StringExporter(headers=False, variations=False, comments=False)
+    movetext = game.accept(exporter).strip()
+    if init_fen:
+        movetext = f'[FEN "{init_fen}"]\n{movetext}'
+    return {"steps": steps, "pgn": movetext, "game": game,
             "blunder": blunder, "refutation": refut, "final_fen": board.fen()}
 
 
@@ -164,6 +195,11 @@ def e(s: str) -> str:
 def build_html(ep: dict, a: dict, meta: dict) -> str:
     flipped = ep.get("hero_side") == "black"
     st = a["steps"]
+    half = (len(st) + 1) // 2
+    max_per_page = max(len(st[:half]), len(st[half:]))
+    step_mm = 35 if max_per_page >= 5 else (42 if max_per_page == 4 else 50)
+    step_pad = "2.6mm 3.6mm" if max_per_page >= 4 else "4mm"
+    step_mb = "2.4mm" if max_per_page >= 4 else "3.5mm"
     key = meta["key_step"]
     FONT = (Path(__file__).parent / "assets" / "fonts").resolve().as_uri()
     css = f"""
@@ -187,8 +223,8 @@ def build_html(ep: dict, a: dict, meta: dict) -> str:
     .card {{ background:linear-gradient(180deg,#121722,{CARD}); border:1px solid #1C2230; border-radius:12px; padding:4mm; margin-bottom:3.5mm }}
     .muted {{ color:#8A93A3 }}
     .grid2 {{ display:grid; grid-template-columns:1fr 1fr; gap:4mm }}
-    .step {{ display:grid; grid-template-columns:50mm 1fr; gap:5mm; align-items:start; position:relative }}
-    .step svg {{ width:50mm; height:50mm; border-radius:6px; box-shadow:0 2mm 5mm #0008 }}
+    .step {{ display:grid; grid-template-columns:{step_mm}mm 1fr; gap:4.5mm; align-items:start; position:relative; padding:{step_pad}; margin-bottom:{step_mb} }}
+    .step svg {{ width:{step_mm}mm; height:{step_mm}mm; border-radius:6px; box-shadow:0 2mm 5mm #0008 }}
     .num {{ position:absolute; top:-2.5mm; left:-2.5mm; width:8mm; height:8mm; border-radius:50%; background:{ACC}; color:{BG};
             font:900 10pt/8mm Mont,sans-serif; text-align:center }}
     .ann {{ display:inline-block; padding:0.4mm 2.6mm; border-radius:20px; font:800 9pt Mont,sans-serif; vertical-align:2px }}
@@ -285,7 +321,7 @@ def find_browser() -> str:
 
 def html_to_pdf(html_path: Path, pdf_path: Path) -> None:
     pdf_path.unlink(missing_ok=True)
-    subprocess.run([find_browser(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+    subprocess.run([find_browser(), "--headless=new", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer",
                     f"--print-to-pdf={pdf_path}", html_path.resolve().as_uri()], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
     if not pdf_path.exists() or pdf_path.stat().st_size < 10_000:
@@ -348,7 +384,7 @@ def main():
 
     ep = json.loads(Path(args.episode).read_text(encoding="utf-8"))
     meta = json.loads(Path(args.meta).read_text(encoding="utf-8")) if args.meta else {}
-    brill = {i for i, s in enumerate(ep["steps"]) if s.get("badge") == "BRILLIANT"}
+    brill = {i for i, s in enumerate(ep["steps"]) if s.get("badge") in ("!!", "BRILLIANT")}
     print(f"[1/4] Stockfish depth {args.depth} …")
     a = analyse_episode(ep, args.depth, brill)
     for s in a["steps"]:

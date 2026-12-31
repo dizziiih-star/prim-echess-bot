@@ -35,7 +35,7 @@ def art(meta_path, out_dir):
     for name, html, (w, h) in [("cover", cover, (1280, 720)), ("thumbnail", thumb, (600, 600))]:
         hp = out / f"{name}.html"; hp.write_text(html, encoding="utf-8")
         png = out / f"{name}.png"
-        subprocess.run([W.find_browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars",
+        subprocess.run([W.find_browser(), "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
                         f"--window-size={w},{h}", f"--screenshot={png.resolve()}", hp.resolve().as_uri()],
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
         hp.unlink()

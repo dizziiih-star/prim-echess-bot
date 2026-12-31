@@ -58,13 +58,6 @@ jobs:
             python weekly_auto.py $ARGS
           fi
 
-      - name: Upload workbook as artifact (private, download from the run page)
-        uses: actions/upload-artifact@v4
-        with:
-          name: workbook-${{ steps.build.outputs.slug }}
-          path: drops/gumroad/${{ steps.build.outputs.slug }}/
-          retention-days: 90
-
       - name: Upload to Gumroad (publish, fall back to draft)
         id: gumroad
         if: ${{ github.event.inputs.test != 'true' }}
@@ -78,6 +71,24 @@ jobs:
           else
             echo "No GUMROAD_ACCESS_TOKEN — skipping."
           fi
+
+      - name: Upload workbook art artifact (excludes paid PDF on public repo when uploaded to Gumroad)
+        if: ${{ steps.gumroad.outputs.gumroad_url != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: workbook-art-${{ steps.build.outputs.slug }}
+          path: |
+            drops/gumroad/${{ steps.build.outputs.slug }}/
+            !drops/gumroad/${{ steps.build.outputs.slug }}/*.pdf
+          retention-days: 90
+
+      - name: Upload fallback workbook bundle (only when Gumroad upload was skipped or test run)
+        if: ${{ steps.gumroad.outputs.gumroad_url == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: workbook-${{ steps.build.outputs.slug }}
+          path: drops/gumroad/${{ steps.build.outputs.slug }}/
+          retention-days: 14
 
       - name: Add workbook to website (primechess.github.io)
         if: ${{ github.event.inputs.test != 'true' && steps.gumroad.outputs.gumroad_url != '' }}

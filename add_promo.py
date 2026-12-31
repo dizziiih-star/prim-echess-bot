@@ -12,10 +12,13 @@ import os
 
 import argparse
 import asyncio
+import hashlib
 import json
 import math
+import shutil
 import subprocess
 import tempfile
+import time
 import wave
 from pathlib import Path
 
@@ -24,9 +27,28 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent
 FONTS = ROOT / "assets" / "fonts"
+CACHE_DIR = ROOT / "output" / "temp_cache_v6"
+FISH_CIRCUIT_FILE = ROOT / "output" / ".fish_circuit_open"
 W, H, FPS = 1080, 1920, 60
 ACC = (38, 194, 163)
 GOLD = (255, 196, 61)
+
+
+def _find_media_bin(name: str) -> str:
+    p = shutil.which(name)
+    if p:
+        return p
+    winget_root = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Packages"
+    if winget_root.exists():
+        exe = f"{name}.exe" if os.name == "nt" else name
+        matches = list(winget_root.glob(f"Gyan.FFmpeg*/*/bin/{exe}"))
+        if matches:
+            return str(matches[0])
+    return name
+
+
+FFMPEG_BIN = _find_media_bin("ffmpeg")
+FFPROBE_BIN = _find_media_bin("ffprobe")
 
 LINES = {
     "ig": ("LINK IN BIO", "Want to get better at chess? Grab this week's workbook. Link's in my bio."),
@@ -53,7 +75,7 @@ def ease_out(t):
 
 
 def duration(p: Path) -> float:
-    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)],
+    out = subprocess.run([FFPROBE_BIN, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)],
                          capture_output=True, text=True, check=True).stdout
     return float(out.strip())
 
@@ -187,25 +209,58 @@ def whoosh_wav(path: Path, total: float, sr=44100):
         w.writeframes(pcm.tobytes())
 
 
-def fish_tts(text: str, out_mp3: Path) -> bool:
-    key = os.environ.get("FISH_API_KEY")
-    if not key:
+def _is_fish_circuit_open() -> bool:
+    try:
+        return FISH_CIRCUIT_FILE.exists() and (time.time() - FISH_CIRCUIT_FILE.stat().st_mtime) < 1200
+    except OSError:
         return False
-    import json, urllib.request
+
+
+def _trip_fish_circuit() -> None:
+    try:
+        FISH_CIRCUIT_FILE.parent.mkdir(parents=True, exist_ok=True)
+        FISH_CIRCUIT_FILE.write_text(str(int(time.time())), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def fish_tts(text: str, out_mp3: Path) -> bool:
+    key = os.environ.get("FISH_API_KEY", "").strip()
+    if not key or _is_fish_circuit_open():
+        return False
+    import re as _re, urllib.error, urllib.request
     voice_id = os.environ.get("FISH_VOICE_ID", "802e3bc2b27e49c2995d23ef70e6ac89")
-    body = json.dumps({"text": text, "reference_id": voice_id, "format": "mp3"}).encode()
-    for attempt in range(3):
+    model_name = os.environ.get("FISH_MODEL", "s2.1-pro-free")
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cdig = hashlib.md5(f"promo_fish:{voice_id}:{model_name}:{text}".encode("utf-8")).hexdigest()[:14]
+    cached_mp3 = CACHE_DIR / f"promo_fish_{cdig}.mp3"
+    if cached_mp3.exists() and cached_mp3.stat().st_size > 2000:
+        out_mp3.write_bytes(cached_mp3.read_bytes())
+        return True
+
+    body = json.dumps({"text": text, "reference_id": voice_id, "format": "mp3"}).encode("utf-8")
+    for attempt in range(2):
         try:
             req = urllib.request.Request("https://api.fish.audio/v1/tts", data=body, headers={
                 "Authorization": "Bearer " + key, "Content-Type": "application/json",
-                "model": os.environ.get("FISH_MODEL", "s3-pro-free")})
-            data = urllib.request.urlopen(req, timeout=60).read()
+                "model": model_name})
+            data = urllib.request.urlopen(req, timeout=12).read()
             if len(data) > 2000:
+                cached_mp3.write_bytes(data)
                 out_mp3.write_bytes(data)
                 return True
+        except urllib.error.HTTPError as he:
+            err_body = he.read().decode("utf-8", errors="replace")
+            m_free = _re.search(r"model:\s*([a-zA-Z0-9._-]*free[a-zA-Z0-9._-]*)", err_body)
+            if he.code == 402 and m_free and m_free.group(1) != model_name:
+                model_name = m_free.group(1)
+                continue
+            print(f"Fish promo TTS HTTP {he.code}: {err_body[:160]}")
         except Exception as e:
             print("Fish promo TTS attempt failed:", e)
-        import time; time.sleep(2 + 3 * attempt)
+        if attempt == 0:
+            time.sleep(1.0)
+    _trip_fish_circuit()
     return False
 
 
@@ -214,11 +269,20 @@ def tts(text: str, out_mp3: Path) -> bool:
         return True
     try:
         import edge_tts
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        edig = hashlib.md5(f"promo_edge:GuyNeural:{text}".encode("utf-8")).hexdigest()[:14]
+        cached_edge = CACHE_DIR / f"promo_edge_{edig}.mp3"
+        if cached_edge.exists() and cached_edge.stat().st_size > 1000:
+            out_mp3.write_bytes(cached_edge.read_bytes())
+            return True
 
         async def go():
             await edge_tts.Communicate(text, "en-US-GuyNeural", rate="+8%").save(str(out_mp3))
         asyncio.run(go())
-        return out_mp3.exists() and out_mp3.stat().st_size > 1000
+        if out_mp3.exists() and out_mp3.stat().st_size > 1000:
+            cached_edge.write_bytes(out_mp3.read_bytes())
+            return True
+        return False
     except Exception as e:
         print("TTS failed, promo without voice:", e)
         return False
@@ -229,7 +293,7 @@ def add_promo(src: Path, dst: Path, platform: str, secs: float = 3.6) -> Path:
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         last = td / "last.png"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-sseof", "-0.1", "-i", str(src), "-frames:v", "1",
+        subprocess.run([FFMPEG_BIN, "-v", "error", "-y", "-sseof", "-0.1", "-i", str(src), "-frames:v", "1",
                         "-update", "1", str(last)], check=True)
         voice = td / "voice.mp3"
         has_voice = tts(LINES[platform][1], voice)
@@ -249,13 +313,13 @@ def add_promo(src: Path, dst: Path, platform: str, secs: float = 3.6) -> Path:
                     "[w][v]amix=inputs=2:duration=longest:normalize=0,apad[a]")
         else:
             amix = "[1:a]aresample=44100,apad[a]"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", amix + ";[0:v]format=yuv420p[v]",
+        subprocess.run([FFMPEG_BIN, "-v", "error", "-y", *inputs, "-filter_complex", amix + ";[0:v]format=yuv420p[v]",
                         "-map", "[v]", "-map", "[a]", "-t", f"{secs:.3f}", "-r", str(FPS),
                         "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-ar", "44100",
                         "-ac", "2", "-b:a", "192k", str(seg)], check=True)
         xf = .25
         off = max(0.0, total_src - xf)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-i", str(seg), "-filter_complex",
+        subprocess.run([FFMPEG_BIN, "-v", "error", "-y", "-i", str(src), "-i", str(seg), "-filter_complex",
                         f"[0:v]fps={FPS},format=yuv420p,settb=AVTB[a0];[1:v]fps={FPS},format=yuv420p,settb=AVTB[b0];"
                         f"[a0][b0]xfade=transition=fade:duration={xf}:offset={off:.3f}[v];"
                         f"[0:a]aresample=44100,aformat=channel_layouts=stereo[x];[1:a]aformat=channel_layouts=stereo[y];"

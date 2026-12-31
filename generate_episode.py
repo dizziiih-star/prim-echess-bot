@@ -121,15 +121,23 @@ BADGE_NORMALIZE = {
     "MATE": "#",
 }
 
-GEMINI_MODELS_CASCADE = [
-    "gemini-3.8-flash",
+GEMINI_STAGE1_MODELS = [
+    "gemini-4-neon",
+    "gemini-4-carbon",
     "gemini-helium",
-    "gemini-hydrogen",
-    "gemini-3.6-flash",
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
-    "gemini-2.5-flash-lite",
-    "gemini-2.5-flash",
+]
+
+GEMINI_MODELS_CASCADE = [
+    "gemini-helium",
+    "gemini-4-neon",
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
 ]
 
 _UNSUPPORTED_GEMINI_MODELS: set[str] = set()
@@ -195,14 +203,20 @@ def _is_daily_quota_exhausted(err_str: str) -> bool:
     return False
 
 
-def call_gemini_json(client: genai.Client, prompt: str, temperature: float = 0.85) -> dict:
+def call_gemini_json(
+    client: genai.Client,
+    prompt: str,
+    temperature: float = 0.85,
+    models_override: list[str] | None = None,
+) -> dict:
     last_err = None
+    model_list = models_override or GEMINI_MODELS_CASCADE
     backoff_schedule = (0.0, 2.5, 5.0)
     for round_idx, sleep_s in enumerate(backoff_schedule):
         if sleep_s > 0:
             time.sleep(sleep_s)
         transient_err_seen = False
-        for m_name in GEMINI_MODELS_CASCADE:
+        for m_name in model_list:
             if m_name in _UNSUPPORTED_GEMINI_MODELS or m_name in _QUOTA_EXHAUSTED_GEMINI_MODELS:
                 continue
             try:
@@ -310,6 +324,123 @@ def select_next_format(history_data: dict | None = None) -> str:
                 continue
             return cand
     return FORMAT_ROTATION_CYCLE[used_count % len(FORMAT_ROTATION_CYCLE)]
+
+
+def _strip_non_move_step_keys(step: dict) -> None:
+    """Guarantees hook/prompt steps never carry stale uci/fast_chain/fen/arrows fields into episodes/*.json."""
+    for stale_k in ("uci", "fast_chain", "fen", "san", "arrows", "commentary", *_ALT_STEP_MOVE_KEYS):
+        step.pop(stale_k, None)
+
+
+def _validate_and_enrich_arrows(
+    board: chess.Board,
+    raw_arrows,
+    uci_list: list[str],
+    hero_color: chess.Color,
+    badge: str | None,
+) -> list[list]:
+    """
+    Validates every tactical arrow against actual post-move chess geometry on `board`
+    (piece MUST exist on start square and genuinely attack or 1-blocker X-ray pin the target),
+    applies a consistent Prime Chess color palette, and auto-synthesizes crisp engine arrows on # / !! strikes.
+    """
+    if len(uci_list) >= 4 and badge not in ("!!", "??", "#"):
+        return []
+
+    GOLD = [255, 208, 60, 228]
+    CYAN = [46, 238, 224, 215]
+    RED = [242, 82, 82, 210]
+
+    last_from = chess.parse_square(uci_list[-1][0:2])
+    last_to = chess.parse_square(uci_list[-1][2:4])
+    opp_king = board.king(board.turn)
+
+    def _is_valid_tactical_ray(s_sq: int, e_sq: int) -> tuple[bool, list[int]]:
+        if s_sq == e_sq or (s_sq == last_from and e_sq == last_to):
+            return False, []
+        p = board.piece_at(s_sq)
+        if p is None:
+            return False, []
+
+        direct_attacks = board.attacks(s_sq)
+        target_p = board.piece_at(e_sq)
+        is_direct_valid = False
+        if e_sq in direct_attacks:
+            if target_p is not None or e_sq == last_to:
+                is_direct_valid = True
+            elif opp_king is not None and chess.square_distance(e_sq, opp_king) <= 1:
+                is_direct_valid = True
+
+        is_xray_pin = False
+        if not is_direct_valid and p.piece_type in (chess.BISHOP, chess.ROOK, chess.QUEEN):
+            if chess.ray(s_sq, e_sq) and target_p is not None and target_p.color != p.color:
+                if target_p.piece_type in (chess.KING, chess.QUEEN, chess.ROOK):
+                    between_occ = [sq for sq in chess.SquareSet(chess.between(s_sq, e_sq)) if board.piece_at(sq) is not None]
+                    if len(between_occ) == 1:
+                        is_xray_pin = True
+
+        if not (is_direct_valid or is_xray_pin):
+            return False, []
+
+        if board.is_checkmate() and e_sq == opp_king:
+            col = GOLD
+        elif p.color == hero_color:
+            col = GOLD if (target_p and target_p.piece_type == chess.KING and board.is_check()) else CYAN
+        else:
+            col = RED
+        return True, col
+
+    clean: list[list] = []
+    seen_pairs: set[tuple[int, int]] = set()
+    if isinstance(raw_arrows, list):
+        for arr in raw_arrows:
+            if isinstance(arr, (list, tuple)) and len(arr) >= 2:
+                try:
+                    s_a = str(arr[0]).lower().strip()
+                    e_a = str(arr[1]).lower().strip()
+                    s_sq = chess.parse_square(s_a)
+                    e_sq = chess.parse_square(e_a)
+                except ValueError:
+                    continue
+                if (s_sq, e_sq) in seen_pairs:
+                    continue
+                ok_ray, std_col = _is_valid_tactical_ray(s_sq, e_sq)
+                if ok_ray:
+                    seen_pairs.add((s_sq, e_sq))
+                    clean.append([s_a, e_a, std_col])
+                    if len(clean) >= 2:
+                        break
+
+    if not clean and (board.is_checkmate() or board.is_check() or badge in ("!!", "#")):
+        mover_color = not board.turn
+        if board.is_check() and opp_king is not None:
+            checkers = list(board.attackers(mover_color, opp_king))
+            checkers.sort(key=lambda sq: 0 if sq == last_to else 1)
+            for c_sq in checkers[:2]:
+                col = GOLD if board.is_checkmate() else (CYAN if mover_color == hero_color else RED)
+                seen_pairs.add((c_sq, opp_king))
+                clean.append([chess.square_name(c_sq), chess.square_name(opp_king), col])
+        moved_p = board.piece_at(last_to)
+        if moved_p and len(clean) < 2 and badge in ("!!", "!"):
+            high_targets = []
+            for t_sq in board.attacks(last_to):
+                tp = board.piece_at(t_sq)
+                if tp and tp.color != moved_p.color and tp.piece_type in (chess.QUEEN, chess.ROOK) and (last_to, t_sq) not in seen_pairs:
+                    high_targets.append((PIECE_VALUES.get(tp.piece_type, 0), t_sq))
+            high_targets.sort(reverse=True)
+            for _val, t_sq in high_targets[: 2 - len(clean)]:
+                seen_pairs.add((last_to, t_sq))
+                clean.append([chess.square_name(last_to), chess.square_name(t_sq), RED if moved_p.color == hero_color else CYAN])
+            if len(clean) < 2 and moved_p.piece_type in (chess.BISHOP, chess.ROOK, chess.QUEEN):
+                for e_sq, tp in board.piece_map().items():
+                    if tp.color != moved_p.color and tp.piece_type in (chess.KING, chess.QUEEN) and (last_to, e_sq) not in seen_pairs:
+                        ok_pin, pin_col = _is_valid_tactical_ray(last_to, e_sq)
+                        if ok_pin:
+                            clean.append([chess.square_name(last_to), chess.square_name(e_sq), pin_col])
+                            if len(clean) >= 2:
+                                break
+
+    return clean[:2]
 
 
 def sanitize_ascii_label(label: str) -> str:
@@ -480,8 +611,24 @@ def ensure_format_metadata(ep: dict):
     if fmt == "GM_LEGEND":
         ep["white_player"] = _coerce_player_key(ep.get("white_player"), "mikhail_tal")
         ep["black_player"] = _coerce_player_key(ep.get("black_player"), "magnus_carlsen")
-        if ep["white_player"] == ep["black_player"]:
+        if ep["white_player"] == ep["black_player"] and not (ep.get("white_player_custom") or ep.get("black_player_custom")):
             ep["black_player"] = "hikaru_nakamura" if ep["white_player"] != "hikaru_nakamura" else "bobby_fischer"
+        for side_k, def_piece in (("white_player_custom", "wK"), ("black_player_custom", "bK")):
+            cust = ep.get(side_k)
+            if isinstance(cust, dict) and cust.get("name"):
+                tc = cust.get("tag_color")
+                if not (isinstance(tc, list) and len(tc) == 3 and all(isinstance(x, (int, float)) for x in tc)):
+                    tc = [235, 185, 80]
+                ep[side_k] = {
+                    "name": sanitize_ascii_label(cust.get("name", "Grandmaster"))[:22],
+                    "tag": sanitize_ascii_label(cust.get("tag", "GM"))[:10],
+                    "tag_color": [int(x) for x in tc],
+                    "subtitle": sanitize_ascii_label(cust.get("subtitle", "Historical Match"))[:34],
+                    "era": sanitize_ascii_label(cust.get("era") or cust.get("tag", "GM"))[:14],
+                    "piece": cust.get("piece") if cust.get("piece") in ("wK", "wN", "wQ", "bK", "bN", "bQ") else def_piece,
+                }
+            else:
+                ep.pop(side_k, None)
     elif fmt == "TACTICAL_PUZZLE":
         ep["format_badge"] = sanitize_ascii_label(ep.get("format_badge") or "TACTICAL PUZZLE")
         ep["header_title"] = format_chess_header_caps(ep.get("header_title") or "FIND THE BRILLIANT", 24)
@@ -711,6 +858,7 @@ def analyze_and_verify_game(
             if step.get("is_vs_intro"):
                 if idx != 0:
                     return False, "is_vs_intro is only valid at step 0.", []
+                _strip_non_move_step_keys(step)
                 acc0 = step.get("accent", [46, 238, 224])
                 if not isinstance(acc0, list) or len(acc0) != 3 or sum(acc0) > 720:
                     acc0 = [46, 238, 224]
@@ -721,6 +869,7 @@ def analyze_and_verify_game(
             if step.get("is_cold_open"):
                 if idx != 0:
                     return False, "is_cold_open is only valid at step 0.", []
+                _strip_non_move_step_keys(step)
                 acc0 = step.get("accent", [46, 238, 224] if fmt == "OPENING_TRAP" else [255, 92, 92])
                 if not isinstance(acc0, list) or len(acc0) != 3 or sum(acc0) > 720:
                     acc0 = [46, 238, 224]
@@ -738,6 +887,7 @@ def analyze_and_verify_game(
                         f"but hero_side is '{ep['hero_side']}'! It MUST be hero_side's turn when asking the viewer to solve.",
                         [],
                     )
+                _strip_non_move_step_keys(step)
                 step["eval_frac"] = 0.50
                 step["eval_txt"] = "?"
                 # Keep full 64-square board visible (1.00x) during puzzle solve pause so 1st/8th rank pieces are NEVER cropped!
@@ -770,7 +920,59 @@ def analyze_and_verify_game(
             for token in raw_moves:
                 mv = _apply_move_token(board, token)
                 if mv is None:
-                    return False, f"Illegal move '{token}' at step {idx} (FEN: {board.fen()}).", []
+                    # If the game already reached a winning tactical position with forced mate for hero, let Stockfish cleanly repair the broken tail!
+                    puzzle_prompt_ok = (fmt != "TACTICAL_PUZZLE") or any(s.get("is_puzzle_prompt") for s in steps[:idx])
+                    if (
+                        _allow_auto_extend
+                        and require_climax
+                        and engine
+                        and puzzle_prompt_ok
+                        and (total_plies >= 6 or (bool(ep.get("initial_fen")) and idx >= 2))
+                        and not board.is_game_over()
+                    ):
+                        sf_rep = engine.analyse(board, chess.engine.Limit(depth=15))
+                        rep_mate = sf_rep["score"].pov(hero_color).mate()
+                        rep_pv = list(sf_rep.get("pv") or [])
+                        if rep_mate is not None and 1 <= rep_mate <= 4 and rep_pv:
+                            sim_rep = board.copy()
+                            rep_ucis: list[str] = []
+                            for pmv in rep_pv[:7]:
+                                if pmv not in sim_rep.legal_moves:
+                                    break
+                                sim_rep.push(pmv)
+                                rep_ucis.append(pmv.uci())
+                                if sim_rep.is_checkmate():
+                                    break
+                            if sim_rep.is_checkmate() and (sim_rep.turn == chess.BLACK) == hero_is_white:
+                                repaired_steps = list(steps[:idx])
+                                if uci_list:
+                                    repaired_steps.append({"uci": uci_list[0]} if len(uci_list) == 1 else {"fast_chain": list(uci_list)})
+                                if len(rep_ucis) == 1:
+                                    repaired_steps.append({"uci": rep_ucis[0], "badge": "#"})
+                                elif len(repaired_steps) <= 8:
+                                    repaired_steps.append({"fast_chain": rep_ucis[:-1]})
+                                    repaired_steps.append({"uci": rep_ucis[-1], "badge": "#"})
+                                else:
+                                    repaired_steps.append({"fast_chain": rep_ucis, "badge": "#"})
+                                if len(repaired_steps) <= 10:
+                                    ep["steps"] = repaired_steps
+                                    engine.quit()
+                                    engine = None
+                                    return analyze_and_verify_game(ep, require_climax=True, _allow_auto_extend=False)
+
+                    turn_name = "White" if board.turn == chess.WHITE else "Black"
+                    legal_scored = []
+                    for lmv in board.legal_moves:
+                        lsan = board.san(lmv)
+                        prio = 2 if ("#" in lsan or "+" in lsan) else (1 if "x" in lsan else 0)
+                        legal_scored.append((prio, lsan))
+                    legal_scored.sort(key=lambda x: (-x[0], x[1]))
+                    sample_legal = ", ".join(s for _, s in legal_scored[:16])
+                    return (
+                        False,
+                        f"Illegal move '{token}' at step {idx} — it is {turn_name}'s turn (FEN: {board.fen()}; legal moves include: {sample_legal}).",
+                        [],
+                    )
 
                 mover_str = "White" if board.turn == chess.WHITE else "Black"
                 last_mover_color = board.turn
@@ -916,28 +1118,14 @@ def analyze_and_verify_game(
             except ValueError:
                 step["focus_sq"] = uci_list[-1][2:4]
 
-            last_from_sq = uci_list[-1][0:2]
             last_to_sq = uci_list[-1][2:4]
-            clean_arrows = []
-            raw_arrows = step.get("arrows", [])
-            if isinstance(raw_arrows, list):
-                for arr in raw_arrows:
-                    if isinstance(arr, (list, tuple)) and len(arr) >= 3 and isinstance(arr[2], (list, tuple)):
-                        try:
-                            s_a = str(arr[0]).lower()
-                            e_a = str(arr[1]).lower()
-                            chess.parse_square(s_a)
-                            chess.parse_square(e_a)
-                            if s_a == last_from_sq and e_a == last_to_sq and not board.is_checkmate():
-                                continue
-                            col = [int(c) for c in list(arr[2])[:4]]
-                            if len(col) == 3:
-                                col.append(205)
-                            if len(col) == 4:
-                                clean_arrows.append([s_a, e_a, col])
-                        except (ValueError, TypeError):
-                            continue
-            step["arrows"] = clean_arrows
+            step["arrows"] = _validate_and_enrich_arrows(
+                board,
+                step.get("arrows", []),
+                uci_list,
+                hero_color,
+                step["badge"],
+            )
 
             # Keep full 64-square board visible (1.0x) on multi-move setup chains & puzzle setup so back ranks aren't clipped;
             # punch in dramatically on single-move tactical blows (??, !!, #)!
@@ -1334,69 +1522,93 @@ VERIFIED_EPISODE_BANK = [
             },
         ],
     },
-    # 3. GM_LEGEND #1 — Magnus Carlsen vs Hikaru Nakamura Fishing Pole Attack
+    # 3. GM_LEGEND #1 — REAL Historical Game: 13-Year-Old Magnus Carlsen vs GM Sipke Ernst (Wijk aan Zee 2004)
     {
         "format": "GM_LEGEND",
-        "title": "Magnus Carlsen's Lethal Fishing Pole Attack",
-        "hero_side": "black",
-        "white_player": "horatio_caro",
-        "black_player": "magnus_carlsen",
-        "caption": "When Magnus Carlsen baits the h-file with the Fishing Pole! 🎣👑\n\nWould you have dared to capture on g4? 👇\n\nFollow @prim.echess for Grandmaster brilliancies & daily puzzles!\n\n#chess #magnuscarlsen #ruylopez #chesstraps #chessreels #checkmate",
+        "title": "13-Year-Old Magnus Carlsen's Wijk aan Zee Sacrifice (2004)",
+        "hero_side": "white",
+        "white_player": "magnus_carlsen",
+        "black_player": "horatio_caro",
+        "black_player_custom": {
+            "name": "GM Sipke Ernst",
+            "tag": "2004",
+            "tag_color": [235, 185, 80],
+            "subtitle": "Wijk aan Zee Corus C",
+            "era": "WIJK 2004",
+            "piece": "bK",
+        },
+        "pre_moves": [
+            "e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Bf5", "Ng3", "Bg6",
+            "h4", "h6", "Nf3", "Nd7", "h5", "Bh7", "Bd3", "Bxd3", "Qxd3", "e6",
+            "Bf4", "Ngf6", "O-O-O", "Be7", "Ne4", "Qa5", "Kb1", "O-O", "Nxf6+", "Nxf6",
+            "Ne5", "Rad8", "Qe2", "c5",
+        ],
+        "caption": "At age 13, Magnus Carlsen unleashed this cold-blooded sacrifice at Wijk aan Zee 2004! 👑🔥\n\nWould you have spotted 18. Ng6! and 21. Bxh6!! over the board? 👇\n\nFollow @prim.echess for real Grandmaster brilliancies & daily puzzles!\n\n#chess #magnuscarlsen #wijkaanzee #chesshistory #checkmate #chessreels",
         "steps": [
             {
                 "is_vs_intro": True,
-                "narration": "Magnus left his knight hanging on move four — why?!",
+                "narration": "At thirteen, Magnus sacrificed three pieces here. Would you?",
                 "accent": [96, 185, 255],
             },
             {
-                "fast_chain": ["e4", "e5", "Nf3", "Nc6", "Bb5", "Nf6", "O-O", "Ng4"],
-                "narration": "White castles in the Ruy Lopez, and Magnus jumps Knight g4!",
-                "accent": [96, 185, 255],
+                "fast_chain": ["Ng6", "fxg6", "Qxe6+", "Kh8", "hxg6", "Ng8"],
+                "narration": "Boom. Magnus jumps Knight g6, ripping open the Black King!",
+                "accent": [46, 238, 224],
                 "badge": "!",
-                "zoom": 1.16,
-                "focus_sq": "g4",
-                "label": "RUY LOPEZ  •  4... Ng4!",
-                "arrows": [["g4", "h2", [96, 185, 255, 190]]],
+                "zoom": 1.24,
+                "focus_sq": "e6",
+                "label": "18. Ng6!  •  WIJK AAN ZEE 2004",
+                "arrows": [],
             },
             {
-                "fast_chain": ["h3", "h5"],
-                "narration": "White kicks the knight with h3, and Magnus leaves it hanging!",
+                "uci": "Bxh6",
+                "narration": "Wait for this... Bishop takes h6, blowing away the pawn shield!",
+                "accent": [46, 238, 224],
+                "badge": "!!",
+                "zoom": 1.48,
+                "focus_sq": "h6",
+                "label": "21. Bxh6!!  •  SHIELD SHATTERED",
+                "arrows": [],
+            },
+            {
+                "fast_chain": ["gxh6", "Rxh6+", "Nxh6", "Qxe7", "Nf7"],
+                "narration": "And Rook takes h6! Sacrificing the Rook too for Queen e7!",
                 "accent": [46, 238, 224],
                 "badge": "!!",
                 "zoom": 1.46,
-                "focus_sq": "h5",
-                "label": "5. h3 h5!!  •  FISHING POLE",
-                "arrows": [["h3", "g4", [235, 75, 75, 195]], ["h8", "h1", [46, 238, 224, 195]]],
+                "focus_sq": "e7",
+                "label": "22. Rxh6+!! Nxh6 23. Qxe7!",
+                "arrows": [],
             },
             {
-                "fast_chain": ["hxg4", "hxg4", "Ne1", "Qh4"],
-                "narration": "White takes the bait, opening the h-file for Queen h4!",
-                "accent": [255, 88, 88],
+                "fast_chain": ["gxf7", "Kg7", "Rd3", "Rd6", "Rg3+", "Rg6"],
+                "narration": "Magnus swings Rook d3 to g3 check, pinning the last defender!",
+                "accent": [255, 215, 75],
                 "badge": "!",
-                "zoom": 1.38,
-                "focus_sq": "h4",
-                "label": "6. hxg4?? hxg4! 7. Ne1 Qh4!",
-                "arrows": [["h4", "h1", [235, 75, 75, 215]]],
-            },
-            {
-                "fast_chain": ["f4", "g3"],
-                "narration": "White scrambles for air with f4, but pawn g3 locks the coffin!",
-                "accent": [46, 238, 224],
-                "badge": "!",
-                "zoom": 1.42,
+                "zoom": 1.36,
                 "focus_sq": "g3",
-                "label": "8. f4 g3!  •  EXIT SEALED",
-                "arrows": [["g3", "f2", [235, 75, 75, 210]]],
+                "label": "26. Rg3+!  •  ROOK LIFT",
+                "arrows": [],
             },
             {
-                "fast_chain": ["Rf3", "Qh1#"],
-                "narration": "Rook f3 is helpless as Queen h1 delivers ruthless checkmate!",
+                "fast_chain": ["Qe5+", "Kxf7", "Qf5+", "Rf6"],
+                "narration": "Queen e5 and Queen f5 check drive Ernst's King into the open!",
+                "accent": [255, 215, 75],
+                "badge": "!",
+                "zoom": 1.40,
+                "focus_sq": "f5",
+                "label": "27. Qe5+! Kxf7 28. Qf5+!",
+                "arrows": [],
+            },
+            {
+                "uci": "Qd7#",
+                "narration": "Brutal. Queen d7 checkmate — future World Champion at thirteen!",
                 "accent": [255, 215, 65],
                 "badge": "#",
-                "zoom": 1.52,
-                "focus_sq": "h1",
-                "label": "9... Qh1#  •  CHECKMATE",
-                "arrows": [["h1", "f1", [255, 205, 55, 225]], ["g3", "f2", [46, 238, 224, 205]]],
+                "zoom": 1.50,
+                "focus_sq": "d7",
+                "label": "29. Qd7#  •  1-0 (2004)",
+                "arrows": [],
             },
         ],
     },
@@ -1630,69 +1842,75 @@ VERIFIED_EPISODE_BANK = [
             },
         ],
     },
-    # 7. GM_LEGEND #2 — Englund Gambit Witty Alien vs Bobby Fischer
+    # 7. GM_LEGEND #2 — REAL Historical Game: Bobby Fischer vs L. Myagmarsuren (Sousse Interzonal 1967)
     {
         "format": "GM_LEGEND",
-        "title": "Witty Alien's 8-Move Englund Gambit Trap",
-        "hero_side": "black",
+        "title": "Bobby Fischer's 1967 Sousse Queen Sacrifice Checkmate",
+        "hero_side": "white",
         "white_player": "bobby_fischer",
-        "black_player": "witty_alien",
-        "caption": "An 8-move back-rank ambush in the Englund Gambit! 👽♟️\n\nWould you have spotted 6... Bb4!! pinning the bishop? 👇\n\nFollow @prim.echess for GM clashes & sharp chess tactics!\n\n#chess #wittyalien #englundgambit #chesstraps #checkmate #chessreels",
+        "black_player": "horatio_caro",
+        "black_player_custom": {
+            "name": "IM L. Myagmarsuren",
+            "tag": "1967",
+            "tag_color": [235, 185, 80],
+            "subtitle": "Sousse Interzonal",
+            "era": "SOUSSE 1967",
+            "piece": "bK",
+        },
+        "pre_moves": [
+            "e4", "e6", "d3", "d5", "Nd2", "Nf6", "g3", "c5", "Bg2", "Nc6",
+            "Ngf3", "Be7", "O-O", "O-O", "e5", "Nd7", "Re1", "b5", "Nf1", "b4",
+            "h4", "a5", "Bf4", "a4", "a3", "bxa3", "bxa3", "Na5", "Ne3", "Ba6",
+            "Bh3", "d4", "Nf1", "Nb6", "Ng5", "Nd5", "Bd2", "Bxg5", "Bxg5", "Qd7",
+            "Qh5", "Rfc8", "Nd2", "Nc3", "Bf6", "Qe8", "Ne4", "g6", "Qg5", "Nxe4",
+            "Rxe4", "c4", "h5", "cxd3", "Rh4", "Ra7", "Bg2",
+        ],
+        "caption": "Bobby Fischer ignored the queenside pawn storm at Sousse 1967 — for THIS Queen sacrifice! 👑⚡\n\nDid you see 31. Qxh7+!! coming? Comment your ELO! 👇\n\nFollow @prim.echess for real Grandmaster masterpieces!\n\n#chess #bobbyfischer #queensacrifice #chesshistory #checkmate #chessreels",
         "steps": [
             {
                 "is_vs_intro": True,
-                "narration": "What if Witty Alien played the Englund Gambit against 1972 Fischer?!",
-                "accent": [46, 238, 224],
+                "narration": "Black is one square from promoting. Watch Fischer's reply!",
+                "accent": [245, 185, 70],
             },
             {
-                "fast_chain": ["d4", "e5", "dxe5", "Nc6", "Nf3", "Qe7", "Bf4", "Qb4+"],
-                "narration": "Witty gambits e5 and fires Queen b4 check — a nasty triple fork!",
-                "accent": [255, 215, 75],
+                "fast_chain": ["dxc2", "Qh6", "Qf8"],
+                "narration": "Black pushes c2, Fischer slides Queen h6, and Black defends f8...",
+                "accent": [245, 185, 70],
                 "badge": "!",
-                "zoom": 1.22,
-                "focus_sq": "b4",
-                "label": "4... Qb4+!  •  TRIPLE FORK",
-                "arrows": [["b4", "e1", [255, 205, 55, 200]], ["b4", "b2", [46, 238, 224, 195]]],
-            },
-            {
-                "fast_chain": ["Bd2", "Qxb2", "Bc3"],
-                "narration": "Queen takes b2 attacks the Rook, and White blocks with Bishop c3!",
-                "accent": [255, 88, 88],
-                "badge": "??",
-                "zoom": 1.34,
-                "focus_sq": "c3",
-                "label": "6. Bc3??  •  FATAL BLOCK",
+                "zoom": 1.24,
+                "focus_sq": "h6",
+                "label": "30. Qh6! Qf8  •  SOUSSE 1967",
                 "arrows": [],
             },
             {
-                "uci": "Bb4",
-                "narration": "BOOM! Bishop b4! Pinning the c3 bishop straight to the King!",
+                "uci": "Qxh7+",
+                "narration": "Boom. Queen takes h7 check! Fischer throws away his entire Queen!",
                 "accent": [46, 238, 224],
                 "badge": "!!",
                 "zoom": 1.48,
-                "focus_sq": "b4",
-                "label": "6... Bb4!!  •  DEADLY PIN",
-                "arrows": [["b4", "e1", [46, 238, 224, 215]]],
-            },
-            {
-                "fast_chain": ["Qd2", "Bxc3", "Qxc3"],
-                "narration": "White defends with Queen d2, trades on c3, and abandons the first rank!",
-                "accent": [255, 215, 75],
-                "badge": "!",
-                "zoom": 1.36,
-                "focus_sq": "c3",
-                "label": "7. Qd2 Bxc3  8. Qxc3",
+                "focus_sq": "h7",
+                "label": "31. Qxh7+!!  •  QUEEN SACRIFICE",
                 "arrows": [],
             },
             {
-                "uci": "Qc1#",
-                "narration": "Queen c1 slams down for instant checkmate in eight moves!",
+                "fast_chain": ["Kxh7", "hxg6+", "Kg8"],
+                "narration": "King takes h7 is forced, and h takes g6 opens the h-file!",
+                "accent": [255, 215, 75],
+                "badge": "!",
+                "zoom": 1.42,
+                "focus_sq": "g6",
+                "label": "31... Kxh7 32. hxg6+! Kg8",
+                "arrows": [],
+            },
+            {
+                "uci": "Rh8#",
+                "narration": "Rook h8 checkmate! Protected by Bishop f6 — pure Fischer magic!",
                 "accent": [255, 215, 65],
                 "badge": "#",
-                "zoom": 1.52,
-                "focus_sq": "c1",
-                "label": "8... Qc1#  •  CHECKMATE",
-                "arrows": [["c1", "e1", [255, 205, 55, 225]]],
+                "zoom": 1.50,
+                "focus_sq": "h8",
+                "label": "33. Rh8#  •  1-0 (1967)",
+                "arrows": [],
             },
         ],
     },
@@ -1761,6 +1979,357 @@ VERIFIED_EPISODE_BANK = [
                 "zoom": 1.48,
                 "focus_sq": "d8",
                 "label": "6. Nxd8!  •  QUEEN WON",
+                "arrows": [],
+            },
+        ],
+    },
+    # 9. GM_LEGEND #3 — REAL Historical Game: Mikhail Tal vs GM Georgi Tringov (Amsterdam Interzonal 1964)
+    {
+        "format": "GM_LEGEND",
+        "title": "Mikhail Tal's 17-Move Amsterdam Sacrifice (1964)",
+        "hero_side": "white",
+        "white_player": "mikhail_tal",
+        "black_player": "horatio_caro",
+        "black_player_custom": {
+            "name": "GM Georgi Tringov",
+            "tag": "1964",
+            "tag_color": [235, 185, 80],
+            "subtitle": "Amsterdam Interzonal",
+            "era": "AMSTERDAM 64",
+            "piece": "bK",
+        },
+        "pre_moves": [
+            "e4", "g6", "d4", "Bg7", "Nc3", "d6", "Nf3", "c6", "Bg5", "Qb6",
+            "Qd2", "Qxb2", "Rb1", "Qa3", "Bc4", "Qa5", "O-O", "e6", "Rfe1", "a6",
+            "Bf4", "e5", "dxe5", "dxe5",
+        ],
+        "caption": "Never grab the poisoned b2 pawn against Mikhail Tal! 🎩🔥\n\nTringov resigned on move 17 right before this forced mate at Amsterdam 1964! 👇\n\nFollow @prim.echess for real Grandmaster masterpieces!\n\n#chess #mikhailtal #chesshistory #sacrifices #checkmate #chessreels",
+        "steps": [
+            {
+                "is_vs_intro": True,
+                "narration": "Tringov grabbed two pawns against Tal. Watch what happened!",
+                "accent": [225, 95, 210],
+            },
+            {
+                "fast_chain": ["Qd6", "Qxc3", "Red1", "Nd7"],
+                "narration": "Tal infiltrates Queen d6, sacrificing c3 to lock the d-file!",
+                "accent": [225, 95, 210],
+                "badge": "!",
+                "zoom": 1.24,
+                "focus_sq": "d6",
+                "label": "13. Qd6! Qxc3 14. Red1",
+                "arrows": [],
+            },
+            {
+                "uci": "Bxf7+",
+                "narration": "Boom. Bishop takes f7 check! Tal rips open the uncastled King!",
+                "accent": [46, 238, 224],
+                "badge": "!!",
+                "zoom": 1.48,
+                "focus_sq": "f7",
+                "label": "15. Bxf7+!!  •  TAL SACRIFICE",
+                "arrows": [],
+            },
+            {
+                "fast_chain": ["Kxf7", "Ng5+", "Ke8", "Qe6+"],
+                "narration": "King takes f7, Knight g5 check, and Queen e6 drives Black back!",
+                "accent": [255, 215, 75],
+                "badge": "!",
+                "zoom": 1.40,
+                "focus_sq": "e6",
+                "label": "16. Ng5+! Ke8 17. Qe6+!",
+                "arrows": [],
+            },
+            {
+                "fast_chain": ["Kd8", "Nf7+", "Kc7"],
+                "narration": "Tringov resigned here — because King d8 walks into Knight f7 check!",
+                "accent": [255, 215, 75],
+                "badge": "!",
+                "zoom": 1.42,
+                "focus_sq": "f7",
+                "label": "17... Kd8 18. Nf7+! Kc7",
+                "arrows": [],
+            },
+            {
+                "uci": "Qd6#",
+                "narration": "And Queen d6 finishes the hunt with pure checkmate!",
+                "accent": [255, 215, 65],
+                "badge": "#",
+                "zoom": 1.50,
+                "focus_sq": "d6",
+                "label": "19. Qd6#  •  AMSTERDAM 1964",
+                "arrows": [],
+            },
+        ],
+    },
+    # 10. TACTICAL_PUZZLE #3 — Anastasia's Mate Queen Sacrifice Puzzle
+    {
+        "format": "TACTICAL_PUZZLE",
+        "title": "Anastasia's Mate Queen Sacrifice Puzzle",
+        "hero_side": "white",
+        "format_badge": "TACTICAL PUZZLE",
+        "header_title": "MATE IN 3",
+        "header_tag": "1900 ELO",
+        "header_subtitle": "95% Miss Anastasia's Net",
+        "motif_name": "ANASTASIA'S MATE",
+        "initial_fen": "r1b2rk1/ppqp1ppp/8/4nN1Q/2B1P3/5R2/PPP2PPP/R1B3K1 b - - 1 10",
+        "caption": "95% of players miss this cold-blooded Anastasia's Mate! 🤯♟️\n\nComment your ELO if you spotted 11. Ne7+! and 12. Qxh7+!! in 3 seconds! 👇\n\nFollow @prim.echess for daily engine-verified chess puzzles!\n\n#chess #chesspuzzle #anastasiasmate #queensacrifice #checkmate #chessreels",
+        "steps": [
+            {
+                "uci": "e5c4",
+                "narration": "95% think Black won a bishop — spot why it loses!",
+                "accent": [255, 88, 88],
+                "badge": "??",
+                "zoom": 1.00,
+                "focus_sq": "c4",
+                "label": "10... Nxc4??  •  GREEDY GRAB",
+                "arrows": [],
+            },
+            {
+                "is_puzzle_prompt": True,
+                "narration": "Three seconds — how do you force checkmate in three moves?",
+                "accent": [46, 238, 224],
+                "zoom": 1.00,
+                "label": "WHITE TO MOVE  •  3s TO SOLVE",
+            },
+            {
+                "uci": "f5e7",
+                "narration": "First, Knight e7 check! Sealing both g8 and g6 escape squares!",
+                "accent": [46, 238, 224],
+                "badge": "!!",
+                "zoom": 1.44,
+                "focus_sq": "e7",
+                "label": "11. Ne7+!  •  ESCAPE SEALED",
+                "arrows": [],
+            },
+            {
+                "fast_chain": ["g8h8", "h5h7", "h8h7"],
+                "narration": "Boom. After King h8, Queen takes h7 sacrifices your entire Queen!",
+                "accent": [46, 238, 224],
+                "badge": "!!",
+                "zoom": 1.48,
+                "focus_sq": "h7",
+                "label": "12. Qxh7+!! Kxh7  •  QUEEN SAC",
+                "arrows": [],
+            },
+            {
+                "uci": "f3h3",
+                "narration": "And Rook h3 delivers textbook Anastasia's checkmate! Did you see it?",
+                "accent": [255, 215, 65],
+                "badge": "#",
+                "zoom": 1.50,
+                "focus_sq": "h3",
+                "label": "13. Rh3#  •  ANASTASIA'S MATE",
+                "arrows": [],
+            },
+        ],
+    },
+    # 11. TACTICAL_PUZZLE #4 — Arabian Mate Corner Deflection Puzzle
+    {
+        "format": "TACTICAL_PUZZLE",
+        "title": "Arabian Mate Corner Deflection Puzzle",
+        "hero_side": "white",
+        "format_badge": "TACTICAL PUZZLE",
+        "header_title": "MATE IN 2",
+        "header_tag": "1800 ELO",
+        "header_subtitle": "Classic Rook + Knight Net",
+        "motif_name": "ARABIAN MATE",
+        "initial_fen": "7k/pbp2r1p/r4N2/7Q/3q4/6R1/PPP3PP/7K b - - 1 19",
+        "caption": "The oldest checkmate pattern in chess history — did you spot it under 3 seconds? 🐴🏰\n\nComment 'ARABIAN' if you solved 20. Qxh7+!! 👇\n\nFollow @prim.echess for daily sharp chess puzzles!\n\n#chess #arabianmate #chesspuzzle #chesstactics #checkmate #chessreels",
+        "steps": [
+            {
+                "uci": "d4b2",
+                "narration": "Black grabs b2 — big mistake. Can you punish it?",
+                "accent": [255, 88, 88],
+                "badge": "??",
+                "zoom": 1.00,
+                "focus_sq": "b2",
+                "label": "19... Qxb2??  •  POISONED PAWN",
+                "arrows": [],
+            },
+            {
+                "is_puzzle_prompt": True,
+                "narration": "Three seconds — find White's ruthless mate in two!",
+                "accent": [46, 238, 224],
+                "zoom": 1.00,
+                "label": "WHITE TO MOVE  •  3s TO SOLVE",
+            },
+            {
+                "uci": "h5h7",
+                "narration": "Boom. Queen takes h7 check! Forcing the Rook off the f7 guard!",
+                "accent": [46, 238, 224],
+                "badge": "!!",
+                "zoom": 1.48,
+                "focus_sq": "h7",
+                "label": "20. Qxh7+!!  •  DEFLECTION",
+                "arrows": [],
+            },
+            {
+                "uci": "f7h7",
+                "narration": "Black's Rook is forced to capture on h7, boxing in its own King!",
+                "accent": [255, 215, 75],
+                "badge": "!",
+                "zoom": 1.40,
+                "focus_sq": "h7",
+                "label": "20... Rxh7  •  SELF-BLOCK",
+                "arrows": [],
+            },
+            {
+                "uci": "g3g8",
+                "narration": "Rook g8 checkmate! Protected by Knight f6 — pure Arabian Mate!",
+                "accent": [255, 215, 65],
+                "badge": "#",
+                "zoom": 1.50,
+                "focus_sq": "g8",
+                "label": "21. Rg8#  •  ARABIAN MATE",
+                "arrows": [],
+            },
+        ],
+    },
+    # 12. OPENING_TRAP #3 — Traxler Counterattack Bxf2+!! King Hunt
+    {
+        "format": "OPENING_TRAP",
+        "title": "Traxler Counterattack Bxf2+!! Blitz Trap",
+        "hero_side": "black",
+        "format_badge": "OPENING TRAP",
+        "header_title": "TRAXLER COUNTERATTACK",
+        "header_tag": "PLAY AS BLACK",
+        "header_subtitle": "Crush Fried Liver Attackers",
+        "motif_name": "TRAXLER BISHOP SAC",
+        "caption": "Opponent tries the Fried Liver Attack with 4. Ng5? Hit them with THIS! 💀🔥\n\nHave you ever unleashed 5... Bxf2+!! in blitz? 👇\n\nFollow @prim.echess for lethal opening traps!\n\n#chess #traxler #friedliver #chesstraps #chessopenings #chessreels",
+        "steps": [
+            {
+                "is_cold_open": True,
+                "narration": "Opponent tries the Fried Liver? Sacrifice f2 and mate!",
+                "accent": [46, 238, 224],
+            },
+            {
+                "fast_chain": ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "Ng5", "Bc5"],
+                "narration": "Ignore f7 completely and fire Bishop c5 — the Traxler Counterattack!",
+                "accent": [75, 195, 255],
+                "badge": None,
+                "zoom": 1.00,
+                "focus_sq": "c5",
+                "label": "TRAXLER  •  4... Bc5!?",
+                "arrows": [],
+            },
+            {
+                "uci": "Nxf7",
+                "narration": "White greedily forks your Queen and Rook on f7. Looks lost... right?",
+                "accent": [255, 88, 88],
+                "badge": "?!",
+                "zoom": 1.28,
+                "focus_sq": "f7",
+                "label": "5. Nxf7?!  •  GREEDY FORK",
+                "arrows": [],
+            },
+            {
+                "uci": "Bxf2+",
+                "narration": "Boom. Bishop takes f2 check! Dragging White's King out of cover!",
+                "accent": [46, 238, 224],
+                "badge": "!!",
+                "zoom": 1.48,
+                "focus_sq": "f2",
+                "label": "5... Bxf2+!!  •  BISHOP SAC",
+                "arrows": [],
+            },
+            {
+                "fast_chain": ["Kf1", "Qe7", "Nxh8", "d5", "exd5", "Nd4"],
+                "narration": "Let them take your Rook on h8 while Knight d4 storms in!",
+                "accent": [255, 215, 75],
+                "badge": "!",
+                "zoom": 1.00,
+                "focus_sq": "d4",
+                "label": "7. Nxh8 d5! 8. exd5 Nd4!",
+                "arrows": [],
+            },
+            {
+                "fast_chain": ["c3", "Bg4", "Qa4+", "Nd7", "Kxf2", "Qh4+", "Kg1", "Qe1+", "Bf1"],
+                "narration": "Bishop g4 traps the Queen, and Queen h4 to e1 corners the King!",
+                "accent": [255, 215, 75],
+                "badge": "!",
+                "zoom": 1.38,
+                "focus_sq": "e1",
+                "label": "11... Qh4+! 12. Kg1 Qe1+!",
+                "arrows": [],
+            },
+            {
+                "uci": "Ne2#",
+                "narration": "Brutal. Knight e2 checkmate — while White's Knight sits stuck on h8!",
+                "accent": [255, 215, 65],
+                "badge": "#",
+                "zoom": 1.50,
+                "focus_sq": "e2",
+                "label": "13... Ne2#  •  CHECKMATE",
+                "arrows": [],
+            },
+        ],
+    },
+    # 13. BLUNDER_PUNISH #3 — Punish Automatic h3?? Knight-Kick in 6 Moves (Lazard Queen Trap Mate)
+    {
+        "format": "BLUNDER_PUNISH",
+        "title": "Punish Automatic h3?? Knight-Kick in 6 Moves",
+        "hero_side": "black",
+        "format_badge": "HOW TO PUNISH",
+        "header_title": "AUTOMATIC h3?? KICK",
+        "header_tag": "800-1500 ELO",
+        "header_subtitle": "Mate in 6 Moves as Black",
+        "motif_name": "QUEEN-TRAP KNIGHT SAC",
+        "caption": "80% of blitz players play h3 on autopilot here — and get mated on Move 6! 💀♟️\n\nWould you have taken on e3 or lost your Queen? 👇\n\nFollow @prim.echess for ruthless blitz punishments!\n\n#chess #chesstraps #chesstips #blitzchess #checkmate #chessreels",
+        "steps": [
+            {
+                "is_cold_open": True,
+                "narration": "Opponent kicks your knight blindly? Mate them in six!",
+                "accent": [255, 92, 92],
+            },
+            {
+                "fast_chain": ["d4", "Nf6", "Nd2", "e5", "dxe5", "Ng4"],
+                "narration": "Gambit e5 against d4 and jump your knight aggressively to g4!",
+                "accent": [75, 195, 255],
+                "badge": "!",
+                "zoom": 1.00,
+                "focus_sq": "g4",
+                "label": "2... e5!? 3. dxe5 Ng4!",
+                "arrows": [],
+            },
+            {
+                "uci": "h3",
+                "narration": "Almost everyone plays h3 on pure autopilot — fatal blunder!",
+                "accent": [255, 88, 88],
+                "badge": "??",
+                "zoom": 1.32,
+                "focus_sq": "h3",
+                "label": "4. h3??  •  AUTOPILOT BLUNDER",
+                "arrows": [],
+            },
+            {
+                "uci": "Ne3",
+                "narration": "Boom. Knight e3! Trapping White's Queen clean on d1!",
+                "accent": [46, 238, 224],
+                "badge": "!!",
+                "zoom": 1.48,
+                "focus_sq": "e3",
+                "label": "4... Ne3!!  •  QUEEN TRAPPED",
+                "arrows": [],
+            },
+            {
+                "fast_chain": ["fxe3", "Qh4+", "g3"],
+                "narration": "White must take with f takes e3 — opening Queen h4 check!",
+                "accent": [255, 215, 75],
+                "badge": "!",
+                "zoom": 1.38,
+                "focus_sq": "h4",
+                "label": "5. fxe3 Qh4+! 6. g3",
+                "arrows": [],
+            },
+            {
+                "uci": "Qxg3#",
+                "narration": "Queen takes g3 checkmate on move six! Never play h3 blindly!",
+                "accent": [255, 215, 65],
+                "badge": "#",
+                "zoom": 1.50,
+                "focus_sq": "g3",
+                "label": "6... Qxg3#  •  6-MOVE MATE",
                 "arrows": [],
             },
         ],
@@ -1839,14 +2408,14 @@ FORMAT_IDEA_POOLS: dict[str, list[tuple[str, str]]] = {
         ("french f6 blunder", "Amateur breaking a pin with `...f6??` allowing immediate `Nh4` / `Qh5+` collapse"),
     ],
     "GM_LEGEND": [
-        ("tal sacrifice", "Mikhail Tal sacrificial kingside demolition (knight/bishop sacrifice ripping open the King)"),
-        ("fischer brilliancy", "Bobby Fischer razor-sharp Sicilian / King's Indian tactical miniature"),
-        ("carlsen blitz", "Magnus Carlsen ruthless blitz tactical punishment ending in clean checkmate"),
-        ("nakamura bullet", "Hikaru Nakamura lightning counter-sacrifice turning defense into sudden mate"),
-        ("witty gambit", "Witty Alien ultra-aggressive gambit sacrifice blowing open f7/g6"),
-        ("caro counter", "Horatio Caro classical counter-punch refuting an overextended attack"),
-        ("fischer vs tal", "Mikhail Tal vs Bobby Fischer explosive sacrificial clash ending in forced mate"),
-        ("magnus vs hikaru", "Magnus Carlsen vs Hikaru Nakamura sharp tactical Queen/Rook sacrifice"),
+        ("carlsen_ernst_2004", "REAL historical game: 13-year-old Magnus Carlsen vs Sipke Ernst (Wijk aan Zee 2004) Caro-Kann Bxh6!! + Rxh6+!! ending in 29.Qd7#"),
+        ("fischer_myagmarsuren_1967", "REAL historical game: Bobby Fischer vs Myagmarsuren (Sousse Interzonal 1967) King's Indian Attack 31.Qxh7+!! Kxh7 32.hxg6+ Kg8 33.Rh8#"),
+        ("tal_tringov_1964", "REAL historical game: Mikhail Tal vs Georgi Tringov (Amsterdam Interzonal 1964) Modern Defense 15.Bxf7+!! sacrificial mate net"),
+        ("fischer_fine_1963", "REAL historical game: Bobby Fischer vs Reuben Fine (New York 1963) 17-move Evans Gambit tactical demolition"),
+        ("carlsen_karjakin_2016", "REAL historical game: Magnus Carlsen vs Sergey Karjakin (NYC 2016 World Championship Tiebreak) 50.Qh6+!! Queen sacrifice checkmate"),
+        ("fischer_benko_1963", "REAL historical game: Bobby Fischer vs Pal Benko (US Championship 1963-64) 19.Rf6!! blocking f6 for unstoppable e5/Qxh7#"),
+        ("tal_larsen_1965", "REAL historical game: Mikhail Tal vs Bent Larsen (Bled Candidates 1965 Game 10) speculative 16.Nd5!! Sicilian sacrifice"),
+        ("nakamura_krasenkow_2007", "REAL historical game: Hikaru Nakamura vs Michal Krasenkow (Barcelona 2007) Queen/kingside sacrificial mating attack"),
     ],
 }
 
@@ -2165,26 +2734,31 @@ Return ONLY a single JSON object (NOT a list) with:
 `"header_title"` (e.g. "PREMATURE Bg4 PIN" or "POISONED b2 PAWN"), `"header_tag"` ("800-1500 ELO"),
 `"header_subtitle"` (max 34 chars), `"motif_name"` (max 24 chars), and `"steps"`."""
 
-    # Default: GM_LEGEND (~28% of channel)
-    return f"""You are a chess historian & tactician creating a brand-new, 100%-original 26-second GM_LEGEND episode for @prim.echess.
+    # Default: GM_LEGEND (~28% of channel — STRICTLY REAL HISTORICAL GM GAMES, ZERO FAKE "WHAT IF" AMATEUR BLUNDERS!)
+    return f"""You are an authoritative chess historian & Grandmaster analyst creating a 100%-AUTHENTIC 26-second GM_LEGEND episode for @prim.echess.
 {err_note}
 {banned_block}
 
-Available Grandmaster roster keys:
+Available featured Grandmaster portrait keys (use ONE of `magnus_carlsen`, `bobby_fischer`, `mikhail_tal`, or `hikaru_nakamura` for the winning `hero_side`):
 {players_desc}
 
-Fresh UNUSED matchup / tactical styles to draw from:
+Real historical GM brilliancies & ideas to draw from (or pick another 100%-real historical game played by Carlsen, Fischer, Tal, or Nakamura not in the banned list):
 {fresh_ideas}
 
-Create ONE thrilling Grandmaster miniature or iconic real-game tactical combination (7 to 15 moves, OR use `"pre_moves"` of 10-24 legal moves if starting mid-game in a famous GM sacrificial attack!) ending in ACTUAL CHECKMATE (`#`) by `hero_side` or capturing the opponent's Queen clean!
-STRICT STRUCTURE (6 to 8 steps total, using `"fast_chain"` for 2+ moves and `"uci"` for single moves):
-- `steps[0]`: `{{"is_vs_intro": true}}` (snappy 2-second matchup splash).
-- Compress early book moves into 1-2 brisk `"fast_chain"` steps (4-8 plies each) so the tactical fireworks begin immediately!
-- Give the critical sacrifice (`!!`) and final checkmate (`#`) their own single-move `"uci"` steps. Do NOT stop 1 move before mate or Queen capture!
+CRITICAL AUTHENTICITY RULES (READ CAREFULLY):
+- NEVER invent fake "What If Magnus played Hikaru" or "What If Tal played Fischer" games with 6-move beginner blunders! Viewers hate fake GM games.
+- Use a REAL historical game actually played by the featured GM (provide `"pre_moves"` of 10 to 34 legal moves from move 1 reaching the critical tactical turning point, OR replay a real 10-19 move GM miniature from move 1).
+- Unless the real game was actually played head-to-head between two roster GMs above, provide `"black_player_custom"` (if `hero_side` is `"white"`) or `"white_player_custom"` (if `hero_side` is `"black"`) with the REAL opponent's name, year, and tournament:
+  e.g. `{{"name": "GM Bent Larsen", "tag": "1965", "subtitle": "Bled Candidates Match", "era": "BLED 1965"}}`.
+- Play the combination all the way to ACTUAL CHECKMATE (`#`) on the board (if the real opponent resigned 1-2 moves before forced checkmate, play out the 1-2 forced mate moves to `#` so the viewer sees why they resigned!) or a clean Queen win!
+
+STRICT STRUCTURE (5 to 8 steps total, using `"fast_chain"` for 2+ moves and `"uci"` for single moves):
+- `steps[0]`: `{{"is_vs_intro": true}}` (snappy 2-second historical matchup splash).
+- Give the critical sacrifice (`!!`) and final checkmate (`#`) their own single-move `"uci"` steps!
 
 Return ONLY a single JSON object (NOT a list) with:
-`"format": "GM_LEGEND"`, `"title"`, `"hero_side"` ("white" or "black"),
-`"white_player"`, `"black_player"`, optional `"pre_moves"`, and `"steps"`."""
+`"format": "GM_LEGEND"`, `"title"` (include GM name + event/year, NEVER "What If..."), `"hero_side"` ("white" or "black"),
+`"white_player"`, `"black_player"`, optional `"white_player_custom"` / `"black_player_custom"`, optional `"pre_moves"`, and `"steps"`."""
 
 
 def generate_two_stage_ai_episode(
@@ -2206,7 +2780,7 @@ def generate_two_stage_ai_episode(
     err_note = f"\nCRITICAL FIX REQUIRED FROM PREVIOUS ATTEMPT:\n{feedback_error}\n" if feedback_error else ""
 
     stage1_prompt = _build_stage1_prompt_for_format(target_format, used_titles, sigs, err_note)
-    draft_ep = call_gemini_json(client, stage1_prompt, temperature=0.90)
+    draft_ep = call_gemini_json(client, stage1_prompt, temperature=0.82, models_override=GEMINI_STAGE1_MODELS)
     draft_ep["format"] = target_format
 
     # Fast pre-check on title before firing Stockfish
@@ -2225,9 +2799,16 @@ def generate_two_stage_ai_episode(
 
     fmt = draft_ep["format"]
     if fmt == "GM_LEGEND":
-        hero_p = AVAILABLE_PLAYERS[draft_ep["white_player"] if draft_ep["hero_side"] == "white" else draft_ep["black_player"]]["name"]
-        opp_p = AVAILABLE_PLAYERS[draft_ep["black_player"] if draft_ep["hero_side"] == "white" else draft_ep["white_player"]]["name"]
-        persona_rule = f"Featured GMs: Hero ({draft_ep['hero_side'].upper()}) = {hero_p}, Opponent = {opp_p}. Refer to {hero_p} and {opp_p} naturally."
+        w_cust = draft_ep.get("white_player_custom")
+        b_cust = draft_ep.get("black_player_custom")
+        w_name = w_cust["name"] if isinstance(w_cust, dict) and w_cust.get("name") else AVAILABLE_PLAYERS[draft_ep["white_player"]]["name"]
+        b_name = b_cust["name"] if isinstance(b_cust, dict) and b_cust.get("name") else AVAILABLE_PLAYERS[draft_ep["black_player"]]["name"]
+        hero_p = w_name if draft_ep["hero_side"] == "white" else b_name
+        opp_p = b_name if draft_ep["hero_side"] == "white" else w_name
+        persona_rule = (
+            f"REAL Historical GM Game: Hero ({draft_ep['hero_side'].upper()}) = {hero_p}, Opponent = {opp_p}. "
+            f"Refer to {hero_p} and {opp_p} authentically (NEVER say 'What if' — this is a real game!)."
+        )
     elif fmt == "TACTICAL_PUZZLE":
         persona_rule = (
             f"Format is TACTICAL_PUZZLE (NO Grandmaster avatars on screen — NEVER mention Tal, Hikaru, Magnus, Fischer, Caro, or Witty!). "
@@ -2386,10 +2967,10 @@ def generate_episode(out_json: Path, forced_format: str | None = None) -> dict:
     target_fmt = forced_format if (forced_format in VALID_FORMATS) else select_next_format(hist_data)
     print(f"Selected channel format pillar: {target_fmt} (loaded {len(used_sigs)} historical board/move signatures)")
 
-    max_ai_attempts = 6
+    max_ai_attempts = 7
     last_err = ""
     for attempt in range(max_ai_attempts):
-        # On final 2 attempts, if a specific format kept colliding, allow switching to the next fresh format in rotation
+        # On later attempts, if a specific format kept colliding, allow switching to the next fresh format in rotation
         fmt_this_try = (
             target_fmt
             if attempt < 4 or forced_format in VALID_FORMATS
@@ -2412,8 +2993,27 @@ def generate_episode(out_json: Path, forced_format: str | None = None) -> dict:
             last_err = str(e)
             print(f"AI [{fmt_this_try}] attempt {attempt + 1}/{max_ai_attempts} rejected ({last_err}), retrying...")
 
+    # Non-duplicate emergency reserve: ONLY allows an UNUSED bank masterpiece that passes all 3 anti-duplicate layers!
+    bank_order = [b for b in VERIFIED_EPISODE_BANK if b.get("format") == target_fmt] + [
+        b for b in VERIFIED_EPISODE_BANK if b.get("format") != target_fmt
+    ]
+    for candidate in bank_order:
+        ep_copy = json.loads(json.dumps(candidate))
+        is_dup, _ = check_episode_duplicate(ep_copy, used, used_sigs)
+        if is_dup:
+            continue
+        ok, _ = normalize_and_validate_episode(ep_copy)
+        if not ok:
+            continue
+        is_dup_post, _ = check_episode_duplicate(ep_copy, used, used_sigs)
+        if is_dup_post:
+            continue
+        out_json.write_text(json.dumps(ep_copy, indent=2), encoding="utf-8")
+        print(f"AI attempts exhausted ({last_err}); selected 100%-unused verified reserve episode [{ep_copy['format']}]: {ep_copy['title']}")
+        return ep_copy
+
     raise RuntimeError(
-        f"Refusing to publish duplicate bank script: all {max_ai_attempts} AI attempts failed (last error: {last_err})."
+        f"Refusing to publish duplicate bank script: all {max_ai_attempts} AI attempts failed and all reserve episodes are used (last error: {last_err})."
     )
 
 

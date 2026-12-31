@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from generate_episode import (
     AVAILABLE_PLAYERS,
+    _validate_and_enrich_arrows,
     analyze_and_verify_game,
     ensure_format_metadata,
     sanitize_ascii_label,
@@ -429,6 +430,8 @@ def render_supersampled_board(
     badge: str | None = None,
     badge_elapsed_sec: float = 0.0,
     arrows: list | None = None,
+    arrow_progress: float = 1.0,
+    arrow_opacity: float = 1.0,
     in_check_sq: int | None = None,
     static_hl_move: chess.Move | None = None,
 ) -> Image.Image:
@@ -472,16 +475,20 @@ def render_supersampled_board(
 
     board_img.alpha_composite(hl_layer)
 
-    if arrows:
+    if arrows and arrow_progress > 0.03 and arrow_opacity > 0.02:
         arr_layer = Image.new("RGBA", (B, B), (0, 0, 0, 0))
         adraw = ImageDraw.Draw(arr_layer)
-        arr_prog = min(1.0, max(0.0, badge_elapsed_sec / 0.24)) if badge else min(1.0, max(0.0, (t_move - 0.65) / 0.35))
+        arr_prog = min(1.0, max(0.0, arrow_progress))
         for s_uci, e_uci, acol in arrows:
+            base_rgba = list(acol)[:4]
+            if len(base_rgba) == 3:
+                base_rgba.append(215)
+            base_rgba[3] = int(round(base_rgba[3] * min(1.0, max(0.0, arrow_opacity))))
             draw_tactical_arrow(
                 adraw,
                 sq_xy(chess.parse_square(s_uci), sq_size, flip=flip),
                 sq_xy(chess.parse_square(e_uci), sq_size, flip=flip),
-                tuple(acol),
+                tuple(base_rgba),
                 scale=scale,
                 progress=arr_prog,
             )
@@ -504,7 +511,7 @@ def render_supersampled_board(
             else:
                 board_img.alpha_composite(sp, (int(round(cx - sp.width * 0.5)), int(round(cy - sp.height * 0.5))))
 
-    # Sub-pixel gliding moving piece with 2.5D shadow separation
+    # Sub-pixel gliding moving piece with 2.5D shadow separation + crisp Pawn Promotion morph
     if move and moving_piece:
         sx, sy = sq_xy(move.from_square, sq_size, flip=flip)
         ex, ey = sq_xy(move.to_square, sq_size, flip=flip)
@@ -512,10 +519,13 @@ def render_supersampled_board(
         cy_ground = sy + (ey - sy) * eased_m
         lift = math.sin(eased_m * math.pi) ** 0.85
 
+        base_sym = moving_piece.symbol()
+        promo_sym = chess.Piece(move.promotion, moving_piece.color).symbol() if move.promotion else base_sym
+
         if t_move < 0.999:
-            sym = moving_piece.symbol()
             # Subtle 60fps speed afterimage trail behind fast-moving pieces
             if 0.08 < t_move < 0.85:
+                trail_sym = promo_sym if (move.promotion and t_move >= 0.68) else base_sym
                 for ghost_dt, ghost_a in ((0.11, 0.22), (0.055, 0.34)):
                     g_e = piece_glide_curve(max(0.0, t_move - ghost_dt))
                     gx_p = sx + (ex - sx) * g_e
@@ -523,30 +533,61 @@ def render_supersampled_board(
                     g_lift = math.sin(g_e * math.pi) ** 0.85
                     paste_subpixel_rgba(
                         board_img,
-                        pure_pieces[sym],
+                        pure_pieces[trail_sym],
                         gx_p,
                         gy_p - g_lift * (sq_size * 0.11),
                         scale=1.0 + 0.05 * g_lift,
                         opacity=ghost_a * (1.0 - max(0.0, (t_move - 0.55) / 0.30)),
                     )
-            paste_subpixel_rgba(
-                board_img,
-                pure_shadows[sym],
-                cx + lift * 4.0,
-                cy_ground + 6.0 + lift * 10.0,
-                scale=1.0 + 0.05 * lift,
-                opacity=1.0 - 0.22 * lift,
-            )
-            paste_subpixel_rgba(
-                board_img,
-                pure_pieces[sym],
-                cx,
-                cy_ground - lift * (sq_size * 0.11),
-                scale=1.0 + 0.085 * lift,
-                opacity=1.0,
-            )
+
+            if move.promotion and t_move >= 0.54:
+                morph_p = smooth_quintic_out(min(1.0, (t_move - 0.54) / 0.24))
+                promo_pop = spring_pop_curve(min(1.0, (t_move - 0.54) / 0.38), damping=6.2, freq=14.0)
+                active_sh_sym = promo_sym if morph_p >= 0.5 else base_sym
+                paste_subpixel_rgba(
+                    board_img,
+                    pure_shadows[active_sh_sym],
+                    cx + lift * 4.0,
+                    cy_ground + 6.0 + lift * 10.0,
+                    scale=1.0 + 0.06 * lift,
+                    opacity=1.0 - 0.20 * lift,
+                )
+                if morph_p < 0.99:
+                    paste_subpixel_rgba(
+                        board_img,
+                        pure_pieces[base_sym],
+                        cx,
+                        cy_ground - lift * (sq_size * 0.11),
+                        scale=(1.0 + 0.08 * lift) * (1.0 - 0.16 * morph_p),
+                        opacity=1.0 - morph_p,
+                    )
+                paste_subpixel_rgba(
+                    board_img,
+                    pure_pieces[promo_sym],
+                    cx,
+                    cy_ground - lift * (sq_size * 0.11),
+                    scale=(0.86 + 0.14 * max(0.2, promo_pop)) * (1.0 + 0.06 * lift),
+                    opacity=morph_p,
+                )
+            else:
+                paste_subpixel_rgba(
+                    board_img,
+                    pure_shadows[base_sym],
+                    cx + lift * 4.0,
+                    cy_ground + 6.0 + lift * 10.0,
+                    scale=1.0 + 0.05 * lift,
+                    opacity=1.0 - 0.22 * lift,
+                )
+                paste_subpixel_rgba(
+                    board_img,
+                    pure_pieces[base_sym],
+                    cx,
+                    cy_ground - lift * (sq_size * 0.11),
+                    scale=1.0 + 0.085 * lift,
+                    opacity=1.0,
+                )
         else:
-            sp = sprites[moving_piece.symbol()]
+            sp = sprites[promo_sym]
             board_img.alpha_composite(sp, (int(round(ex - sp.width * 0.5)), int(round(ey - sp.height * 0.5))))
 
     # Sub-pixel elastic Master Badge + Shockwave Ring (works on both live moves and static Cold-Open previews!)
@@ -1096,7 +1137,30 @@ def master_voice_broadcast(raw_mp3: Path, out_wav: Path) -> float:
 
 
 FISH_VOICE_ID = os.environ.get("FISH_VOICE_ID", "802e3bc2b27e49c2995d23ef70e6ac89")  # "Energetic Male"
-FISH_MODEL = os.environ.get("FISH_MODEL", "s3-pro-free")
+FISH_MODEL = os.environ.get("FISH_MODEL", "s2.1-pro-free")
+FISH_CIRCUIT_FILE = OUTPUT_DIR / ".fish_circuit_open"
+_FISH_DISABLED_THIS_RUN = False
+
+
+def _is_fish_circuit_open() -> bool:
+    if _FISH_DISABLED_THIS_RUN:
+        return True
+    try:
+        import time as _t
+        return FISH_CIRCUIT_FILE.exists() and (_t.time() - FISH_CIRCUIT_FILE.stat().st_mtime) < 1200
+    except OSError:
+        return False
+
+
+def _trip_fish_circuit() -> None:
+    global _FISH_DISABLED_THIS_RUN
+    _FISH_DISABLED_THIS_RUN = True
+    try:
+        import time as _t
+        FISH_CIRCUIT_FILE.parent.mkdir(parents=True, exist_ok=True)
+        FISH_CIRCUIT_FILE.write_text(str(int(_t.time())), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def _soften_for_tts(text: str) -> str:
@@ -1115,24 +1179,36 @@ def _soften_for_tts(text: str) -> str:
 
 
 def _fish_tts_bytes(text: str) -> bytes:
-    import urllib.request, time as _t
+    global FISH_MODEL
+    import urllib.error, urllib.request, time as _t
     text = _soften_for_tts(text)
     body = json.dumps({"text": text, "reference_id": FISH_VOICE_ID, "format": "mp3"}).encode("utf-8")
     last = None
-    for attempt in range(3):
+    model_to_use = FISH_MODEL
+    for attempt in range(2):
         try:
             req = urllib.request.Request(
                 "https://api.fish.audio/v1/tts", data=body,
-                headers={"Authorization": "Bearer " + os.environ["FISH_API_KEY"],
-                         "Content-Type": "application/json", "model": FISH_MODEL})
-            data = urllib.request.urlopen(req, timeout=60).read()
+                headers={"Authorization": "Bearer " + os.environ["FISH_API_KEY"].strip(),
+                         "Content-Type": "application/json", "model": model_to_use})
+            data = urllib.request.urlopen(req, timeout=12).read()
             if len(data) > 2000:
+                FISH_MODEL = model_to_use
                 return data
             last = RuntimeError(f"tiny response {len(data)}B")
+        except urllib.error.HTTPError as he:
+            err_body = he.read().decode("utf-8", errors="replace")
+            m_free = re.search(r"model:\s*([a-zA-Z0-9._-]*free[a-zA-Z0-9._-]*)", err_body)
+            if he.code == 402 and m_free and m_free.group(1) != model_to_use:
+                model_to_use = m_free.group(1)
+                continue
+            last = RuntimeError(f"HTTP {he.code}: {err_body[:160]}")
         except Exception as e:
             last = e
-        _t.sleep(2 + 3 * attempt)
-    raise RuntimeError(f"Fish TTS failed: {last}")
+        if attempt == 0:
+            _t.sleep(1.0)
+    _trip_fish_circuit()
+    raise RuntimeError(f"Fish TTS failed (circuit opened): {last}")
 
 
 def _estimate_word_timings(text: str, total: float) -> list[dict]:
@@ -1165,27 +1241,28 @@ async def synth_step_with_words(text: str, is_dramatic: bool = False) -> tuple[P
     out_wav = TEMP_DIR / f"tts_master_{digest}.wav"
     meta_p = TEMP_DIR / f"tts_{digest}.json"
 
+    # Fish Audio (realistic, energetic voice) first; falls back to edge-tts below on any failure.
+    if os.environ.get("FISH_API_KEY", "").strip():
+        fdig = hashlib.md5(f"fish2:{FISH_VOICE_ID}:{text}".encode("utf-8")).hexdigest()[:14]
+        f_raw = TEMP_DIR / f"tts_fish_raw_{fdig}.mp3"
+        f_wav = TEMP_DIR / f"tts_fish_master_{fdig}.wav"
+        f_meta = TEMP_DIR / f"tts_fish_{fdig}.json"
+        if f_wav.exists() and f_meta.exists():
+            return f_wav, json.loads(f_meta.read_text(encoding="utf-8"))["words"]
+        if not _is_fish_circuit_open():
+            try:
+                data = await asyncio.to_thread(_fish_tts_bytes, text)
+                f_raw.write_bytes(data)
+                master_voice_broadcast(f_raw, f_wav)
+                words = _estimate_word_timings(text, audio_duration_sec(f_wav))
+                f_meta.write_text(json.dumps({"text": text, "words": words, "engine": "fish"}), encoding="utf-8")
+                return f_wav, words
+            except Exception as e:
+                print(f"[tts] Fish Audio failed, falling back to edge-tts: {e}")
+
     if out_wav.exists() and meta_p.exists():
         cached = json.loads(meta_p.read_text(encoding="utf-8"))
         return out_wav, cached["words"]
-
-    # Fish Audio (realistic, energetic voice) first; falls back to edge-tts below on any failure.
-    if os.environ.get("FISH_API_KEY"):
-        try:
-            fdig = hashlib.md5(f"fish2:{FISH_VOICE_ID}:{text}".encode("utf-8")).hexdigest()[:14]
-            f_raw = TEMP_DIR / f"tts_fish_raw_{fdig}.mp3"
-            f_wav = TEMP_DIR / f"tts_fish_master_{fdig}.wav"
-            f_meta = TEMP_DIR / f"tts_fish_{fdig}.json"
-            if f_wav.exists() and f_meta.exists():
-                return f_wav, json.loads(f_meta.read_text(encoding="utf-8"))["words"]
-            data = await asyncio.to_thread(_fish_tts_bytes, text)
-            f_raw.write_bytes(data)
-            master_voice_broadcast(f_raw, f_wav)
-            words = _estimate_word_timings(text, audio_duration_sec(f_wav))
-            f_meta.write_text(json.dumps({"text": text, "words": words, "engine": "fish"}), encoding="utf-8")
-            return f_wav, words
-        except Exception as e:
-            print(f"[tts] Fish Audio failed, falling back to edge-tts: {e}")
 
     voices_to_try = [primary_voice, "en-US-RogerNeural", "en-US-AndrewMultilingualNeural", "en-US-SteffanNeural"]
     last_err = None
@@ -1530,15 +1607,31 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
     blurred_intro_board = None
 
     if fmt == "GM_LEGEND":
-        w_info = AVAILABLE_PLAYERS.get(ep.get("white_player", "witty_alien"), AVAILABLE_PLAYERS["witty_alien"])
-        b_info = AVAILABLE_PLAYERS.get(ep.get("black_player", "horatio_caro"), AVAILABLE_PLAYERS["horatio_caro"])
-        top_player = w_info if flip else b_info
-        bot_player = b_info if flip else w_info
+        def _resolve_gm_side(side_key: str, default_key: str, def_piece: str):
+            cust = ep.get(f"{side_key}_custom")
+            if isinstance(cust, dict) and cust.get("name"):
+                col = tuple(cust.get("tag_color") or [235, 185, 80])
+                info = {
+                    "name": sanitize_ascii_label(cust.get("name", "Grandmaster"))[:22],
+                    "tag": sanitize_ascii_label(cust.get("tag", "GM"))[:10],
+                    "tag_color": list(col),
+                    "subtitle": sanitize_ascii_label(cust.get("subtitle", "Historical Match"))[:34],
+                    "era": sanitize_ascii_label(cust.get("era") or cust.get("tag", "GM"))[:14],
+                }
+                p_svg = cust.get("piece", def_piece)
+                return info, build_vector_medallion(p_svg, col, size=58), build_vector_medallion(p_svg, col, size=184)
+            p_info = AVAILABLE_PLAYERS.get(ep.get(side_key, default_key), AVAILABLE_PLAYERS[default_key])
+            av_p = AVATARS_DIR / p_info["avatar"]
+            return p_info, prepare_circular_avatar(av_p, 58), prepare_circular_avatar(av_p, 184)
 
-        top_medallion = prepare_circular_avatar(AVATARS_DIR / top_player["avatar"], 58)
-        bot_medallion = prepare_circular_avatar(AVATARS_DIR / bot_player["avatar"], 58)
-        top_av_big = prepare_circular_avatar(AVATARS_DIR / top_player["avatar"], 184)
-        bot_av_big = prepare_circular_avatar(AVATARS_DIR / bot_player["avatar"], 184)
+        w_info, w_med, w_big = _resolve_gm_side("white_player", "witty_alien", "wK")
+        b_info, b_med, b_big = _resolve_gm_side("black_player", "horatio_caro", "bK")
+        if flip:
+            top_player, top_medallion, top_av_big = w_info, w_med, w_big
+            bot_player, bot_medallion, bot_av_big = b_info, b_med, b_big
+        else:
+            top_player, top_medallion, top_av_big = b_info, b_med, b_big
+            bot_player, bot_medallion, bot_av_big = w_info, w_med, w_big
 
         top_vs_card = build_vs_card_sprite(top_player, top_av_big, is_hero=False)
         bot_vs_card = build_vs_card_sprite(bot_player, bot_av_big, is_hero=True)
@@ -1667,6 +1760,7 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
                 hi_board = render_supersampled_board(
                     empty_base, co_board, None, 1.0, sprites, pure_pieces, pure_shadows,
                     flip=flip, badge="?", badge_elapsed_sec=t_local + 0.08, arrows=co_arrows,
+                    arrow_progress=min(1.0, (t_local + 0.06) / 0.24), arrow_opacity=max(0.0, 1.0 - exit_p),
                     in_check_sq=co_chk_sq, static_hl_move=co_mv,
                 )
                 framed_board = crop_and_frame_board_subpixel(hi_board, max(1.0, z_co), co_fx, co_fy)
@@ -1829,6 +1923,16 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
         bot_mat = st.get("bot_mat", "")
         pill_txt = sanitize_ascii_label(st.get("label", ""))
 
+        # Validate tactical arrows once against the exact post-step board & compute monotonic trigger time (zero blink!)
+        hero_col = chess.BLACK if flip else chess.WHITE
+        step_uci_list = [m.uci() for (_bs, m, _t0, _t1) in sub_moves]
+        validated_step_arrows = _validate_and_enrich_arrows(
+            live_board, st.get("arrows") or [], step_uci_list, hero_col, step_badge
+        ) or None
+        last_sub_t0, last_sub_t1 = sub_moves[-1][2], sub_moves[-1][3]
+        last_anim_dur = min(0.30, max(0.16, (last_sub_t1 - last_sub_t0) * 0.68))
+        arrow_trigger_t = last_sub_t0 + last_anim_dur * 0.72
+
         for f in range(n_frames):
             t_local = f / FPS
 
@@ -1855,16 +1959,20 @@ def render_episode(ep: dict, out_mp4: Path) -> Path:
             badge_trigger_t = sub_t0 + move_anim_dur * 0.76
             badge = step_badge if (is_last_sub and t_local >= badge_trigger_t) else None
             badge_elapsed = max(0.0, t_local - badge_trigger_t) if badge else 0.0
+
             arrows = None
-            if is_last_sub and t_move >= 0.65:
-                # keep only arrows whose start square holds a piece after the move (drops nonsense arrows)
-                _ba = b_before.copy(); _ba.push(mv)
-                arrows = [a for a in (st.get("arrows") or [])
-                          if len(a) >= 2 and _ba.piece_at(chess.parse_square(str(a[0]))) is not None] or None
+            arr_prog = 0.0
+            arr_alpha = 1.0
+            if validated_step_arrows and is_last_sub and t_local >= arrow_trigger_t:
+                arrows = validated_step_arrows
+                arr_prog = min(1.0, (t_local - arrow_trigger_t) / 0.24)
+                if idx < len(steps) - 1 and (step_dur - t_local) < 0.10:
+                    arr_alpha = max(0.0, (step_dur - t_local) / 0.10)
 
             hi_board = render_supersampled_board(
                 empty_base, b_before, mv, t_move, sprites, pure_pieces, pure_shadows,
-                flip=flip, badge=badge, badge_elapsed_sec=badge_elapsed, arrows=arrows, in_check_sq=check_sq,
+                flip=flip, badge=badge, badge_elapsed_sec=badge_elapsed,
+                arrows=arrows, arrow_progress=arr_prog, arrow_opacity=arr_alpha, in_check_sq=check_sq,
             )
 
             # Continuous 60Hz camera springs + constant subtle living motion (never frozen for a single frame!)
