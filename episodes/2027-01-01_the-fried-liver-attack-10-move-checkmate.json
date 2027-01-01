@@ -1,0 +1,174 @@
+{
+  "format": "OPENING_TRAP",
+  "title": "The Fried Liver Attack 10-Move Checkmate",
+  "hero_side": "white",
+  "header_title": "FRIED LIVER ATTACK",
+  "header_tag": "PLAY AS WHITE",
+  "header_subtitle": "Sacrifice the Knight on Move 6!",
+  "motif_name": "DIAGONAL PIN CHECKMATE",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "accent": [
+        255,
+        72,
+        72
+      ],
+      "preview_step_idx": 6,
+      "preview_focus_sq": "e6",
+      "narration": "Sacrifice your knight. Mate them in ten."
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1c4",
+        "g8f6"
+      ],
+      "eval_frac": 0.533,
+      "eval_txt": "+0.3",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "3... Nf6 | ITALIAN SETUP",
+      "focus_sq": "f6",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        88,
+        166,
+        255
+      ],
+      "narration": "Open with the Italian. Your opponent invites trouble with Knight f6."
+    },
+    {
+      "fast_chain": [
+        "f3g5",
+        "d7d5",
+        "e4d5",
+        "f6d5",
+        "g5f7",
+        "e8f7",
+        "d1f3"
+      ],
+      "eval_frac": 0.638,
+      "eval_txt": "+1.2",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": null,
+      "label": "6. Nxf7 & 7. Qf3+ | CHECK",
+      "focus_sq": "f3",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        165,
+        0
+      ],
+      "narration": "Here it comes... you sacrifice on f7, then Queen f3 check."
+    },
+    {
+      "uci": "f7g8",
+      "eval_frac": 0.95,
+      "eval_txt": "M3",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "7... Kg8?? | MATE IN 3",
+      "focus_sq": "g8",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        255,
+        56,
+        92
+      ],
+      "narration": "Big mistake... they run to g8. Mate in three."
+    },
+    {
+      "uci": "c4d5",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "8. Bxd5+ | KNIGHT CAPTURED",
+      "focus_sq": "d5",
+      "arrows": [
+        [
+          "d5",
+          "g8",
+          [
+            255,
+            208,
+            60,
+            228
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        0,
+        210,
+        140
+      ],
+      "narration": "Boom. Bishop grabs the knight on d5 with check."
+    },
+    {
+      "fast_chain": [
+        "d8d5",
+        "f3d5",
+        "c8e6"
+      ],
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "bot_mat": "+7",
+      "top_mat": "",
+      "badge": null,
+      "label": "9. Qxd5+ Be6 | QUEEN WON",
+      "focus_sq": "e6",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        196,
+        0
+      ],
+      "narration": "They take your bishop, you grab their queen, Bishop e6 blocks."
+    },
+    {
+      "uci": "d5e6",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "10. Qxe6# | CHECKMATE",
+      "focus_sq": "e6",
+      "arrows": [
+        [
+          "e6",
+          "g8",
+          [
+            255,
+            208,
+            60,
+            228
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        255,
+        215,
+        0
+      ],
+      "narration": "Brutal. Queen takes e6 checkmate. Would you play that sacrifice?"
+    }
+  ],
+  "format_badge": "OPENING TRAP",
+  "caption": "Would you dare give up a full knight on move 6 just to drag the king into the open? Fried Liver players never hesitate. Comment your ELO if you saw the mate in 3! Follow @prim.echess #chess #chesstraps #friedliver #checkmate #chessshorts\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)",
+  "shorts_title": "Would You Sacrifice Your Knight on Move 6?"
+}
