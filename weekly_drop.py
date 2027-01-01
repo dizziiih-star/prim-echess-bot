@@ -208,7 +208,7 @@ def build_html(ep: dict, a: dict, meta: dict) -> str:
     @font-face {{ font-family:Mont; src:url('{FONT}/Montserrat-Black.ttf'); font-weight:800 900 }}
     @page {{ size: A4; margin: 0 }}
     * {{ box-sizing: border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact }}
-    body {{ margin:0; background:{BG}; color:#E8ECF1; font-family:'Segoe UI',Inter,Arial,sans-serif; font-size:10.3pt; line-height:1.45 }}
+    body {{ margin:0; background:{BG}; color:#E8ECF1; font-family:'Segoe UI',Inter,Mont,'Liberation Sans',Arial,sans-serif; font-size:10.3pt; line-height:1.45 }}
     .page {{ width:210mm; height:297mm; padding:20mm 14mm 14mm; page-break-after:always; position:relative; overflow:hidden;
              background:radial-gradient(120mm 90mm at 0% 0%, {ACC}14, transparent 70%), {BG} }}
     .page:last-child {{ page-break-after:auto }}

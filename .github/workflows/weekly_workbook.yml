@@ -17,6 +17,9 @@ on:
 permissions:
   contents: write
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 concurrency:
   group: daily-chess-reels   # never runs at the same time as the reel job (shared git history)
   cancel-in-progress: false
@@ -33,10 +36,10 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Install Stockfish
+      - name: Install Stockfish and PDF fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y stockfish
+          sudo apt-get install -y stockfish fonts-inter fonts-liberation
 
       - name: Install Python dependencies
         run: |

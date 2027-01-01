@@ -15,6 +15,9 @@ on:
 permissions:
   contents: write
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 concurrency:
   group: daily-chess-reels
   cancel-in-progress: false
@@ -97,6 +100,7 @@ jobs:
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           TIKTOK_MODE: ${{ secrets.TIKTOK_MODE }}
+          GH_TOKEN: ${{ secrets.SITE_TOKEN }}
           REEL_MP4_PATH: output/daily_reel_tt.mp4
         run: |
           if [ -n "$TIKTOK_REFRESH_TOKEN" ]; then

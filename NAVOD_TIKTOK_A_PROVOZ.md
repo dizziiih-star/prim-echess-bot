@@ -42,23 +42,15 @@
 - **Direct Post (plně automatické):** TikTok ho povolí až po úspěšném **auditu aplikace** (trvá dny až týdny). Bez auditu se příspěvky přes Direct Post vydávají jen jako soukromé (SELF_ONLY).
 - Do žádosti o audit napiš: "Internal tool for a single creator account to publish original educational chess videos. No third-party users' data is collected." + nahraj krátké screen-record video, jak funguje autorizace a nahrání.
 
-### 2.4 Získání tokenu (jednou, na tvém PC)
+### 2.4 Získání tokenu (jednou na tvém PC — automaticky uloží do GitHubu)
 1. Otevři PowerShell:
 ```powershell
 cd d:\chessreels
-$env:TIKTOK_CLIENT_KEY = "VLOZ_CLIENT_KEY"
-$env:TIKTOK_CLIENT_SECRET = "VLOZ_CLIENT_SECRET"
 .\.venv\Scripts\python.exe auth_tiktok.py
 ```
+   *(Pokud nemáš `TIKTOK_CLIENT_KEY` a `TIKTOK_CLIENT_SECRET` v `.env`, skript se na ně zeptá. Pro neschválenou aplikaci používá automaticky bezpečné Inbox scopy `user.info.basic,video.upload`; po schválení auditu přidej `--direct`.)*
 2. Otevře se prohlížeč → přihlas se do TikToku → **Authorize**.
-3. V konzoli se vypíše `SUCCESS_TIKTOK_REFRESH_TOKEN=...` – zkopíruj ho.
-4. Přidej do GitHubu (Settings → Secrets and variables → Actions → New repository secret):
-   - `TIKTOK_CLIENT_KEY`
-   - `TIKTOK_CLIENT_SECRET`
-   - `TIKTOK_REFRESH_TOKEN`
-   - `TIKTOK_MODE` = `inbox` (po schválení auditu změň na `direct`)
-   Nebo v PowerShellu: `gh secret set TIKTOK_REFRESH_TOKEN --body "..."` (musíš být přihlášený přes `gh auth login`).
-5. Od příštího běhu se video odešle i na TikTok (workflow už krok obsahuje a přeskočí ho, dokud secrets nejsou).
+3. Skript sám přes `gh secret set` uloží `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN` i `TIKTOK_MODE` přímo do GitHubu — a při každém dalším cloudovém běhu si `publish_tiktok.py` případně rotovaný `refresh_token` sám v GitHub Secrets přepíše, takže už nevyprší!
 
 > Poznámka: do TikToku se v inbox režimu vkládá jen video; popisek a hashtagy doplníš v aplikaci při publikaci.
 

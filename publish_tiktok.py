@@ -1,7 +1,32 @@
 import json
 import os
+import shutil
+import subprocess
 from pathlib import Path
 import requests
+
+
+def _persist_rotated_refresh_token(new_rt: str) -> None:
+    """Persists TikTok's rotated refresh_token back to GitHub Actions Secrets via `gh` when GH_TOKEN is available."""
+    gh_bin = shutil.which("gh") or (r"C:\Program Files\GitHub CLI\gh.exe" if os.name == "nt" else None)
+    if not gh_bin or not os.path.exists(gh_bin):
+        return
+    if not (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or os.name == "nt"):
+        return
+    repo = os.environ.get("GITHUB_REPOSITORY", "dizziiih-star/prim-echess-bot")
+    try:
+        res = subprocess.run(
+            [gh_bin, "secret", "set", "TIKTOK_REFRESH_TOKEN", "--repo", repo, "--body", new_rt],
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        if res.returncode == 0:
+            print("Saved rotated TIKTOK_REFRESH_TOKEN to GitHub Secrets automatically.")
+        else:
+            print(f"Note: could not auto-update TIKTOK_REFRESH_TOKEN secret ({res.stderr.strip()[:120]}).")
+    except Exception as exc:
+        print(f"Note: skipped TIKTOK_REFRESH_TOKEN auto-save ({exc}).")
 
 
 def refresh_tiktok_token(client_key: str, client_secret: str, refresh_token: str) -> tuple[str, str]:
@@ -35,7 +60,9 @@ def publish_tiktok_video(mp4_path: Path, caption: str) -> str:
     refresh_tok = os.environ["TIKTOK_REFRESH_TOKEN"].strip()
     mode = os.environ.get("TIKTOK_MODE", "inbox").strip().lower()
 
-    access_token, _new_rt = refresh_tiktok_token(client_key, client_secret, refresh_tok)
+    access_token, new_rt = refresh_tiktok_token(client_key, client_secret, refresh_tok)
+    if new_rt and new_rt != refresh_tok:
+        _persist_rotated_refresh_token(new_rt)
     file_bytes = mp4_path.read_bytes()
     size = len(file_bytes)
 

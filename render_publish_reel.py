@@ -1212,22 +1212,31 @@ def _fish_tts_bytes(text: str) -> bytes:
 
 
 def _estimate_word_timings(text: str, total: float) -> list[dict]:
-    """Fish returns no word boundaries: spread words over the clip, weighted by length + punctuation pauses."""
+    """Fish returns no word boundaries: align words using syllable counts + leading/trailing breath trim + punctuation pauses."""
     toks = text.split()
     if not toks:
         return []
-    def weight(t):
-        w = max(2, sum(ch.isalnum() for ch in t)) + 1.5
-        if t.endswith(("...", "?!")): w += 4
-        elif t.endswith((".", "!", "?")): w += 3
-        elif t.endswith((",", ";", ":")): w += 1.5
+
+    def weight(t: str) -> float:
+        clean = re.sub(r"[^a-zA-Z0-9]", "", t).lower()
+        syllables = max(1, len(re.findall(r"[aeiouy]+", clean))) if clean else 1
+        digits_bonus = 1.6 if any(ch.isdigit() for ch in clean) else 0.0
+        w = syllables * 1.45 + len(clean) * 0.18 + digits_bonus + 0.65
+        if t.endswith(("...", "?!")):
+            w += 2.6
+        elif t.endswith((".", "!", "?")):
+            w += 2.0
+        elif t.endswith((",", ";", ":", "—", "-")):
+            w += 1.15
         return w
+
     ws = [weight(t) for t in toks]
-    speak = max(0.3, total * 0.97)
+    lead_pad = min(0.06, total * 0.04)
+    speak = max(0.28, total - lead_pad - 0.15)
     scale = speak / sum(ws)
-    out, cur = [], 0.0
+    out, cur = [], lead_pad
     for t, w in zip(toks, ws):
-        out.append({"text": t.strip(".,!?;:\"'"), "offset": round(cur, 3), "duration": round(w * scale * 0.85, 3)})
+        out.append({"text": t.strip(".,!?;:\"'"), "offset": round(cur, 3), "duration": round(w * scale * 0.86, 3)})
         cur += w * scale
     return out
 

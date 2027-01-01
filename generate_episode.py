@@ -160,7 +160,7 @@ def find_stockfish() -> str | None:
 
 def make_genai_client(api_key: str) -> genai.Client:
     try:
-        return genai.Client(api_key=api_key, http_options={"timeout": 90000})
+        return genai.Client(api_key=api_key, http_options={"timeout": 40000})
     except Exception:
         return genai.Client(api_key=api_key)
 
@@ -780,7 +780,27 @@ def analyze_and_verify_game(
                 st["fast_chain"] = rm
             expanded_steps.append(st)
 
-    # If splitting pushed total steps past 10, fold the earliest move step into initial_fen
+    # First, if Gemini wrote 1 move per step (>10 steps), merge adjacent early setup move steps into <=7-ply fast_chains
+    while len(expanded_steps) > 10:
+        merged_any = False
+        for m_i in range(len(expanded_steps) - 3):
+            s_cur = expanded_steps[m_i]
+            s_nxt = expanded_steps[m_i + 1]
+            if any(s.get("is_vs_intro") or s.get("is_cold_open") or s.get("is_puzzle_prompt") for s in (s_cur, s_nxt)):
+                continue
+            m1 = _extract_step_moves(s_cur)
+            m2 = _extract_step_moves(s_nxt)
+            if m1 and m2 and len(m1) + len(m2) <= 7:
+                comb = m1 + m2
+                s_cur.pop("uci", None)
+                s_cur["fast_chain"] = comb
+                expanded_steps.pop(m_i + 1)
+                merged_any = True
+                break
+        if not merged_any:
+            break
+
+    # If splitting still pushed total steps past 10, fold the earliest move step into initial_fen
     while len(expanded_steps) > 10:
         first_mv_idx = next(
             (
@@ -2669,7 +2689,13 @@ def _build_stage1_prompt_for_format(
         indent=2,
     )
 
-    banned_block = f"""Already published episodes — STRICTLY FORBIDDEN to repeat ANY of these games, traps, or final checkmate combinations (even under a different title!):
+    san_rule = (
+        "CRITICAL NOTATION RULE: Write EVERY chess move in Standard Algebraic Notation (SAN, e.g. "
+        '"e4", "Nf3", "Bc4", "Bxf7+", "O-O", "Qxh7+", "Rh8#" — NEVER raw coordinate guesses like "f6e8" or "e7e4"!). '
+        "Our python-chess engine parses SAN directly into verified board moves."
+    )
+    banned_block = f"""{san_rule}
+Already published episodes — STRICTLY FORBIDDEN to repeat ANY of these games, traps, or final checkmate combinations (even under a different title!):
 {used_str}
 Banned recent tactical endings (UCI):
 {banned_tails_str}"""
