@@ -37,11 +37,11 @@
     "The Legendary Noah's Ark Trap",
     "What If Mikhail Tal Played Magnus Carlsen (The Ryder Gambit Queen Sac)",
     "How to Punish Automatic Castling (Greek Gift Mate)",
-    "The Deadly Traxler Counterattack Trap"
+    "The Deadly Traxler Counterattack Trap",
+    "Bobby Fischer's 17-Move Queen Sacrifice (New York 1963)"
   ],
   "recent_formats": [
     "OPENING_TRAP",
-    "OPENING_TRAP",
     "BLUNDER_PUNISH",
     "OPENING_TRAP",
     "TACTICAL_PUZZLE",
@@ -69,7 +69,8 @@
     "OPENING_TRAP",
     "GM_LEGEND",
     "BLUNDER_PUNISH",
-    "OPENING_TRAP"
+    "OPENING_TRAP",
+    "GM_LEGEND"
   ],
   "used_signatures": [
     {
@@ -279,6 +280,14 @@
       "tail_uci": "e4c5 d3c3 f2d4",
       "head_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 f8c5",
       "full_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 f8c5 g5f7 c5f2 e1f2 f6e4 f2e3 d8h4 f7h8 h4f4 e3e2 f4f2 e2d3 e4c5 d3c3 f2d4"
+    },
+    {
+      "title": "Bobby Fischer's 17-Move Queen Sacrifice (New York 1963)",
+      "opening_key": "bobby fischer s 17 move queen sa",
+      "final_board_fen": "r1bk2r1/pppp1p1p/5B2/b2P4/2B5/6q1/P4PP1/R3R1K1",
+      "tail_uci": "b3g3 h4g3 g7f6",
+      "head_uci": "",
+      "full_uci": "h2h4 g5h4 b2g7 h8g8 f1e1 e8d8 b3g3 h4g3 g7f6"
     }
   ]
 }

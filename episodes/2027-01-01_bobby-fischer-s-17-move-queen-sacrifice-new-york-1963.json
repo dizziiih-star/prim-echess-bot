@@ -1,0 +1,149 @@
+{
+  "format": "GM_LEGEND",
+  "title": "Bobby Fischer's 17-Move Queen Sacrifice (New York 1963)",
+  "hero_side": "white",
+  "white_player": "bobby_fischer",
+  "black_player": "magnus_carlsen",
+  "black_player_custom": {
+    "name": "GM Ruben Fine",
+    "tag": "1963",
+    "tag_color": [
+      235,
+      185,
+      80
+    ],
+    "subtitle": "New York • Evans Gambit",
+    "era": "NEW YORK 1963",
+    "piece": "bK"
+  },
+  "steps": [
+    {
+      "is_vs_intro": true,
+      "accent": [
+        255,
+        200,
+        60
+      ],
+      "narration": "Fischer hung his queen here. Would you?"
+    },
+    {
+      "fast_chain": [
+        "h2h4",
+        "g5h4",
+        "b2g7",
+        "h8g8"
+      ],
+      "caption": "14. h4 Qxh4 15. Bxg7 Rg8",
+      "narration": "Fischer pushes h4, Fine grabs it, bishop takes g7, rook g8.",
+      "eval_frac": 0.935,
+      "eval_txt": "+6.8",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": null,
+      "label": "15... Rg8 | TWO PAWNS DOWN",
+      "focus_sq": "g8",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        100,
+        190,
+        255
+      ]
+    },
+    {
+      "fast_chain": [
+        "f1e1",
+        "e8d8"
+      ],
+      "caption": "16. Rfe1+ Kd8",
+      "narration": "Wait... rook e1 check drives Fine's king right to d8.",
+      "eval_frac": 0.944,
+      "eval_txt": "+7.6",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": null,
+      "label": "16. Rfe1+ Kd8 | CHECK ON E-FILE",
+      "focus_sq": "d8",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        165,
+        50
+      ]
+    },
+    {
+      "uci": "b3g3",
+      "annotation": "!!",
+      "caption": "17. Qg3!! (Black Resigns)",
+      "narration": "Now Fischer slides queen to g3. Looks free... right?",
+      "eval_frac": 0.943,
+      "eval_txt": "+7.6",
+      "top_mat": "+2",
+      "bot_mat": "",
+      "badge": null,
+      "label": "17. Qg3 | QUEEN OFFERED",
+      "focus_sq": "g3",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        255,
+        215,
+        60
+      ]
+    },
+    {
+      "uci": "h4g3",
+      "caption": "17... Qxg3 (If Accepted)",
+      "narration": "Oof. Fine captures the queen — big mistake, you see why?",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+11",
+      "bot_mat": "",
+      "badge": "??",
+      "label": "17... Qxg3?? | FATAL BLUNDER",
+      "focus_sq": "g3",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        255,
+        75,
+        75
+      ]
+    },
+    {
+      "uci": "g7f6",
+      "annotation": "#",
+      "caption": "18. Bf6#",
+      "narration": "Boom. Bishop f6 checkmate! Rook seals e8 — would you dare?",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "18. Bf6# | CHECKMATE 1-0",
+      "focus_sq": "f6",
+      "arrows": [
+        [
+          "e1",
+          "e8",
+          [
+            46,
+            238,
+            224,
+            215
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        80,
+        235,
+        130
+      ]
+    }
+  ],
+  "initial_fen": "r1b1k2r/pppp1ppp/8/b2P2q1/2B5/1Q6/PB3PPP/R4RK1 w kq - 2 14",
+  "caption": "Would you actually have the guts to hang your queen on move 17 against a grandmaster? Bobby Fischer offered it to GM Ruben Fine in 1963 and closed the game with Bf6#. Comment your ELO if you saw it before Fine grabbed the bait! Follow @prim.echess #chess #bobbyfischer #queensacrifice #checkmate #chessshorts\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)",
+  "shorts_title": "Why Fischer Gave Fine A Free Queen"
+}
