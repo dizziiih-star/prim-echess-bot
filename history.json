@@ -38,10 +38,10 @@
     "What If Mikhail Tal Played Magnus Carlsen (The Ryder Gambit Queen Sac)",
     "How to Punish Automatic Castling (Greek Gift Mate)",
     "The Deadly Traxler Counterattack Trap",
-    "Bobby Fischer's 17-Move Queen Sacrifice (New York 1963)"
+    "Bobby Fischer's 17-Move Queen Sacrifice (New York 1963)",
+    "Punish Automatic h3?? Knight-Kick in 6 Moves"
   ],
   "recent_formats": [
-    "OPENING_TRAP",
     "BLUNDER_PUNISH",
     "OPENING_TRAP",
     "TACTICAL_PUZZLE",
@@ -70,7 +70,8 @@
     "GM_LEGEND",
     "BLUNDER_PUNISH",
     "OPENING_TRAP",
-    "GM_LEGEND"
+    "GM_LEGEND",
+    "BLUNDER_PUNISH"
   ],
   "used_signatures": [
     {
@@ -288,6 +289,14 @@
       "tail_uci": "b3g3 h4g3 g7f6",
       "head_uci": "",
       "full_uci": "h2h4 g5h4 b2g7 h8g8 f1e1 e8d8 b3g3 h4g3 g7f6"
+    },
+    {
+      "title": "Punish Automatic h3?? Knight-Kick in 6 Moves",
+      "opening_key": "punish automatic h3 knight kick ",
+      "final_board_fen": "rnb1kb1r/pppp1ppp/8/4P3/8/4P1qP/PPPNP3/R1BQKBNR",
+      "tail_uci": "d8h4 g2g3 h4g3",
+      "head_uci": "d2d4 g8f6 b1d2 e7e5 d4e5 f6g4 h2h3 g4e3",
+      "full_uci": "d2d4 g8f6 b1d2 e7e5 d4e5 f6g4 h2h3 g4e3 f2e3 d8h4 g2g3 h4g3"
     }
   ]
 }

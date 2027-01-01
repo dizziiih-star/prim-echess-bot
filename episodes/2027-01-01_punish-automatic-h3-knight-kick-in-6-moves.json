@@ -1,0 +1,147 @@
+{
+  "format": "BLUNDER_PUNISH",
+  "title": "Punish Automatic h3?? Knight-Kick in 6 Moves",
+  "hero_side": "black",
+  "format_badge": "HOW TO PUNISH",
+  "header_title": "AUTOMATIC h3?? KICK",
+  "header_tag": "800-1500 ELO",
+  "header_subtitle": "Mate in 6 Moves as Black",
+  "motif_name": "QUEEN-TRAP KNIGHT SAC",
+  "caption": "80% of blitz players play h3 on autopilot here — and get mated on Move 6! 💀♟️\n\nWould you have taken on e3 or lost your Queen? 👇\n\nFollow @prim.echess for ruthless blitz punishments!\n\n📘 Want to get better at chess? This week's engine-checked workbook: link in bio (https://primechess.github.io)\n\n#chess #chesstraps #chesstips #blitzchess #checkmate #chessreels",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "narration": "Opponent kicks your knight blindly? Mate them in six!",
+      "accent": [
+        255,
+        92,
+        92
+      ],
+      "preview_step_idx": 3,
+      "preview_focus_sq": "e3"
+    },
+    {
+      "fast_chain": [
+        "d2d4",
+        "g8f6",
+        "b1d2",
+        "e7e5",
+        "d4e5",
+        "f6g4"
+      ],
+      "narration": "Gambit e5 against d4 and jump your knight aggressively to g4!",
+      "accent": [
+        75,
+        195,
+        255
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "g4",
+      "label": "2... e5!? 3. dxe5 Ng4!",
+      "arrows": [],
+      "eval_frac": 0.576,
+      "eval_txt": "+0.6",
+      "top_mat": "+1",
+      "bot_mat": ""
+    },
+    {
+      "uci": "h2h3",
+      "narration": "Almost everyone plays h3 on pure autopilot — fatal blunder!",
+      "accent": [
+        255,
+        88,
+        88
+      ],
+      "badge": "??",
+      "zoom": 1.32,
+      "focus_sq": "h3",
+      "label": "4. h3?? • AUTOPILOT BLUNDER",
+      "arrows": [],
+      "eval_frac": 0.086,
+      "eval_txt": "-5.6",
+      "top_mat": "+1",
+      "bot_mat": ""
+    },
+    {
+      "uci": "g4e3",
+      "narration": "Boom. Knight e3! Trapping White's Queen clean on d1!",
+      "accent": [
+        46,
+        238,
+        224
+      ],
+      "badge": "!!",
+      "zoom": 1.48,
+      "focus_sq": "e3",
+      "label": "4... Ne3!! • QUEEN TRAPPED",
+      "arrows": [
+        [
+          "e3",
+          "d1",
+          [
+            242,
+            82,
+            82,
+            210
+          ]
+        ]
+      ],
+      "eval_frac": 0.085,
+      "eval_txt": "!!",
+      "top_mat": "+1",
+      "bot_mat": ""
+    },
+    {
+      "fast_chain": [
+        "f2e3",
+        "d8h4",
+        "g2g3"
+      ],
+      "narration": "White must take with f takes e3 — opening Queen h4 check!",
+      "accent": [
+        255,
+        215,
+        75
+      ],
+      "badge": "!",
+      "zoom": 1.0,
+      "focus_sq": "h4",
+      "label": "5. fxe3 Qh4+! 6. g3",
+      "arrows": [],
+      "eval_frac": 0.05,
+      "eval_txt": "-9.9",
+      "top_mat": "+4",
+      "bot_mat": ""
+    },
+    {
+      "uci": "h4g3",
+      "narration": "Queen takes g3 checkmate on move six! Never play h3 blindly!",
+      "accent": [
+        255,
+        215,
+        65
+      ],
+      "badge": "#",
+      "zoom": 1.5,
+      "focus_sq": "g3",
+      "label": "6... Qxg3# • 6-MOVE MATE",
+      "arrows": [
+        [
+          "g3",
+          "e1",
+          [
+            255,
+            208,
+            60,
+            228
+          ]
+        ]
+      ],
+      "eval_frac": 0.02,
+      "eval_txt": "0-1",
+      "bot_mat": "WIN",
+      "top_mat": ""
+    }
+  ]
+}
