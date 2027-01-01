@@ -1,0 +1,42 @@
+name: Collect video stats
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-chess-reels   # shares the git history with the reel job
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - name: Collect (read-only)
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python collect_stats.py
+      - name: Save stats
+        run: |
+          git config user.name "prim-echess-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add stats
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update video stats"
+            git pull --rebase origin main
+            git push
+          fi

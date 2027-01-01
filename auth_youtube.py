@@ -1,17 +1,23 @@
+import getpass
 import http.server
 import os
+import shutil
+import subprocess
 import urllib.parse
 import webbrowser
 import requests
 
 PORT = 8765
 REDIRECT_URI = f"http://localhost:{PORT}"
-SCOPE = "https://www.googleapis.com/auth/youtube.upload"
+# upload = publishing; the two readonly scopes are for collect_stats.py
+SCOPE = " ".join("https://www.googleapis.com/auth/" + s for s in
+                 ("youtube.upload", "youtube.readonly", "yt-analytics.readonly"))
+REPO = "dizziiih-star/prim-echess-bot"
 
 
 def main():
-    client_id = os.environ["YT_CLIENT_ID"].strip()
-    client_secret = os.environ["YT_CLIENT_SECRET"].strip()
+    client_id = (os.environ.get("YT_CLIENT_ID") or input("YT_CLIENT_ID: ")).strip()
+    client_secret = (os.environ.get("YT_CLIENT_SECRET") or getpass.getpass("YT_CLIENT_SECRET (hidden): ")).strip()
 
     auth_url = (
         "https://accounts.google.com/o/oauth2/v2/auth?"
@@ -66,7 +72,13 @@ def main():
     )
     r.raise_for_status()
     tokens = r.json()
-    print("SUCCESS_REFRESH_TOKEN=" + tokens["refresh_token"])
+    gh = shutil.which("gh") or r"C:\Program Files\GitHub CLI\gh.exe"
+    # the token goes through stdin so it never shows up on screen or in the process list
+    res = subprocess.run([gh, "secret", "set", "YT_REFRESH_TOKEN", "--repo", REPO],
+                         input=tokens["refresh_token"], text=True, capture_output=True)
+    if res.returncode:
+        raise RuntimeError(f"Could not save the GitHub secret: {res.stderr.strip()[:200]}")
+    print("Hotovo: novy YT_REFRESH_TOKEN je ulozeny v GitHub Secrets.")
 
 
 if __name__ == "__main__":
