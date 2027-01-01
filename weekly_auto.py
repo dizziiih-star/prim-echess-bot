@@ -290,7 +290,11 @@ def main():
     meta = None
     if not args.dry_run and os.environ.get("GEMINI_API_KEY"):
         for attempt in range(3):
-            cand = gemini_meta(f)
+            try:
+                cand = gemini_meta(f)
+            except Exception as exc:
+                print(f"   {exc}")
+                break  # every model failed: use the verified fallback texts
             errs = validate(cand, f)
             if not errs:
                 meta = cand

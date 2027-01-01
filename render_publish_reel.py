@@ -659,11 +659,16 @@ BOARD_GLASS_RIM = Image.new("RGBA", (DISPLAY_BOARD_PX, DISPLAY_BOARD_PX), (0, 0,
 ImageDraw.Draw(BOARD_GLASS_RIM).rounded_rectangle([0, 0, DISPLAY_BOARD_PX - 1, DISPLAY_BOARD_PX - 1], radius=24, outline=(255, 255, 255, 44), width=2)
 
 
+# Any zoom above 1.0 cuts edge pieces off (1.54 hid a third of the board). Raise to bring the punch-in back.
+MAX_BOARD_ZOOM = 1.0
+
+
 def crop_and_frame_board_subpixel(hi_board: Image.Image, zoom: float, cam_fx: float, cam_fy: float) -> Image.Image:
     """TRUE floating-point sub-pixel camera zoom & pan via Image.Transform.EXTENT — zero integer pixel wobble!"""
     B = float(INTERNAL_BOARD_PX)
     D = DISPLAY_BOARD_PX
-    crop_s = B / max(1.0, zoom)
+    zoom = min(MAX_BOARD_ZOOM, max(1.0, zoom))
+    crop_s = B / zoom
     bias = min(1.0, max(0.0, (zoom - 1.0) * 1.65))
     cx = (B * 0.5) + (cam_fx * B - B * 0.5) * bias
     cy = (B * 0.5) + (cam_fy * B - B * 0.5) * bias
@@ -1551,7 +1556,7 @@ def draw_format_headers(
         elif step_badge in ("??", "?!"):
             b_title = "OPPONENT TAKES BAIT"
             b_tag = "BLUNDER ??"
-            b_sub = "Most Online Players Play This Move"
+            b_sub = "Looks Natural, But It Is A Mistake"
             b_col = (255, 94, 94)
         else:
             b_title = "SET THE AMBUSH"

@@ -3,6 +3,9 @@ import os
 from pathlib import Path
 import requests
 
+# Present while an upload may already have reached YouTube: a retry would create a duplicate Short.
+UPLOAD_MARKER = Path("output/.yt_upload_attempted")
+
 
 def get_youtube_access_token(client_id: str, client_secret: str, refresh_token: str) -> str:
     r = requests.post(
@@ -33,6 +36,9 @@ def publish_youtube_short(mp4_path: Path, title: str, description: str) -> str:
     client_id = os.environ["YT_CLIENT_ID"].strip()
     client_secret = os.environ["YT_CLIENT_SECRET"].strip()
     refresh_token = os.environ["YT_REFRESH_TOKEN"].strip()
+
+    if UPLOAD_MARKER.exists():
+        raise SystemExit("An upload was already attempted for this video; not retrying (avoids a duplicate Short).")
 
     access_token = get_youtube_access_token(client_id, client_secret, refresh_token)
     shorts_title = build_shorts_title(title)
@@ -71,6 +77,8 @@ def publish_youtube_short(mp4_path: Path, title: str, description: str) -> str:
     upload_url = init_resp.headers["Location"]
 
     # 2. Upload MP4 binary
+    UPLOAD_MARKER.parent.mkdir(exist_ok=True)
+    UPLOAD_MARKER.write_text("1", encoding="utf-8")
     up_resp = requests.put(
         upload_url,
         headers={
@@ -82,6 +90,8 @@ def publish_youtube_short(mp4_path: Path, title: str, description: str) -> str:
         timeout=240,
     )
     if not up_resp.ok:
+        if 400 <= up_resp.status_code < 500:
+            UPLOAD_MARKER.unlink(missing_ok=True)  # rejected, nothing was created
         raise RuntimeError(f"YouTube MP4 upload failed ({up_resp.status_code}): {up_resp.text}")
 
     vid_id = up_resp.json()["id"]

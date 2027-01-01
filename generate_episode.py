@@ -501,7 +501,10 @@ def _apply_move_token(board: chess.Board, token: str) -> chess.Move | None:
 
 def format_chess_header_caps(text: str, max_len: int = 24) -> str:
     """Uppercases header titles while keeping chess square coordinates (e.g. Qh5, Bg4, e4, f2) in proper algebraic casing!"""
-    up = sanitize_ascii_label(text).upper()[:max_len]
+    up = sanitize_ascii_label(text).upper()
+    if len(up) > max_len:
+        cut = up[:max_len + 1].rsplit(" ", 1)[0]
+        up = (cut if len(cut) <= max_len else up[:max_len]).rstrip(" -:(")
     # Piece + square: QH5 -> Qh5, BG4 -> Bg4, ND6 -> Nd6
     up = re.sub(r"\b([KQRBN])([A-H])([1-8])\b", lambda m: f"{m.group(1)}{m.group(2).lower()}{m.group(3)}", up)
     # Bare square move: E4 -> e4, F2 -> f2, F6 -> f6
@@ -632,7 +635,7 @@ def ensure_format_metadata(ep: dict):
     elif fmt == "TACTICAL_PUZZLE":
         ep["format_badge"] = sanitize_ascii_label(ep.get("format_badge") or "TACTICAL PUZZLE")
         ep["header_title"] = format_chess_header_caps(ep.get("header_title") or "FIND THE BRILLIANT", 24)
-        ep["header_tag"] = sanitize_ascii_label(ep.get("header_tag") or "1850 ELO").upper()[:14]
+        ep["header_tag"] = sanitize_ascii_label(ep.get("header_tag") or "PUZZLE").upper()[:14]
         ep["header_subtitle"] = sanitize_ascii_label(
             ep.get("header_subtitle") or f"{ep['hero_side'].capitalize()} to Move & Win"
         )[:38]
@@ -648,7 +651,7 @@ def ensure_format_metadata(ep: dict):
     elif fmt == "BLUNDER_PUNISH":
         ep["format_badge"] = sanitize_ascii_label(ep.get("format_badge") or "HOW TO PUNISH")
         ep["header_title"] = format_chess_header_caps(ep.get("header_title") or "AMATEUR BLUNDER", 24)
-        ep["header_tag"] = sanitize_ascii_label(ep.get("header_tag") or "800-1500 ELO").upper()[:16]
+        ep["header_tag"] = sanitize_ascii_label(ep.get("header_tag") or "CLUB PLAY").upper()[:16]
         ep["header_subtitle"] = sanitize_ascii_label(
             ep.get("header_subtitle") or "Crush Annoying Online Habits"
         )[:38]
@@ -1314,6 +1317,10 @@ def analyze_and_verify_game(
             engine.quit()
 
 
+# percentages / ratings we have no source for
+_UNVERIFIED_STAT = re.compile(r"\d\s*%|\bpercent\b|\b\d{3,4}\+?\s*elo\b", re.I)
+
+
 def deterministic_narration_audit(ep: dict, step_facts: list[dict]) -> tuple[bool, str]:
     """Deterministic guard against hallucinations, puzzle spoilers, bloated sluggish pacing, & format mismatches."""
     fmt = ep.get("format", "GM_LEGEND")
@@ -1334,6 +1341,9 @@ def deterministic_narration_audit(ep: dict, step_facts: list[dict]) -> tuple[boo
 
         is_hook_or_prompt = bool(fact.get("is_vs_intro") or fact.get("is_cold_open") or fact.get("is_puzzle_prompt"))
         max_step_words = 11 if idx == 0 else (13 if is_hook_or_prompt else 16)
+
+        if _UNVERIFIED_STAT.search(nar):
+            return False, f"Step {idx} contains an invented statistic or rating ('{nar}'). Remove all percentages and ELO numbers."
 
         if n_w < 4:
             return False, f"Step {idx} narration is too short/cut off: '{nar}'"
@@ -1418,15 +1428,15 @@ VERIFIED_EPISODE_BANK = [
         "hero_side": "white",
         "format_badge": "TACTICAL PUZZLE",
         "header_title": "MATE IN 3",
-        "header_tag": "1850 ELO",
-        "header_subtitle": "96% Miss This Queen Sacrifice",
+        "header_tag": "PUZZLE",
+        "header_subtitle": "Can You Find The Queen Sacrifice?",
         "motif_name": "ATTRACTION + DOUBLE CHECK",
         "initial_fen": "rnb1kb1r/pp3ppp/2p2n2/4q3/4N3/3Q4/PPPB1PPP/2KR1BNR b kq - 1 8",
-        "caption": "96% of players miss this cold-blooded Queen Sacrifice! 🤯♟️\n\nDid you spot 9. Qd8+!! before the timer ran out? Comment below! 👇\n\nFollow @prim.echess for daily chess puzzles, traps & GM brilliancies!\n\n#chess #chesspuzzle #queensacrifice #checkmate #chesstactics #chessreels",
+        "caption": "Can you find this cold-blooded Queen Sacrifice? 🤯♟️\n\nDid you spot 9. Qd8+!! before the timer ran out? Comment below! 👇\n\nFollow @prim.echess for daily chess puzzles, traps & GM brilliancies!\n\n#chess #chesspuzzle #queensacrifice #checkmate #chesstactics #chessreels",
         "steps": [
             {
                 "uci": "f6e4",
-                "narration": "96% resign after Knight takes e4 — spot why Black loses!",
+                "narration": "Knight takes e4 looks great... spot why Black loses!",
                 "accent": [255, 88, 88],
                 "badge": "??",
                 "zoom": 1.26,
@@ -1639,7 +1649,7 @@ VERIFIED_EPISODE_BANK = [
         "hero_side": "black",
         "format_badge": "HOW TO PUNISH",
         "header_title": "EARLY QUEEN Qh5",
-        "header_tag": "800-1500 ELO",
+        "header_tag": "CLUB PLAY",
         "header_subtitle": "Crush Scholar's Mate Spammers",
         "motif_name": "COUNTER-MATE ON f2",
         "caption": "Sick of opponents spamming 2. Qh5 for Scholar's Mate? Punish them like THIS! 🔥♟️\n\nTag a friend who still plays early Queen attacks! 👇\n\nFollow @prim.echess to level up your blitz game!\n\n#chess #scholarsmate #chesstips #chessbeginner #checkmate #chessreels",
@@ -1718,7 +1728,7 @@ VERIFIED_EPISODE_BANK = [
         "hero_side": "black",
         "format_badge": "TACTICAL PUZZLE",
         "header_title": "MATE IN 2",
-        "header_tag": "1750 ELO",
+        "header_tag": "PUZZLE",
         "header_subtitle": "Why Can't the King Capture?",
         "motif_name": "PIN + SMOTHERED MATE",
         "initial_fen": "r1b2rk1/pppp1ppp/8/2b1P3/2B3n1/5N2/PP3qPP/RNBQR1K1 w - - 0 12",
@@ -1726,7 +1736,7 @@ VERIFIED_EPISODE_BANK = [
         "steps": [
             {
                 "uci": "g1h1",
-                "narration": "Under 1700 ELO, nobody sees why King h1 loses instantly!",
+                "narration": "King h1 looks safe... but it loses instantly!",
                 "accent": [255, 88, 88],
                 "badge": "?!",
                 "zoom": 1.26,
@@ -1941,7 +1951,7 @@ VERIFIED_EPISODE_BANK = [
         "hero_side": "white",
         "format_badge": "HOW TO PUNISH",
         "header_title": "COPYCAT PLAYERS",
-        "header_tag": "700-1400 ELO",
+        "header_tag": "CLUB PLAY",
         "header_subtitle": "Win Their Queen on Move 6",
         "motif_name": "DISCOVERED CHECK FORK",
         "caption": "Opponent copying every single move you make? Win their Queen in 6 moves! 💀👑\n\nHave you caught a copycat with 5. Nc6+! yet? 👇\n\nFollow @prim.echess for practical blitz killers!\n\n#chess #chesstips #petroff #chessopenings #chesstraps #chessreels",
@@ -2089,15 +2099,15 @@ VERIFIED_EPISODE_BANK = [
         "hero_side": "white",
         "format_badge": "TACTICAL PUZZLE",
         "header_title": "MATE IN 3",
-        "header_tag": "1900 ELO",
-        "header_subtitle": "95% Miss Anastasia's Net",
+        "header_tag": "PUZZLE",
+        "header_subtitle": "Find Anastasia's Net",
         "motif_name": "ANASTASIA'S MATE",
         "initial_fen": "r1b2rk1/ppqp1ppp/8/4nN1Q/2B1P3/5R2/PPP2PPP/R1B3K1 b - - 1 10",
-        "caption": "95% of players miss this cold-blooded Anastasia's Mate! 🤯♟️\n\nComment your ELO if you spotted 11. Ne7+! and 12. Qxh7+!! in 3 seconds! 👇\n\nFollow @prim.echess for daily engine-verified chess puzzles!\n\n#chess #chesspuzzle #anastasiasmate #queensacrifice #checkmate #chessreels",
+        "caption": "Can you find this cold-blooded Anastasia's Mate? 🤯♟️\n\nComment your ELO if you spotted 11. Ne7+! and 12. Qxh7+!! in 3 seconds! 👇\n\nFollow @prim.echess for daily engine-verified chess puzzles!\n\n#chess #chesspuzzle #anastasiasmate #queensacrifice #checkmate #chessreels",
         "steps": [
             {
                 "uci": "e5c4",
-                "narration": "95% think Black won a bishop — spot why it loses!",
+                "narration": "Black just won a bishop... or did they?",
                 "accent": [255, 88, 88],
                 "badge": "??",
                 "zoom": 1.00,
@@ -2151,7 +2161,7 @@ VERIFIED_EPISODE_BANK = [
         "hero_side": "white",
         "format_badge": "TACTICAL PUZZLE",
         "header_title": "MATE IN 2",
-        "header_tag": "1800 ELO",
+        "header_tag": "PUZZLE",
         "header_subtitle": "Classic Rook + Knight Net",
         "motif_name": "ARABIAN MATE",
         "initial_fen": "7k/pbp2r1p/r4N2/7Q/3q4/6R1/PPP3PP/7K b - - 1 19",
@@ -2292,10 +2302,10 @@ VERIFIED_EPISODE_BANK = [
         "hero_side": "black",
         "format_badge": "HOW TO PUNISH",
         "header_title": "AUTOMATIC h3?? KICK",
-        "header_tag": "800-1500 ELO",
+        "header_tag": "CLUB PLAY",
         "header_subtitle": "Mate in 6 Moves as Black",
         "motif_name": "QUEEN-TRAP KNIGHT SAC",
-        "caption": "80% of blitz players play h3 on autopilot here — and get mated on Move 6! 💀♟️\n\nWould you have taken on e3 or lost your Queen? 👇\n\nFollow @prim.echess for ruthless blitz punishments!\n\n#chess #chesstraps #chesstips #blitzchess #checkmate #chessreels",
+        "caption": "Playing h3 on autopilot here gets you mated on Move 6! 💀♟️\n\nWould you have taken on e3 or lost your Queen? 👇\n\nFollow @prim.echess for ruthless blitz punishments!\n\n#chess #chesstraps #chesstips #blitzchess #checkmate #chessreels",
         "steps": [
             {
                 "is_cold_open": True,
@@ -2719,8 +2729,8 @@ Fresh UNUSED tactical motifs you can draw inspiration from (or invent another 10
 
 Return ONLY a single JSON object (NOT a list) with:
 `"format": "TACTICAL_PUZZLE"`, `"title"`, `"hero_side"` ("white" or "black"),
-`"header_title"` (e.g. "MATE IN 2" or "MATE IN 3"), `"header_tag"` (e.g. "1850 ELO"),
-`"header_subtitle"` (e.g. "95% Miss This Deflection"), `"motif_name"` (e.g. "DEFLECTION + MATE"),
+`"header_title"` (e.g. "MATE IN 2" or "MATE IN 3"), `"header_tag"` (e.g. "PUZZLE" or "CALCULATE"),
+`"header_subtitle"` (e.g. "Find The Deflection"), `"motif_name"` (e.g. "DEFLECTION + MATE"),
 `"pre_moves"` (list of SAN/UCI moves from initial chess board), and `"steps"`."""
 
     if target_fmt == "OPENING_TRAP":
@@ -2757,7 +2767,7 @@ STRICT STRUCTURE (6 to 8 steps total, using `"fast_chain"` for 2+ moves and `"uc
 
 Return ONLY a single JSON object (NOT a list) with:
 `"format": "BLUNDER_PUNISH"`, `"title"`, `"hero_side"` ("white" or "black"),
-`"header_title"` (e.g. "PREMATURE Bg4 PIN" or "POISONED b2 PAWN"), `"header_tag"` ("800-1500 ELO"),
+`"header_title"` (e.g. "PREMATURE Bg4 PIN" or "POISONED b2 PAWN"), `"header_tag"` ("CLUB PLAY"),
 `"header_subtitle"` (max 34 chars), `"motif_name"` (max 24 chars), and `"steps"`."""
 
     # Default: GM_LEGEND (~28% of channel — STRICTLY REAL HISTORICAL GM GAMES, ZERO FAKE "WHAT IF" AMATEUR BLUNDERS!)
@@ -2808,6 +2818,9 @@ def generate_two_stage_ai_episode(
     stage1_prompt = _build_stage1_prompt_for_format(target_format, used_titles, sigs, err_note)
     draft_ep = call_gemini_json(client, stage1_prompt, temperature=0.82, models_override=GEMINI_STAGE1_MODELS)
     draft_ep["format"] = target_format
+    for key in ("header_title", "header_tag", "header_subtitle"):
+        if _UNVERIFIED_STAT.search(str(draft_ep.get(key, ""))):
+            draft_ep.pop(key)  # ensure_format_metadata fills a neutral default
 
     # Fast pre-check on title before firing Stockfish
     is_dup_fast, dup_reason_fast = check_episode_duplicate(draft_ep, used_titles, sigs)
@@ -2874,10 +2887,10 @@ Title: {working_ep.get('title')}
 PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
 1. STEP 0 HOOK (`step_index = 0`) MUST BE AN INSTANT PATTERN-INTERRUPT (5 to 8 words MAX, <1.6s spoken! Cut EVERY filler word):
    - STRICTLY FORBIDDEN dull openers on Step 0: NEVER start with "Watch...", "In this...", "Today...", "Here is...", "See how...", "Let's...", or "This is...".
-   - Hit the payoff, paradox, or challenge in the VERY FIRST 3 words (numbers, ELO callouts, "you", or a bold question).
-   - ALWAYS talk directly to the viewer using **"you" / "your"** in the hook AND throughout the script (e.g. "96% blunder this. Would you take?", "Your opponent pins Bg4 — punish it instantly!", "If you fall for this, it's over in seven.").
-     * ELO / Ego Paradox (TACTICAL_PUZZLE): e.g. "96% blunder this. Can you win?" or "Only 1700+ ELO spot this mate."
-     * Forbidden Blitz Weapon (OPENING_TRAP): e.g. "Sacrifice f7. Mate them in seven." or "85% fall for this bishop trap."
+   - Hit the payoff, paradox, or challenge in the VERY FIRST 3 words ("you", a bold question, or a dare). NEVER invent percentages, player statistics or ratings — they are forbidden.
+   - ALWAYS talk directly to the viewer using **"you" / "your"** in the hook AND throughout the script (e.g. "Looks free. Would you take?", "Your opponent pins Bg4 — punish it instantly!", "If you fall for this, it's over in seven.").
+     * Ego Challenge (TACTICAL_PUZZLE): e.g. "You have one winning move. Where?" or "Can you find this mate?"
+     * Forbidden Blitz Weapon (OPENING_TRAP): e.g. "Sacrifice f7. Mate them in seven." or "This bishop is bait. Don't bite."
      * Time-Clash / Audacious Bet (GM_LEGEND): e.g. "Tal sacrificed two pieces here. Would you?" or "Fischer crushed this in twelve moves. How?"
      * Annoying Habit Callout (BLUNDER_PUNISH): e.g. "Opponent pins early? Win their piece."
 2. Keep the rest of the video FAST, PUNCHY, and ELECTRIC (target 20-27 seconds total):
@@ -2900,7 +2913,7 @@ PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
    - NEVER say "Checkmate" on a step where `is_checkmate` is `false`!
    - On the final step (`step_index = {len(step_facts) - 1}`): announce checkmate if `is_checkmate` is `true`, or announce the exact piece/Queen won shown in `climax_detail` if `climax_type` is `DECISIVE_MATERIAL_WIN`, and briefly say WHY.
 4. Return a single JSON object (NOT a list) with:
-   - `"viral_title"`: punchy YouTube Shorts title (4 to 9 words, curiosity/ego/shock, NO hashtags, e.g. `"96% Fall For This Move-6 Trap"` or `"Why You Can't Take This Bishop"`).
+   - `"viral_title"`: punchy YouTube Shorts title (4 to 9 words, curiosity/ego/shock, NO hashtags, e.g. `"This Move-6 Trap Is Brutal"` or `"Why You Can't Take This Bishop"`).
    - `"caption"`: punchy Reel/Short caption written for chess-culture engagement. Include: (1) a bold/funny debate hook line, (2) an easy comment prompt ("Comment your ELO if you saw it"), (3) `Follow @prim.echess`, and (4) 5 focused hashtags.
    - `"step_updates"`: array of `{len(step_facts)}` objects in exact order `0..{len(step_facts) - 1}`, each with:
      - `"narration"`: string (1 crisp sentence ending with `.`, `!`, or `?`)
@@ -2921,8 +2934,10 @@ Return ONLY valid JSON."""
             working_ep["caption"] = str(
                 nar_data.get("caption", f"{working_ep['title']}! Follow @prim.echess #chess #chessreels")
             )
+            if _UNVERIFIED_STAT.search(working_ep["caption"]):
+                raise ValueError("Caption contains an invented statistic or rating. Remove all percentages and ELO numbers.")
             vt = str(nar_data.get("viral_title", "")).strip()
-            if 12 <= len(vt) <= 68 and not _is_motif_on_cooldown(vt, used_titles):
+            if 12 <= len(vt) <= 68 and not _UNVERIFIED_STAT.search(vt) and not _is_motif_on_cooldown(vt, used_titles):
                 working_ep["shorts_title"] = vt
             for idx, upd in enumerate(updates):
                 st = working_ep["steps"][idx]

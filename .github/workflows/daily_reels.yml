@@ -48,6 +48,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Generate original episode & render 60fps Reel
+        id: render
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FORCED_BANK_TITLE: ${{ github.event.inputs.bank_title }}
@@ -57,6 +58,7 @@ jobs:
           python run_daily.py
 
       - name: Add end-screen CTA (IG Follow / YT Subscribe) + workbook promo
+        id: cta
         env:
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
         run: |
@@ -79,6 +81,8 @@ jobs:
           python publish_instagram.py || (sleep 20 && python publish_instagram.py)
 
       - name: Publish to YouTube Shorts (if configured)
+        # runs even when Instagram failed
+        if: ${{ !cancelled() && steps.cta.outcome == 'success' }}
         continue-on-error: true
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
@@ -93,7 +97,7 @@ jobs:
           fi
 
       - name: Publish to TikTok (if configured)
-        if: github.event.inputs.only_youtube != 'true'
+        if: ${{ !cancelled() && steps.cta.outcome == 'success' && github.event.inputs.only_youtube != 'true' }}
         continue-on-error: true
         env:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
@@ -110,6 +114,8 @@ jobs:
           fi
 
       - name: Save episode history to repository
+        # also after a failed publish, so the same episode is never generated twice
+        if: ${{ always() && steps.cta.outcome == 'success' }}
         run: |
           git config user.name "prim-echess-bot"
           git config user.email "bot@users.noreply.github.com"

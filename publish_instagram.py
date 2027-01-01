@@ -5,6 +5,13 @@ import time
 from pathlib import Path
 import requests
 
+# Written right before media_publish: after that point a retry could post the same Reel twice.
+PUBLISH_MARKER = Path("output/.ig_publish_attempted")
+
+
+class PublishUncertain(RuntimeError):
+    """media_publish was sent but success could not be confirmed; never retry automatically."""
+
 
 def upload_temp_video_tmpfiles(mp4_path: Path) -> str:
     """Fallback: uploads MP4 to tmpfiles.org (60-min auto-expiring direct HTTPS binary URL)."""
@@ -42,14 +49,32 @@ def wait_and_publish(api_base: str, ig_user_id: str, creation_id: str, access_to
     else:
         raise TimeoutError("Timed out waiting for Instagram to process Reel.")
 
-    pub_resp = requests.post(
-        f"{api_base}/{ig_user_id}/media_publish",
-        data={"creation_id": creation_id, "access_token": access_token},
-        timeout=30,
-    )
-    if not pub_resp.ok:
-        raise RuntimeError(f"IG publish failed ({pub_resp.status_code}): {pub_resp.text}")
-    media_id = pub_resp.json()["id"]
+    PUBLISH_MARKER.parent.mkdir(exist_ok=True)
+    PUBLISH_MARKER.write_text(creation_id, encoding="utf-8")
+    try:
+        pub_resp = requests.post(
+            f"{api_base}/{ig_user_id}/media_publish",
+            data={"creation_id": creation_id, "access_token": access_token},
+            timeout=30,
+        )
+        if not pub_resp.ok:
+            raise RuntimeError(f"IG publish failed ({pub_resp.status_code}): {pub_resp.text}")
+        media_id = pub_resp.json()["id"]
+    except Exception as e:
+        # Meta sometimes reports an error although the Reel went live.
+        time.sleep(15)
+        try:
+            check = requests.get(
+                f"{api_base}/{creation_id}",
+                params={"fields": "status_code", "access_token": access_token},
+                timeout=20,
+            ).json()
+        except Exception:
+            check = {}
+        if check.get("status_code") == "PUBLISHED":
+            print(f"Reel is live despite the error ({type(e).__name__}).")
+            return creation_id
+        raise PublishUncertain(f"Not confirmed, check the profile by hand: {e}") from e
     print(f"Published Reel to @prim.echess! Media ID: {media_id}")
     return media_id
 
@@ -117,8 +142,13 @@ def publish_reel_file(mp4_path: Path, caption: str) -> str:
     access_token = os.environ["IG_ACCESS_TOKEN"].strip()
     api_base = "https://graph.facebook.com/v22.0"
 
+    if PUBLISH_MARKER.exists():
+        raise SystemExit("A publish was already attempted for this video; not retrying (avoids a duplicate post).")
+
     try:
         return publish_reel_resumable(mp4_path, caption, ig_user_id, access_token, api_base)
+    except PublishUncertain:
+        raise
     except Exception as e:
         print(f"Primary resumable upload failed ({e}); switching automatically to fallback HTTPS URL upload...")
         return publish_reel_via_url(mp4_path, caption, ig_user_id, access_token, api_base)

@@ -75,23 +75,15 @@ jobs:
             echo "No GUMROAD_ACCESS_TOKEN — skipping."
           fi
 
-      - name: Upload workbook art artifact (excludes paid PDF on public repo when uploaded to Gumroad)
-        if: ${{ steps.gumroad.outputs.gumroad_url != '' }}
+      # The repo is public: the paid PDF must never become a downloadable artifact.
+      - name: Upload workbook art artifact (never the paid PDF)
         uses: actions/upload-artifact@v4
         with:
           name: workbook-art-${{ steps.build.outputs.slug }}
           path: |
             drops/gumroad/${{ steps.build.outputs.slug }}/
             !drops/gumroad/${{ steps.build.outputs.slug }}/*.pdf
-          retention-days: 90
-
-      - name: Upload fallback workbook bundle (only when Gumroad upload was skipped or test run)
-        if: ${{ steps.gumroad.outputs.gumroad_url == '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: workbook-${{ steps.build.outputs.slug }}
-          path: drops/gumroad/${{ steps.build.outputs.slug }}/
-          retention-days: 14
+          retention-days: 30
 
       - name: Add workbook to website (primechess.github.io)
         if: ${{ github.event.inputs.test != 'true' && steps.gumroad.outputs.gumroad_url != '' }}
@@ -112,7 +104,8 @@ jobs:
           git diff --staged --quiet || { git commit -m "feat: weekly workbook $S"; git push; }
 
       - name: Save drop to repository
-        if: ${{ github.event.inputs.test != 'true' }}
+        # only when Gumroad has the product; otherwise the next run builds the same episode again
+        if: ${{ github.event.inputs.test != 'true' && steps.gumroad.outputs.gumroad_url != '' }}
         run: |
           git config user.name "prim-echess-bot"
           git config user.email "bot@users.noreply.github.com"
@@ -122,3 +115,8 @@ jobs:
             git pull --rebase origin main || true
             git push
           fi
+
+      - name: Fail the run if the workbook is not on sale
+        if: ${{ github.event.inputs.test != 'true' }}
+        run: |
+          python -c "import json,sys;p=json.load(open('drops/gumroad_products.json')).get('${{ steps.build.outputs.slug }}',{});sys.exit(0 if p.get('published') else 'Workbook was NOT published on Gumroad - see the upload step log.')"
