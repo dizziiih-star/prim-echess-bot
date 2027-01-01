@@ -6,6 +6,7 @@ output/
 *.mp3
 *.wav
 .env
+CLAUDE.md
 backups/
 site-repo/
 longform/

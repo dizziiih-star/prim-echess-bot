@@ -1,10 +1,10 @@
 # Handoff pro dalšího agenta – Prime Chess (@prim.echess)
-Aktualizováno 31. 12. 2026. Uživatel píše česky, odpovídej česky. Chce krátké zprávy, rychlé výsledky a preview dřív, než se cokoli pustí naostro.
+Aktualizováno 1. 1. 2027 (pro Claude Code je připraven i lokální `D:\chessreels\CLAUDE.md`). Uživatel píše česky, odpovídej česky. Chce krátké zprávy, rychlé výsledky a preview dřív, než se cokoli pustí naostro.
 
 ## 1. Co projekt je
 Automat na šachové Shorts/Reels: Instagram, YouTube Shorts a TikTok (TikTok je teď rozbitý). Monetizace: týdenní placený PDF sešit (3 USD) na Gumroadu a web s nabídkou.
 - Lokální složka: `D:\chessreels` (Windows, venv `.venv`, Stockfish `bin\stockfish.exe`, ffmpeg na PATH).
-- Bot repo: `github.com/dizziiih-star/prim-echess-bot` (private, větev main).
+- Bot repo: `github.com/dizziiih-star/prim-echess-bot` (**PUBLIC** od 30. 12. 2026, větev main — nikdy necommitovat secrets ani placená PDF!).
 - Web: repo `Primechess/primechess.github.io`, lokálně `D:\chessreels\site-repo`, nasazuje se samo přes `deploy.yml` na https://primechess.github.io
 - Gumroad obchod: https://chessmaster3848.gumroad.com
 - gh CLI: `C:/Program Files/GitHub CLI/gh.exe` (přihlášený jako dizziiih-star).
@@ -107,5 +107,6 @@ Hotovo:
    - Do `.gitignore` přidány `backups/`, `site-repo/` a `longform/`.
 
 Zbývá do budoucna (čeká na uživatele / další fázi):
-- **TikTok OAuth (`invalid_grant`):** vyžaduje nové interaktivní přihlášení v prohlížeči a uložení nového `TIKTOK_REFRESH_TOKEN` do GitHub Secrets.
-- **Longform 16:9 videa (`longform/`):** samostatný budoucí projekt na přání uživatele.
+- **TikTok OAuth (`invalid_grant`):** v commitu `b9d352a` opraveno automatické ukládání rotovaného `TIKTOK_REFRESH_TOKEN` do GitHub Secrets přes `SITE_TOKEN` a vylepšen `auth_tiktok.py` (bezpečné Inbox scopy + auto-upload secrets přes `gh`). Pro znovuzapnutí stačí na PC jednou spustit `.\.venv\Scripts\python.exe auth_tiktok.py` a potvrdit v prohlížeči.
+- **Dodatečné vylepšení (`b9d352a`, 1. 1. 2027):** vynucena SAN notace v promptech generátoru + auto-slučování kroků při `> 10` krocích, zpřesněn slabikový sync Fish titulků, doplněny Linux PDF fonty + Node 24 v GitHub Actions a opravena proměna pěšce/rošáda v `longform/render_longform.py`. Všechny 4 plánované běhy 31. 12. – 1. 1. prošly **4/4 úspěšně** na IG i YT Shorts.
+- **Longform 16:9 videa (`longform/`):** samostatný budoucí projekt na přání uživatele (kompletní přepracování 16:9 konceptu).
