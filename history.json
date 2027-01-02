@@ -41,10 +41,10 @@
     "Bobby Fischer's 17-Move Queen Sacrifice (New York 1963)",
     "Punish Automatic h3?? Knight-Kick in 6 Moves",
     "The Fried Liver Attack 10-Move Checkmate",
-    "Lazaro Bruzon: Mate in 2 (Lichess 2020)"
+    "Lazaro Bruzon: Mate in 2 (Lichess 2020)",
+    "How to Punish Ne4 in the Petrov's Defense"
   ],
   "recent_formats": [
-    "TACTICAL_PUZZLE",
     "GM_LEGEND",
     "TACTICAL_PUZZLE",
     "OPENING_TRAP",
@@ -73,7 +73,8 @@
     "GM_LEGEND",
     "BLUNDER_PUNISH",
     "OPENING_TRAP",
-    "GM_LEGEND"
+    "GM_LEGEND",
+    "BLUNDER_PUNISH"
   ],
   "used_signatures": [
     {
@@ -315,6 +316,14 @@
       "tail_uci": "e7h7 h6g5 h7h4",
       "head_uci": "",
       "full_uci": "g5h6 c4g8 e3f3 e7h7 h6g5 h7h4"
+    },
+    {
+      "title": "How to Punish Ne4 in the Petrov's Defense",
+      "opening_key": "how to punish ne4 in the petrov ",
+      "final_board_fen": "r2q1bkr/ppp3pp/2nPB3/8/3Pn3/8/PPP2PPP/RNBQK2R",
+      "tail_uci": "e5d6 c8e6 c4e6",
+      "head_uci": "e2e4 e7e5 g1f3 g8f6 f3e5 b8c6 e5f7 e8f7",
+      "full_uci": "e2e4 e7e5 g1f3 g8f6 f3e5 b8c6 e5f7 e8f7 d2d4 f7g8 e4e5 f6e4 f1c4 d7d5 e5d6 c8e6 c4e6"
     }
   ]
 }

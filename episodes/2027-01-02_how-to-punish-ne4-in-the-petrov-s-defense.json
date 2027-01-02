@@ -1,0 +1,218 @@
+{
+  "format": "BLUNDER_PUNISH",
+  "title": "How to Punish Ne4 in the Petrov's Defense",
+  "hero_side": "white",
+  "header_title": "PUNISH Ne4",
+  "header_tag": "PLAY AS WHITE",
+  "header_subtitle": "Petrov's Defense",
+  "motif_name": "CHECKMATE",
+  "opening_name": "Petrov's Defense: Stafford Gambit",
+  "ends_at": 9,
+  "wins": "mate",
+  "source_note": "Real game played on Lichess. Opening: Petrov's Defense: Stafford Gambit. The mistake is Ne4.",
+  "steps": [
+    {
+      "is_cold_open": true,
+      "accent": [
+        239,
+        68,
+        68
+      ],
+      "preview_step_idx": 4,
+      "preview_focus_sq": "c4",
+      "narration": "Opponent steps into your opening trap?"
+    },
+    {
+      "fast_chain": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "g8f6",
+        "f3e5"
+      ],
+      "role": "opening",
+      "eval_frac": 0.548,
+      "eval_txt": "+0.4",
+      "bot_mat": "+1",
+      "top_mat": "",
+      "badge": null,
+      "label": "Move 3 • Nxe5",
+      "focus_sq": "e5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        59,
+        130,
+        246
+      ],
+      "narration": "This opening is called Petrov's Defense."
+    },
+    {
+      "fast_chain": [
+        "b8c6",
+        "e5f7",
+        "e8f7",
+        "d2d4",
+        "f7g8",
+        "e4e5"
+      ],
+      "role": "opening",
+      "eval_frac": 0.604,
+      "eval_txt": "+0.9",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": null,
+      "label": "Move 6 • e5",
+      "focus_sq": "e5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        59,
+        130,
+        246
+      ],
+      "narration": "Now watch Black's next move."
+    },
+    {
+      "uci": "f6e4",
+      "badge": "??",
+      "role": "mistake",
+      "eval_frac": 0.95,
+      "eval_txt": "M3",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "label": "Move 7 • Ne4",
+      "focus_sq": "e4",
+      "arrows": [],
+      "zoom": 1.28,
+      "accent": [
+        239,
+        68,
+        68
+      ],
+      "narration": "Knight to e4 is a mistake."
+    },
+    {
+      "uci": "f1c4",
+      "badge": "!!",
+      "role": "strike",
+      "eval_frac": 0.95,
+      "eval_txt": "!!",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "label": "Move 7 • Bc4+",
+      "focus_sq": "c4",
+      "arrows": [
+        [
+          "c4",
+          "g8",
+          [
+            46,
+            238,
+            224,
+            215
+          ]
+        ]
+      ],
+      "zoom": 1.44,
+      "accent": [
+        59,
+        130,
+        246
+      ],
+      "narration": "Bishop to c4 gives check, forcing d5."
+    },
+    {
+      "fast_chain": [
+        "d7d5",
+        "e5d6"
+      ],
+      "role": "exchange",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "Move 8 • exd6+",
+      "focus_sq": "d6",
+      "arrows": [
+        [
+          "c4",
+          "g8",
+          [
+            46,
+            238,
+            224,
+            215
+          ]
+        ]
+      ],
+      "zoom": 1.0,
+      "accent": [
+        59,
+        130,
+        246
+      ],
+      "narration": "Pawn to d5 is forced. Then pawn takes d6."
+    },
+    {
+      "uci": "c8e6",
+      "role": "reply",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "Move 9 • Be6",
+      "focus_sq": "e6",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        59,
+        130,
+        246
+      ],
+      "narration": "Bishop blocks with e6, attacking your bishop."
+    },
+    {
+      "uci": "c4e6",
+      "role": "finish",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "Move 9 • Bxe6#",
+      "focus_sq": "e6",
+      "arrows": [
+        [
+          "e6",
+          "g8",
+          [
+            255,
+            208,
+            60,
+            228
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        34,
+        197,
+        94
+      ],
+      "narration": "Bishop takes e6 is checkmate, because the king is boxed in."
+    }
+  ],
+  "lichess_id": "Oxowr",
+  "lichess_group": "Petrov's Defense",
+  "source": "https://lichess.org/training/Oxowr",
+  "format_badge": "HOW TO PUNISH",
+  "caption": "How to Punish Ne4 in the Petrov's Defense. From a real game. ♟️\n\nDo you play the Petrov's Defense? Tell me how it goes 👇\n\nFollow @prim.echess for more every day.\n\n♟️ Free puzzles and this week's workbook: https://primechess.github.io (link in bio)\n\n#chess #chessopenings #checkmate #chesstactics #lichess",
+  "shorts_title": "How to Punish This Petrov's Defense Trap",
+  "experiment": {
+    "hook_style": "danger",
+    "outro": "card"
+  }
+}
