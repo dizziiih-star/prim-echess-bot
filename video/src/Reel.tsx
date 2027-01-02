@@ -6,7 +6,7 @@ import { Episode, FPS, Platform, Player, ReelProps, Scene } from "./types";
 
 const ROW = TOP + BOARD + 62; // first line under the board, still above the Instagram caption area
 
-const useFonts = () => {
+export const useFonts = () => {
   const { delayRender, continueRender } = useDelayRender();
   const [handle] = useState(() => delayRender("fonts"));
   useEffect(() => {
@@ -76,7 +76,7 @@ const Versus: React.FC<{ data: Episode; local: number }> = ({ data, local }) => 
   const side = (p: Player, from: number) => (
     <div style={{ ...center, flexDirection: "column", gap: 14, translate: `${(1 - k) * from}px 0`, width: 380 }}>
       <Face player={p} size={250} />
-      <div style={{ font: "900 52px Montserrat", color: C.ivory }}>{surname(p)}</div>
+      <div style={{ font: `900 ${surname(p).length > 9 ? 40 : 52}px Montserrat`, color: C.ivory }}>{surname(p)}</div>
     </div>
   );
   return (

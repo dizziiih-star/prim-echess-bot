@@ -22,9 +22,15 @@ STRATEGY = ROOT / "stats" / "strategy.json"
 REPORT = ROOT / "stats" / "REPORT.md"
 
 HOOK_STYLES = {
-    "challenge": 'CHALLENGE. Ask the viewer to find something in the position, e.g. "Mate in two. Can you see it?"',
-    "danger": 'DANGER. Say that a normal-looking move just lost, e.g. "This normal move loses the queen."',
-    "payoff": 'PAYOFF. Promise the result up front, e.g. "Give up the queen. Win in three."',
+    "challenge": "CHALLENGE. Dare the viewer to find one concrete thing in this position.",
+    "danger": "DANGER. Say that the normal-looking move on the board has already lost the game.",
+    "payoff": "PAYOFF. Say bluntly what you give up and what you get for it.",
+}
+# shown to the script writer as a direction; the generator refuses a hook that copies one of them
+HOOK_EXAMPLES = {
+    "challenge": ["One move wins here. Which one?", "Your rook is hanging. Save it or use it?"],
+    "danger": ["He castled. That was the mistake.", "This pawn grab costs a queen."],
+    "payoff": ["Lose the queen, win the game.", "Two rooks for one checkmate."],
 }
 OPTIONS = {
     "format": ["TACTICAL_PUZZLE", "OPENING_TRAP", "GM_LEGEND", "BLUNDER_PUNISH"],

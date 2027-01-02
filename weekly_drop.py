@@ -39,7 +39,9 @@ if not STOCKFISH.exists():  # CI (apt): /usr/games/stockfish
 SITE = ROOT / "site-repo"
 OUT = ROOT / "output" / "weekly"
 
-BG, CARD, ACC, RED, GOLD = "#08090B", "#0F1218", "#26C2A3", "#E05252", "#F2C14E"
+# light, ink-friendly version of the brand palette (video/src/brand.ts): the workbook is meant to be printed
+BG, CARD, ACC, RED, GOLD = "#fffdf8", "#fff6e5", "#94520f", "#c63a2b", "#a87200"
+INK, MUTED, LINE, SUN = "#120c08", "#6d5337", "#ecdcbd", "#ffc93c"
 MATE = 100000
 
 
@@ -179,9 +181,9 @@ def board_svg(fen: str, move: str | None, flipped: bool, size=300, tone=ACC) -> 
     check = b.king(b.turn) if b.is_check() else None
     return chess.svg.board(b, orientation=chess.BLACK if flipped else chess.WHITE, size=size, arrows=arrows,
                            check=check, lastmove=chess.Move.from_uci(move) if move else None,
-                           colors={"square light": "#C9CED6", "square dark": "#5B6B7E",
-                                   "square light lastmove": "#9FE3D3", "square dark lastmove": "#3E9C89",
-                                   "margin": CARD, "coord": "#8A93A3"}, coordinates=True)
+                           colors={"square light": "#f3e0bb", "square dark": "#bd8f62",
+                                   "square light lastmove": "#ffd659", "square dark lastmove": "#dfa92f",
+                                   "margin": "#2b1a10", "coord": "#fff4df"}, coordinates=True)
 
 
 def tone_for(ann: str) -> str:
@@ -208,42 +210,44 @@ def build_html(ep: dict, a: dict, meta: dict) -> str:
     @font-face {{ font-family:Mont; src:url('{FONT}/Montserrat-Black.ttf'); font-weight:800 900 }}
     @page {{ size: A4; margin: 0 }}
     * {{ box-sizing: border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact }}
-    body {{ margin:0; background:{BG}; color:#E8ECF1; font-family:'Segoe UI',Inter,Mont,'Liberation Sans',Arial,sans-serif; font-size:10.3pt; line-height:1.45 }}
+    body {{ margin:0; background:{BG}; color:{INK}; font-family:'Segoe UI',Inter,Mont,'Liberation Sans',Arial,sans-serif; font-size:10.3pt; line-height:1.45 }}
     .page {{ width:210mm; height:297mm; padding:20mm 14mm 14mm; page-break-after:always; position:relative; overflow:hidden;
-             background:radial-gradient(120mm 90mm at 0% 0%, {ACC}14, transparent 70%), {BG} }}
+             background:{BG} }}
     .page:last-child {{ page-break-after:auto }}
     .hdr {{ position:absolute; top:8mm; left:14mm; right:14mm; display:flex; justify-content:space-between; align-items:center;
-            font:700 7.5pt Mont,sans-serif; letter-spacing:2px; color:#59616F; text-transform:uppercase; border-bottom:1px solid #1C2230; padding-bottom:2mm }}
+            font:700 7.5pt Mont,sans-serif; letter-spacing:2px; color:{MUTED}; text-transform:uppercase; border-bottom:1px solid {LINE}; padding-bottom:2mm }}
     .hdr b {{ color:{ACC} }}
     h1 {{ font:900 34pt/1.02 Mont,sans-serif; margin:0 0 4mm; letter-spacing:-0.5px }}
-    h2 {{ font:800 15pt Mont,sans-serif; margin:0 0 4mm; color:#E8ECF1 }}
-    h2::before {{ content:""; display:inline-block; width:3mm; height:3mm; background:{ACC}; border-radius:1mm; margin-right:2.5mm; vertical-align:1px }}
+    h2 {{ font:800 15pt Mont,sans-serif; margin:0 0 4mm; color:{INK} }}
+    h2::before {{ content:""; display:inline-block; width:3mm; height:3mm; background:{SUN}; border-radius:1mm; margin-right:2.5mm; vertical-align:1px }}
     h3 {{ font:700 10.5pt Mont,sans-serif; margin:0 0 2mm; letter-spacing:.2px }}
     .kicker {{ color:{ACC}; font:700 8.5pt Mont,sans-serif; letter-spacing:2.5px; text-transform:uppercase }}
-    .card {{ background:linear-gradient(180deg,#121722,{CARD}); border:1px solid #1C2230; border-radius:12px; padding:4mm; margin-bottom:3.5mm }}
-    .muted {{ color:#8A93A3 }}
+    .card {{ background:{CARD}; border:1px solid {LINE}; border-radius:12px; padding:4mm; margin-bottom:3.5mm }}
+    .muted {{ color:{MUTED} }}
     .grid2 {{ display:grid; grid-template-columns:1fr 1fr; gap:4mm }}
     .step {{ display:grid; grid-template-columns:{step_mm}mm 1fr; gap:4.5mm; align-items:start; position:relative; padding:{step_pad}; margin-bottom:{step_mb} }}
-    .step svg {{ width:{step_mm}mm; height:{step_mm}mm; border-radius:6px; box-shadow:0 2mm 5mm #0008 }}
-    .num {{ position:absolute; top:-2.5mm; left:-2.5mm; width:8mm; height:8mm; border-radius:50%; background:{ACC}; color:{BG};
+    .step svg {{ width:{step_mm}mm; height:{step_mm}mm; border-radius:6px; box-shadow:0 .8mm 2mm #0003 }}
+    .num {{ position:absolute; top:-2.5mm; left:-2.5mm; width:8mm; height:8mm; border-radius:50%; background:{INK}; color:{SUN};
             font:900 10pt/8mm Mont,sans-serif; text-align:center }}
     .ann {{ display:inline-block; padding:0.4mm 2.6mm; border-radius:20px; font:800 9pt Mont,sans-serif; vertical-align:2px }}
     .eval {{ font-family:Consolas,monospace; color:{GOLD}; font-weight:700 }}
-    .ebar {{ height:2mm; border-radius:1mm; background:#2A303C; overflow:hidden; margin:2mm 0 1.5mm; width:45mm }}
-    .ebar i {{ display:block; height:100%; background:#E8ECF1 }}
+    .ebar {{ height:2mm; border-radius:1mm; background:#3a2a1c; overflow:hidden; margin:2mm 0 1.5mm; width:45mm }}
+    .ebar i {{ display:block; height:100%; background:{SUN} }}
     table {{ width:100%; border-collapse:collapse; font-size:9.3pt }}
-    td,th {{ padding:1.8mm 2mm; border-bottom:1px solid #1C2230; text-align:left; vertical-align:top }}
+    td,th {{ padding:1.8mm 2mm; border-bottom:1px solid {LINE}; text-align:left; vertical-align:top }}
     tr:last-child td {{ border-bottom:0 }}
     th {{ color:{ACC}; font:700 7.8pt Mont,sans-serif; text-transform:uppercase; letter-spacing:1px }}
     .pgn {{ font-family:Consolas,monospace; font-size:9.5pt; line-height:1.6; white-space:pre-wrap; word-break:break-word }}
-    .foot {{ position:absolute; bottom:6mm; left:14mm; right:14mm; font-size:7.5pt; color:#59616F; display:flex; justify-content:space-between }}
+    .foot {{ position:absolute; bottom:6mm; left:14mm; right:14mm; font-size:7.5pt; color:{MUTED}; display:flex; justify-content:space-between }}
     ul {{ margin:1mm 0 0 4mm; padding:0 }} li {{ margin-bottom:1.2mm }}
     ul.check {{ list-style:none; margin-left:0 }}
     ul.check li::before {{ content:""; display:inline-block; width:3.4mm; height:3.4mm; border:1.5px solid {ACC}; border-radius:1mm; margin-right:2.5mm; vertical-align:-0.6mm }}
-    .hero {{ margin:-20mm -14mm 6mm; padding:22mm 14mm 8mm; background:linear-gradient(160deg,{ACC}30,{BG} 65%); border-bottom:1px solid {ACC}40 }}
+    .hero {{ margin:-20mm -14mm 6mm; padding:22mm 14mm 8mm; background:{SUN}; border-bottom:1.5mm solid {INK} }}
+    .hero .muted, .hero .kicker {{ color:{INK} }}
+    .hero .tags span {{ color:{INK}; border-color:{INK} }}
     .tags span {{ display:inline-block; margin:0 1.5mm 1.5mm 0; padding:.8mm 3mm; border:1px solid {ACC}66; border-radius:20px; font:700 8pt Mont,sans-serif; color:{ACC} }}
-    .brand {{ position:absolute; top:10mm; right:14mm; font:900 10pt Mont,sans-serif; letter-spacing:3px; color:#E8ECF1 }}
-    .brand b {{ color:{ACC} }}
+    .brand {{ position:absolute; top:10mm; right:14mm; font:900 10pt Mont,sans-serif; letter-spacing:3px; color:{INK} }}
+    .brand b {{ color:{INK} }}
     """
     foot = lambda n: (f'<div class="hdr"><span><b>Prime Chess</b> · Weekly Workbook</span><span>{e(meta["title"])}</span></div>'
                       f'<div class="foot"><span>primechess.github.io · @prim.echess</span><span>{n} / 5</span></div>')

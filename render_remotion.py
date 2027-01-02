@@ -23,13 +23,13 @@ def render(episode: Path) -> None:
     npx = shutil.which("npx") or shutil.which("npx.cmd")
     if not npx or not (VIDEO / "node_modules").exists():
         raise RuntimeError("Node.js or video/node_modules is missing")
-    subprocess.run([sys.executable, str(VIDEO / "export_episode.py"), str(episode)], check=True, timeout=600)
+    subprocess.run([sys.executable, str(VIDEO / "export_episode.py"), str(episode)], check=True, timeout=300)
     for platform in ("ig", "yt"):
         part = OUT / f"remotion_{platform}.mp4"
         props = OUT / f"props_{platform}.json"
         props.write_text(f'{{"platform": "{platform}"}}', encoding="utf-8")
         subprocess.run([npx, "remotion", "render", "Reel", str(part), f"--props={props}", "--log=error",
-                        "--concurrency=100%"], cwd=VIDEO, check=True, timeout=1100)
+                        "--concurrency=100%"], cwd=VIDEO, check=True, timeout=480)
         seconds = duration(part)
         if not 8 <= seconds <= 60:
             raise RuntimeError(f"unexpected video length {seconds:.1f}s")

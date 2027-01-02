@@ -17,7 +17,7 @@ import numpy as np
 
 VOICES = [os.environ.get("NARRATOR_VOICE", "en-US-AndrewMultilingualNeural"),
           "en-US-BrianMultilingualNeural", "en-US-GuyNeural"]
-RATE = os.environ.get("NARRATOR_RATE", "+8%")
+RATE = os.environ.get("NARRATOR_RATE", "+4%")
 SR = 44100
 LEAD, TAIL = 0.05, 0.12  # silence kept around the words of each scene
 
@@ -49,7 +49,8 @@ def _take(text: str, cache: Path) -> tuple[Path, list[dict]]:
             return mp3, json.loads(meta.read_text(encoding="utf-8"))
         for attempt in range(3):
             try:
-                audio, words = asyncio.run(_stream(text, voice))
+                # the service sometimes never answers; without a limit the whole job would hang
+                audio, words = asyncio.run(asyncio.wait_for(_stream(text, voice), 45 + len(text) // 20))
                 mp3.write_bytes(audio)
                 meta.write_text(json.dumps(words), encoding="utf-8")
                 return mp3, words

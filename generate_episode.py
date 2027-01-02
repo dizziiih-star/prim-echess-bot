@@ -1,7 +1,6 @@
 import json
 import math
 import os
-import random
 import re
 import shutil
 import time
@@ -11,6 +10,7 @@ import chess
 import chess.engine
 from google import genai
 
+import explain
 import learning
 import puzzle_source
 
@@ -123,16 +123,6 @@ BADGE_NORMALIZE = {
     "CHECKMATE": "#",
     "MATE": "#",
 }
-
-GEMINI_STAGE1_MODELS = [
-    "gemini-4-neon",
-    "gemini-4-carbon",
-    "gemini-helium",
-    "gemini-4-hydrogen",
-    "gemini-3.8-flash",
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
-]
 
 GEMINI_MODELS_CASCADE = [
     "gemini-helium",
@@ -1327,7 +1317,7 @@ def analyze_and_verify_game(
 _UNVERIFIED_STAT = re.compile(r"\d\s*%|\bpercent\b|\b\d{3,4}\+?\s*elo\b", re.I)
 
 
-def deterministic_narration_audit(ep: dict, step_facts: list[dict]) -> tuple[bool, str]:
+def deterministic_narration_audit(ep: dict, step_facts: list[dict], max_words: int = 72) -> tuple[bool, str]:
     """Deterministic guard against hallucinations, puzzle spoilers, bloated sluggish pacing, & format mismatches."""
     fmt = ep.get("format", "GM_LEGEND")
     steps = ep["steps"]
@@ -1416,8 +1406,8 @@ def deterministic_narration_audit(ep: dict, step_facts: list[dict]) -> tuple[boo
             if "queen on" not in moves_joined:
                 return False, f"Step {idx} claims a Queen was captured ('{nar}'), but NO Queen was captured in {fact['moves_played']}!"
 
-    if total_words > 72:
-        return False, f"Total script is too wordy ({total_words} words, max 72). Keep the video under 20 seconds."
+    if total_words > max_words:
+        return False, f"Total script is too wordy ({total_words} words, max {max_words}). Keep the video under 20 seconds."
 
     return True, "OK"
 
@@ -2393,69 +2383,6 @@ KNOWN_OPENING_KEYS = [
     "kasparov", "deep blue", "spassky", "botvinnik", "capablanca", "alekhine",
 ]
 
-FORMAT_IDEA_POOLS: dict[str, list[tuple[str, str]]] = {
-    "TACTICAL_PUZZLE": [
-        ("anastasia", "Anastasia's Mate: Knight on e7 + Queen sacrifice on h7 (`Qxh7+!! Kxh7 Rh5#`)"),
-        ("arabian", "Arabian Mate: Rook + Knight corner checkmate after a Rook/Queen deflection sacrifice"),
-        ("greek gift", "Classic Greek Gift sacrifice (`Bxh7+!! Kxh7 Ng5+ Kg8 Qh5`) leading to forced mate"),
-        ("back rank", "Back-Rank Deflection (`Qe8+!! Rxe8 Rxe8#` or Queen lure overloading the back-rank defender)"),
-        ("epaulette", "Epaulette Mate where the enemy King is boxed in on both sides by its own Rooks (`Qe6#`)"),
-        ("dovetail", "Dovetail Mate (`Qe4#` / `Qf7#`) after a forcing Rook or Knight clearance sacrifice"),
-        ("hook mate", "Hook Mate combining Rook, Knight, and protected Pawn around the enemy King"),
-        ("windmill", "Torre-style Windmill discovered-check combination winning the enemy Queen + mate"),
-        ("skewer", "Long-diagonal Bishop/Queen Skewer or X-Ray deflection winning the Queen clean"),
-        ("clearance", "Clearance sacrifice vacating a key square/diagonal for an unstoppable mate in 2"),
-        ("interference", "Interference sacrifice cutting communication between opponent's Rook and Queen"),
-        ("pin_breaker", "Cross-pin / pinned-defender sacrifice (`Qxf6!! gxf6 Bh6#` style kingside knockout)"),
-        ("king_hunt", " Sacrificial King Hunt dragging the enemy King to the 4th/5th rank for mate"),
-        ("underpromo_mate", "Mid-game Knight underpromotion check (`=N+!!`) delivering immediate fork or mate"),
-        ("double_rook", "Lawnmower / Blind Swine Rooks (`Rxg7+!! Rxg7 Qf8+ Rg8 Qf6+`) forced mate in 3"),
-    ],
-    "OPENING_TRAP": [
-        ("danish", "Danish Gambit (`1.e4 e5 2.d4 exd4 3.c3`) rapid two-bishop checkmate miniature"),
-        ("fried liver", "Fried Liver / Lolli Attack (`6.Nxf7!!` or `d4 + O-O`) crushing `...Ke6`"),
-        ("traxler", "Traxler Counterattack (`4...Bc5!? 5.Nxf7 Bxf2+!!`) mating the greedy White King"),
-        ("vienna", "Vienna Gambit (`1.e4 e5 2.Nc3 Nf6 3.f4 exf4?! 4.e5!`) trapping the Knight / kingside crush"),
-        ("elephant", "Elephant Gambit (`1.e4 e5 2.Nf3 d5!?`) fast Queen trap or `Bb4+` discovery"),
-        ("latvian", "Latvian Gambit (`1.e4 e5 2.Nf3 f5!?`) tactical kingside ambush"),
-        ("tennison", "Tennison Gambit (`1.Nf3 d5 2.e4 dxe4 3.Ng5`) 6-move `Nxf7` discovered-attack Queen win"),
-        ("milner-barry", "French Defense Milner-Barry Gambit (`6.Bd3 Bd7 7.O-O Nxd4?! 8.Nxd4 Qxd4 9.Bb5!!`) Queen win"),
-        ("cambridge springs", "Queen's Gambit Declined Cambridge Springs (`...Qa5` + `...Ne4` + `...Bb4`) trap"),
-        ("evans gambit", "Evans Gambit (`4.b4 Bxb4 5.c3 Ba5 6.d4`) rapid f7/d8 tactical knockout"),
-        ("scotch gambit", "Scotch Gambit (`4.Bc4 Bc5 5.Ng5` or `c3`) rapid kingside sacrifice miniature"),
-        ("king's gambit", "King's Gambit Muzio Sacrifice (`O-O!!` leaving Ng1/Nf3 hanging for `Qxf7#`)"),
-        ("rousseau", "Rousseau Gambit (`1.e4 e5 2.Nf3 Nc6 3.Bc4 f5!?`) punishing `4.exf5` or `4.Ng5`"),
-        ("noah's ark", "Ruy Lopez Noah's Ark Trap (`...c5` and `...c4`) trapping White's Bishop -> winning attack"),
-        ("trompowsky", "Trompowsky / Jobava London `Nb5` -> `Nxc7+` fork & Queen trap miniature"),
-        ("sicilian dragon", "Sicilian Levenfish / Dragon miniature (`Bxf7+` / `Nxe5` Queen trap in 8 moves)"),
-    ],
-    "BLUNDER_PUNISH": [
-        ("premature bg4", "Premature `...Bg4` pin before castling refuted by `Bxf7+!` + `Ne5+` / `Qxg4` winning clean"),
-        ("h6 g5 pin break", "Reckless `h6` + `g5??` uncastled pin-break punished by `Nxg5!! hxg5 Qxg5` mate/crush"),
-        ("poisoned b2 pawn", "Greedy early `...Qxb2??` pawn-grabbing Queen getting trapped in broad daylight"),
-        ("early h3 a3", "Passive wasted `h3`/`a3` moves against rapid center opening (`d4` + `Bc5` + `Ng4` f2 crush)"),
-        ("premature qxe5", "Greedy Queen capture in the center (`Qxe5??`) walking into a `Re1` / `Bb5+` deadly pin"),
-        ("blind castling", "Automatic kingside `O-O??` straight into a Greek Gift `Bxh7+!!` forced mate"),
-        ("mirror bishop", "Symmetrical Four Knights / Italian copycat `...Bg4` punished by `Nd5` + `Nxf6+`"),
-        ("scandi qd6", "Careless Scandinavian Queen retreat walking into `Nb5` / `Bf4` tactical skewer"),
-        ("philidor bg4", "Passive Philidor `...Bg4??` punished instantly by Legal-style `Bxf7+` + `Nxe5`"),
-        ("greedy c2 fork", "Opponent hunting a cheap `...Nxc2` fork while getting checkmated on `f7`!"),
-        ("caro qd8 trap", "Caro-Kann careless `4...Nf6 5.Ng3 h6?! 6.Nf3 Bg4??` or `Qe2` smother/pin punish"),
-        ("french f6 blunder", "Amateur breaking a pin with `...f6??` allowing immediate `Nh4` / `Qh5+` collapse"),
-    ],
-    "GM_LEGEND": [
-        ("carlsen_ernst_2004", "REAL historical game: 13-year-old Magnus Carlsen vs Sipke Ernst (Wijk aan Zee 2004) Caro-Kann Bxh6!! + Rxh6+!! ending in 29.Qd7#"),
-        ("fischer_myagmarsuren_1967", "REAL historical game: Bobby Fischer vs Myagmarsuren (Sousse Interzonal 1967) King's Indian Attack 31.Qxh7+!! Kxh7 32.hxg6+ Kg8 33.Rh8#"),
-        ("tal_tringov_1964", "REAL historical game: Mikhail Tal vs Georgi Tringov (Amsterdam Interzonal 1964) Modern Defense 15.Bxf7+!! sacrificial mate net"),
-        ("fischer_fine_1963", "REAL historical game: Bobby Fischer vs Reuben Fine (New York 1963) 17-move Evans Gambit tactical demolition"),
-        ("carlsen_karjakin_2016", "REAL historical game: Magnus Carlsen vs Sergey Karjakin (NYC 2016 World Championship Tiebreak) 50.Qh6+!! Queen sacrifice checkmate"),
-        ("fischer_benko_1963", "REAL historical game: Bobby Fischer vs Pal Benko (US Championship 1963-64) 19.Rf6!! blocking f6 for unstoppable e5/Qxh7#"),
-        ("tal_larsen_1965", "REAL historical game: Mikhail Tal vs Bent Larsen (Bled Candidates 1965 Game 10) speculative 16.Nd5!! Sicilian sacrifice"),
-        ("nakamura_krasenkow_2007", "REAL historical game: Hikaru Nakamura vs Michal Krasenkow (Barcelona 2007) Queen/kingside sacrificial mating attack"),
-    ],
-}
-
-
 def _normalize_opening_key(title: str) -> str:
     """Extracts core opening/trap/game keywords so we never publish the same trap or famous game twice."""
     low = title.lower()
@@ -2672,211 +2599,60 @@ def check_episode_duplicate(
     return False, ""
 
 
-def _sample_fresh_ideas(target_fmt: str, used_titles: list[str], k: int = 6) -> str:
-    pool = FORMAT_IDEA_POOLS.get(target_fmt, [])
-    used_blob = " ".join(used_titles[-45:]).lower()
-    used_keys = {_normalize_opening_key(u) for u in used_titles[-45:]}
-    fresh = [
-        desc
-        for key, desc in pool
-        if key not in used_blob and _normalize_opening_key(key) not in used_keys
-    ]
-    rng = random.SystemRandom()
-    chosen = rng.sample(fresh, min(k, len(fresh))) if fresh else [desc for _, desc in rng.sample(pool, min(k, len(pool)))]
-    return "\n".join(f"- {item}" for item in chosen)
+def _words(text: str) -> list[str]:
+    return re.sub(r"[^a-z0-9 ]+", "", text.lower()).split()
 
 
-def _build_stage1_prompt_for_format(
-    target_fmt: str,
-    used_titles: list[str],
-    used_sigs: list[dict],
-    err_note: str,
-) -> str:
-    used_str = json.dumps(used_titles[-45:], indent=2)
-    banned_tails = [
-        f"{s.get('title')}: [{s.get('tail_uci')}]"
-        for s in used_sigs[-25:]
-        if s.get("tail_uci")
-    ]
-    banned_tails_str = "\n".join(f"  * {bt}" for bt in banned_tails[-18:])
-    fresh_ideas = _sample_fresh_ideas(target_fmt, used_titles, k=6)
-    players_desc = json.dumps(
-        {k: {"name": v["name"], "subtitle": v["subtitle"]} for k, v in AVAILABLE_PLAYERS.items()},
-        indent=2,
-    )
-
-    san_rule = (
-        "CRITICAL NOTATION RULE: Write EVERY chess move in Standard Algebraic Notation (SAN, e.g. "
-        '"e4", "Nf3", "Bc4", "Bxf7+", "O-O", "Qxh7+", "Rh8#" — NEVER raw coordinate guesses like "f6e8" or "e7e4"!). '
-        "Our python-chess engine parses SAN directly into verified board moves."
-    )
-    banned_block = f"""{san_rule}
-Already published episodes — STRICTLY FORBIDDEN to repeat ANY of these games, traps, or final checkmate combinations (even under a different title!):
-{used_str}
-Banned recent tactical endings (UCI):
-{banned_tails_str}"""
-
-    if target_fmt == "TACTICAL_PUZZLE":
-        return f"""You are a Grandmaster chess puzzle composer creating a brand-new, 100%-original 22-second TACTICAL_PUZZLE episode for @prim.echess.
-{err_note}
-{banned_block}
-
-CREATE ONE 100%-LEGAL, RAZOR-SHARP TACTICAL PUZZLE STARTING DIRECTLY IN THE MID-GAME!
-How to guarantee 100% legal mid-game setup WITHOUT inventing invalid FENs:
-- Provide `"pre_moves"`: an array of 10 to 26 legal moves from the starting chess board (a real tactical game or sharp main-line opening) leading right up to the opponent's last move before the combination!
-- Then provide `"steps"` (5 to 6 JSON objects, using `"uci"` for single moves and `"fast_chain"` for 2+ moves):
-  - `steps[0]`: `{{"uci": "<opponent_blunder_move>"}}` — Opponent plays their natural-looking blunder or final defensive move (NO `is_cold_open` on TACTICAL_PUZZLE!).
-  - `steps[1]`: `{{"is_puzzle_prompt": true}}` (pauses for 3 seconds on `hero_side`'s turn so the viewer can solve it!).
-  - `steps[2]`: `{{"uci": "<hero_brilliant_move>", "badge": "!!"}}` — `hero_side` plays ONE brilliant sacrifice or killer tactical move.
-  - `steps[3..N]`: Play ALL forced replies ALL THE WAY to the final `"#"` CHECKMATE move on the board (strongly preferred!) or the actual capture of the opponent's Queen! Do NOT stop 1 move early!
-
-Fresh UNUSED tactical motifs you can draw inspiration from (or invent another 100%-legal gem not in the banned list):
-{fresh_ideas}
-
-Return ONLY a single JSON object (NOT a list) with:
-`"format": "TACTICAL_PUZZLE"`, `"title"`, `"hero_side"` ("white" or "black"),
-`"header_title"` (e.g. "MATE IN 2" or "MATE IN 3"), `"header_tag"` (e.g. "PUZZLE" or "CALCULATE"),
-`"header_subtitle"` (e.g. "Find The Deflection"), `"motif_name"` (e.g. "DEFLECTION + MATE"),
-`"pre_moves"` (list of SAN/UCI moves from initial chess board), and `"steps"`."""
-
-    if target_fmt == "OPENING_TRAP":
-        return f"""You are a Grandmaster opening coach creating a brand-new, 100%-original 25-second OPENING_TRAP episode for @prim.echess.
-{err_note}
-{banned_block}
-
-Select ONE deadly, practical, 100%-legal chess OPENING TRAP (6 to 12 full moves) that club/blitz players can actually win with tonight — and that has NEVER been covered in the banned list above!
-Fresh UNUSED opening trap ideas to consider (or pick another sharp, legal opening trap not in the banned list):
-{fresh_ideas}
-
-STRICT STRUCTURE (6 to 8 steps total, using `"fast_chain"` for 2+ moves and `"uci"` for single moves):
-- `steps[0]`: `{{"is_cold_open": true}}` (our renderer automatically flashes forward to the climax board position for 2 seconds!).
-- `steps[1]` (and optional `steps[2]`): `{{"fast_chain": ["e4", "e5", ...]}}` — Compress early opening moves briskly (4 to 8 plies per step) so we reach the critical trap within 5 seconds!
-- Key opponent blunder (`??`), your brilliant move (`!!`), and final checkmate (`#` or actual capture winning the enemy Queen/trapped piece clean): give them single-move `"uci"` steps! Play the moves ALL THE WAY to `#` or the decisive capture!
-
-Return ONLY a single JSON object (NOT a list) with:
-`"format": "OPENING_TRAP"`, `"title"`, `"hero_side"` ("white" or "black"),
-`"header_title"` (UPPERCASE opening name, max 22 chars), `"header_tag"` ("PLAY AS WHITE" or "PLAY AS BLACK"),
-`"header_subtitle"` (short hook, max 34 chars), `"motif_name"` (e.g. "DEFLECTION CHECKMATE"), and `"steps"`."""
-
-    if target_fmt == "BLUNDER_PUNISH":
-        return f"""You are a practical chess coach creating a brand-new, 100%-original 24-second BLUNDER_PUNISH episode ("How to Punish Annoying Amateur Moves") for @prim.echess.
-{err_note}
-{banned_block}
-
-Show how to RUTHLESSLY PUNISH one common amateur chess mistake (700-1500 ELO) in 6 to 12 legal moves, ending in ACTUAL CHECKMATE (`#`) on the board or capturing their Queen/trapped piece clean!
-Fresh UNUSED amateur blunders to consider (pick ONE you know 100% legal moves for and play all the way to `#` or the decisive capture):
-{fresh_ideas}
-
-STRICT STRUCTURE (6 to 8 steps total, using `"fast_chain"` for 2+ moves and `"uci"` for single moves):
-- `steps[0]`: `{{"is_cold_open": true}}` (flashes forward to the punishment position!).
-- `steps[1..N]`: Show the amateur mistake (`??`) briskly (`"fast_chain"` for setup, single `"uci"` for the blunder, refutation `!!`, and `#` / decisive capture).
-
-Return ONLY a single JSON object (NOT a list) with:
-`"format": "BLUNDER_PUNISH"`, `"title"`, `"hero_side"` ("white" or "black"),
-`"header_title"` (e.g. "PREMATURE Bg4 PIN" or "POISONED b2 PAWN"), `"header_tag"` ("CLUB PLAY"),
-`"header_subtitle"` (max 34 chars), `"motif_name"` (max 24 chars), and `"steps"`."""
-
-    # Default: GM_LEGEND (~28% of channel — STRICTLY REAL HISTORICAL GM GAMES, ZERO FAKE "WHAT IF" AMATEUR BLUNDERS!)
-    return f"""You are an authoritative chess historian & Grandmaster analyst creating a 100%-AUTHENTIC 26-second GM_LEGEND episode for @prim.echess.
-{err_note}
-{banned_block}
-
-Available featured Grandmaster portrait keys (use ONE of `magnus_carlsen`, `bobby_fischer`, `mikhail_tal`, or `hikaru_nakamura` for the winning `hero_side`):
-{players_desc}
-
-Real historical GM brilliancies & ideas to draw from (or pick another 100%-real historical game played by Carlsen, Fischer, Tal, or Nakamura not in the banned list):
-{fresh_ideas}
-
-CRITICAL AUTHENTICITY RULES (READ CAREFULLY):
-- NEVER invent fake "What If Magnus played Hikaru" or "What If Tal played Fischer" games with 6-move beginner blunders! Viewers hate fake GM games.
-- Use a REAL historical game actually played by the featured GM (provide `"pre_moves"` of 10 to 34 legal moves from move 1 reaching the critical tactical turning point, OR replay a real 10-19 move GM miniature from move 1).
-- Unless the real game was actually played head-to-head between two roster GMs above, provide `"black_player_custom"` (if `hero_side` is `"white"`) or `"white_player_custom"` (if `hero_side` is `"black"`) with the REAL opponent's name, year, and tournament:
-  e.g. `{{"name": "GM Bent Larsen", "tag": "1965", "subtitle": "Bled Candidates Match", "era": "BLED 1965"}}`.
-- Play the combination all the way to ACTUAL CHECKMATE (`#`) on the board (if the real opponent resigned 1-2 moves before forced checkmate, play out the 1-2 forced mate moves to `#` so the viewer sees why they resigned!) or a clean Queen win!
-
-STRICT STRUCTURE (5 to 8 steps total, using `"fast_chain"` for 2+ moves and `"uci"` for single moves):
-- `steps[0]`: `{{"is_vs_intro": true}}` (snappy 2-second historical matchup splash).
-- Give the critical sacrifice (`!!`) and final checkmate (`#`) their own single-move `"uci"` steps!
-
-Return ONLY a single JSON object (NOT a list) with:
-`"format": "GM_LEGEND"`, `"title"` (include GM name + event/year, NEVER "What If..."), `"hero_side"` ("white" or "black"),
-`"white_player"`, `"black_player"`, optional `"white_player_custom"` / `"black_player_custom"`, optional `"pre_moves"`, and `"steps"`."""
+def _recent_hooks(n: int) -> list[str]:
+    """First sentences of the last n published videos."""
+    hooks = []
+    for p in sorted(EPISODES_DIR.glob("*.json"))[-n:]:
+        try:
+            hooks.append(str(json.loads(p.read_text(encoding="utf-8"))["steps"][0].get("narration", "")))
+        except (ValueError, KeyError, IndexError):
+            continue
+    return [h for h in hooks if h]
 
 
-def generate_two_stage_ai_episode(
-    api_key: str,
-    used_titles: list[str],
-    target_format: str = "TACTICAL_PUZZLE",
-    feedback_error: str = "",
-    used_sigs: list[dict] | None = None,
-    ready_draft: dict | None = None,
-    hook_style: str = "challenge",
-) -> dict:
-    """
-    Two-Call Fact-Locked Multi-Format Chess Pipeline (optimized for Free-Tier RPD quotas):
-    Call 1: Gemini proposes a legal, 100%-original game/puzzle tailored to `target_format`.
-    Engine Pass: Stockfish + python-chess verifies 100% move legality, auto-completes short forced mates/captures,
-                 and rejects any title/opening/board/move duplicate against all historical episodes.
-    Call 2: Gemini writes ultra-crisp narration strictly locked to `step_facts`, audited deterministically in Python.
+def _hook_repeats(hook: str) -> str | None:
+    """Viewers see three videos a day: the same opening words twice in a row look like a repost."""
+    mine = _words(hook)
+    for old in _recent_hooks(12) + [e for group in learning.HOOK_EXAMPLES.values() for e in group]:
+        theirs = _words(old)
+        if mine == theirs or (len(mine) >= 3 and mine[:3] == theirs[:3]):
+            return f"The hook '{hook}' starts like one that was already used ('{old}'). Write a different one about this position."
+    return None
+
+
+def write_script(api_key: str, draft: dict, used_titles: list[str], hook_style: str) -> dict:
+    """Let Gemini narrate a finished line from a real game. It never chooses or changes a move.
+
+    The facts it gets are computed by python-chess and Stockfish; the result is refused when it is too
+    long, repeats an old hook or claims something that is not on the board. Three tries, then ValueError.
     """
     client = make_genai_client(api_key)
-    sigs = used_sigs if used_sigs is not None else collect_used_signatures()
-    err_note = f"\nCRITICAL FIX REQUIRED FROM PREVIOUS ATTEMPT:\n{feedback_error}\n" if feedback_error else ""
-
-    if ready_draft is not None:
-        draft_ep = json.loads(json.dumps(ready_draft))
-    else:
-        stage1_prompt = _build_stage1_prompt_for_format(target_format, used_titles, sigs, err_note)
-        draft_ep = call_gemini_json(client, stage1_prompt, temperature=0.82, models_override=GEMINI_STAGE1_MODELS)
-    draft_ep["format"] = target_format
-    for key in ("header_title", "header_tag", "header_subtitle"):
-        if _UNVERIFIED_STAT.search(str(draft_ep.get(key, ""))):
-            draft_ep.pop(key)  # ensure_format_metadata fills a neutral default
-
-    # Fast pre-check on title before firing Stockfish
-    is_dup_fast, dup_reason_fast = check_episode_duplicate(draft_ep, used_titles, sigs)
-    if is_dup_fast and ready_draft is None:  # Lichess puzzles are tracked by id, their titles may share a motif
-        raise ValueError(dup_reason_fast)
-
-    ok, reason, step_facts = analyze_and_verify_game(draft_ep, require_climax=True)
+    draft_ep = json.loads(json.dumps(draft))
+    ok, reason, step_facts = analyze_and_verify_game(draft_ep, require_climax=True, _allow_auto_extend=False)
     if not ok:
         raise ValueError(reason)
 
-    # Post-Stockfish board & move fingerprint check (catches auto-extended mates too!)
-    is_dup_board, dup_reason_board = check_episode_duplicate(draft_ep, used_titles, sigs)
-    if is_dup_board and ready_draft is None:
-        raise ValueError(dup_reason_board)
-
-    fmt = draft_ep["format"]
+    fmt, hero = draft_ep["format"], draft_ep["hero_side"].capitalize()
     if fmt == "GM_LEGEND":
-        w_cust = draft_ep.get("white_player_custom")
-        b_cust = draft_ep.get("black_player_custom")
-        w_name = w_cust["name"] if isinstance(w_cust, dict) and w_cust.get("name") else AVAILABLE_PLAYERS[draft_ep["white_player"]]["name"]
-        b_name = b_cust["name"] if isinstance(b_cust, dict) and b_cust.get("name") else AVAILABLE_PLAYERS[draft_ep["black_player"]]["name"]
-        hero_p = w_name if draft_ep["hero_side"] == "white" else b_name
-        opp_p = b_name if draft_ep["hero_side"] == "white" else w_name
         persona_rule = (
-            f"REAL Historical GM Game: Hero ({draft_ep['hero_side'].upper()}) = {hero_p}, Opponent = {opp_p}. "
-            f"Refer to {hero_p} and {opp_p} authentically (NEVER say 'What if' — this is a real game!)."
+            f"{draft_ep['source_note']} Tell it as a short story about {draft_ep.get('hero_name') or 'the grandmaster'}, "
+            f"who plays {hero}. It is a real online game, so never call it historic and never say 'what if'."
         )
     elif fmt == "TACTICAL_PUZZLE":
         persona_rule = (
-            f"Format is TACTICAL_PUZZLE (NO Grandmaster avatars on screen — NEVER mention Tal, Hikaru, Magnus, Fischer, Caro, or Witty!). "
-            f"Refer ONLY to 'White', 'Black', or 'you'. "
-            f"CRITICAL: On the `is_puzzle_prompt` step, challenge the viewer ('{draft_ep['hero_side'].capitalize()} to move — can you spot the brilliant sacrifice?') "
-            f"WITHOUT naming the solution square of the next step!"
-        )
-    elif fmt == "OPENING_TRAP":
-        persona_rule = (
-            f"Format is OPENING_TRAP taught directly to the viewer playing {draft_ep['hero_side'].upper()} "
-            f"(NO Grandmaster avatars on screen — NEVER mention Tal, Hikaru, Magnus, Fischer, Caro, or Witty!). "
-            f"Speak in second person ('you', 'your opponent', 'White', 'Black')."
+            f"A puzzle from a real game. Name nobody: say 'White', 'Black' or 'you'. "
+            f"On the `is_puzzle_prompt` step say that {hero} is to move and that the clock is running (it runs for two seconds). "
+            f"Give no hint about the piece, the square or the kind of move."
         )
     else:
         persona_rule = (
-            f"Format is BLUNDER_PUNISH teaching the viewer ({draft_ep['hero_side'].upper()}) how to punish an amateur mistake "
-            f"(NO Grandmaster avatars on screen — NEVER mention Tal, Hikaru, Magnus, Fischer, Caro, or Witty!). "
-            f"Speak directly to the viewer ('you', 'your opponent', 'White', 'Black')."
+            f"{draft_ep['source_note']} The viewer plays {hero}: say 'you' and 'your opponent', name nobody else. "
+            + ("Teach how to punish this one mistake." if fmt == "BLUNDER_PUNISH" else "Teach the trap so that the viewer can use it in the next game.")
+            + " Mention the name of the opening once, early."
         )
 
     base_draft_json = json.dumps(draft_ep)
@@ -2887,38 +2663,37 @@ def generate_two_stage_ai_episode(
         working_ep = json.loads(base_draft_json)
         nar_fix_block = f"\nCRITICAL SCRIPT FIX FROM PREVIOUS DRAFT:\n{nar_err}\n" if nar_err else ""
 
-        stage2_prompt = f"""You are a high-retention chess Shorts/Reels scriptwriter (@chess_strive pacing) writing a 100%-original voiceover for a Stockfish-verified episode!
+        stage2_prompt = f"""You write the voiceover for a 15 to 20 second chess video. The moves are fixed; you only explain them.
 {nar_fix_block}Format: {fmt}
 Title: {working_ep.get('title')}
 {persona_rule}
 
 100% VERIFIED GROUND-TRUTH BOARD FACTS FOR EVERY STEP (computed by python-chess + Stockfish):
-{json.dumps(step_facts, indent=2)}
+{json.dumps(explain.add_reasons(working_ep, step_facts), indent=2)}
 
 PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
 1. STEP 0 HOOK (`step_index = 0`) MUST BE AN INSTANT PATTERN-INTERRUPT (4 to 8 words MAX, <1.8s spoken! Cut EVERY filler word):
    - The whole hook is printed on screen from the first frame, so it must make sense when READ in one glance and must match the position shown.
-   - REQUIRED HOOK STYLE FOR THIS VIDEO: {learning.HOOK_STYLES[hook_style]}
+   - REQUIRED HOOK STYLE FOR THIS VIDEO: {learning.HOOK_STYLES[hook_style]} (direction only, never reuse these words: {" / ".join(learning.HOOK_EXAMPLES[hook_style])})
+   - The hook must be about THIS position: its pieces, its threat or its mistake. These hooks were used recently, so start differently: {" | ".join(h for h in _recent_hooks(12) if not _UNVERIFIED_STAT.search(h)) or "none"}
 {learning.hook_examples()}   - STRICTLY FORBIDDEN dull openers on Step 0: NEVER start with "Watch...", "In this...", "Today...", "Here is...", "See how...", "Let's...", or "This is...".
    - Hit the payoff, paradox, or challenge in the VERY FIRST 3 words ("you", a bold question, or a dare). NEVER invent percentages, player statistics or ratings — they are forbidden.
-   - ALWAYS talk directly to the viewer using **"you" / "your"** in the hook AND throughout the script (e.g. "Looks free. Would you take?", "Your opponent pins Bg4 — punish it instantly!", "If you fall for this, it's over in seven.").
-     * Ego Challenge (TACTICAL_PUZZLE): e.g. "You have one winning move. Where?" or "Can you find this mate?"
-     * Forbidden Blitz Weapon (OPENING_TRAP): e.g. "Sacrifice f7. Mate them in seven." or "This bishop is bait. Don't bite."
-     * Time-Clash / Audacious Bet (GM_LEGEND): e.g. "Tal sacrificed two pieces here. Would you?" or "Fischer crushed this in twelve moves. How?"
-     * Annoying Habit Callout (BLUNDER_PUNISH): e.g. "Opponent pins early? Win their piece."
+   - ALWAYS talk directly to the viewer using **"you" / "your"** in the hook AND throughout the script (e.g. "Looks free. Would you take?", "Your knight is pinned. Ignore it.").
 2. Keep the rest of the video TIGHT (target 15-20 seconds total). One idea per sentence, no repetition:
-   - Puzzle Prompt (`is_puzzle_prompt`): **5 to 10 words MAX** (e.g. "Three seconds — what do you sacrifice for forced mate?").
+   - Puzzle Prompt (`is_puzzle_prompt`): **5 to 10 words MAX** (e.g. "You have two seconds. What do you give up?"; the clock on screen runs for two seconds).
    - Gameplay move steps: **5 to 11 words MAX**! Total script across all steps MUST be **under 58 words**!
 2b. VOICE (CRITICAL — one voice reads the whole script in a single take, so it must flow as connected speech):
    - Write like a strong player showing a friend something good: calm, dry, confident. Contractions are fine.
    - Each sentence follows from the previous one ("so", "but now", "which means"). It must sound natural read aloud from start to end.
-   - Say WHY a move works in plain words (what it attacks, what it takes away), not that it is amazing.
+   - Say WHY a move works. Every step has a verified `reasons` entry: what the move offers, attacks or threatens, whether a reply is the only legal one, and why the final position is mate. Use the most useful reason in your own short words. Do not list all of it, and do not add reasons that are not there.
+   - Empty words are forbidden: "powerful", "brilliant", "amazing", "incredible", "stunning", "deadly", "crushing", "devastating", "forced sequence", "delivers checkmate".
+   - TONE SAMPLE (from another game, do not reuse its sentences): "Queen to g8, right next to the king. / The rook has to take it, and now the king is boxed in by its own pieces. / Knight to f7 is mate, because nothing can reach that knight."
    - At most ONE interjection in the whole script, and only if it is funny. Never "Boom", "Brutal", "Oof", "Yikes".
    - Spell moves the way people say them: "knight to e3", "queen takes g3", "castles".
    - NO ALL-CAPS words. Max ONE exclamation mark per step; prefer "." , "..." and "?" otherwise.
    - Interjections count toward the word limits; facts rules below still apply 100%.
 2c. RETENTION & REWATCH (keep viewers till the last second):
-   - End the final line with a crisp takeaway or sly jab that invites a comment or rewatch (e.g. "Checkmate. Would you have taken?" or "Queen won — never grab that pawn!").
+   - After the mate or the win, end with one short question or remark about THIS game that someone would want to answer in the comments. Not "Did you see it?" and not "Would you have seen it?".
 3. ZERO HALLUCINATIONS:
    - Strictly match `moves_played`, `last_moved_piece`, `last_captured_piece`, `is_check`, `is_checkmate`, and `climax_detail`!
    - NEVER call a checkmating piece "trapped"!
@@ -2977,6 +2752,9 @@ Return ONLY valid JSON."""
             ok_sem, sem_reason = deterministic_narration_audit(working_ep, verified_facts)
             if not ok_sem:
                 raise ValueError(f"Narration accuracy/pacing check failed: {sem_reason}")
+            wrong = explain.check_script(working_ep) or _hook_repeats(working_ep["steps"][0]["narration"])
+            if wrong:
+                raise ValueError(wrong)
 
             return working_ep
         except Exception as ne:
@@ -2991,32 +2769,34 @@ def normalize_and_validate_episode(ep: dict) -> tuple[bool, str]:
     ok, reason, facts = analyze_and_verify_game(ep, require_climax=True)
     if not ok:
         return False, reason
-    return deterministic_narration_audit(ep, facts)
+    # hand-written reserve episodes are older and a little longer than what Gemini may write now
+    ok, reason = deterministic_narration_audit(ep, facts, max_words=92)
+    wrong = explain.check_script(ep) if ok else None
+    return (False, wrong) if wrong else (ok, reason)
 
 
-def _lichess_episode(api_key: str, used: list[str], used_sigs: list[dict], experiment: dict) -> dict | None:
-    """A real, unused Lichess puzzle. Gemini writes the script; fixed wording is the fallback."""
+def _real_game_episode(fmt: str, api_key: str, used: list[str], experiment: dict) -> dict | None:
+    """An unused line from the banks of real games. Gemini writes the script; fixed wording is the fallback."""
     tried: set[str] = set()
-    for _ in range(3):
-        puzzle = puzzle_source.pick_puzzle(EPISODES_DIR, tried)
-        if puzzle is None:
+    for _ in range(4):
+        item = puzzle_source.pick(fmt, EPISODES_DIR, tried)
+        if item is None:
             return None
-        tried.add(puzzle["id"])
-        draft = puzzle_source.build_episode(puzzle)
+        tried.add(item["id"])
+        draft = puzzle_source.build(fmt, item)
         if api_key:
             try:
-                ep = generate_two_stage_ai_episode(api_key, used, "TACTICAL_PUZZLE", used_sigs=used_sigs,
-                                                   ready_draft=draft, hook_style=experiment["hook_style"])
+                ep = write_script(api_key, draft, used, experiment["hook_style"])
                 ep["experiment"] = experiment
                 return ep
             except Exception as e:  # noqa: BLE001
-                print(f"Gemini script for puzzle {puzzle['id']} rejected ({e}); using fixed wording.")
-        ep = puzzle_source.template_narration(draft, experiment["hook_style"])
+                print(f"Gemini script for {fmt} {item['id']} rejected ({e}); using fixed wording.")
+        ep = puzzle_source.template_narration(draft, experiment["hook_style"], _recent_hooks(12))
         ok, reason = normalize_and_validate_episode(ep)
         if ok:
             ep["experiment"] = experiment
             return ep
-        print(f"Puzzle {puzzle['id']} skipped: {reason}")
+        print(f"{fmt} {item['id']} skipped: {reason}")
     return None
 
 
@@ -3042,47 +2822,12 @@ def generate_episode(out_json: Path, forced_format: str | None = None) -> dict:
     target_fmt = forced_format if (forced_format in VALID_FORMATS) else select_next_format(hist_data)
     experiment = {"hook_style": learning.choose("hook_style") or "challenge", "outro": learning.choose("outro") or "card"}
 
-    if target_fmt == "TACTICAL_PUZZLE":
-        ep = _lichess_episode(api_key, used, used_sigs, experiment)
+    for fmt in dict.fromkeys([target_fmt, "TACTICAL_PUZZLE", *VALID_FORMATS]):
+        ep = _real_game_episode(fmt, api_key, used, experiment)
         if ep is not None:
             out_json.write_text(json.dumps(ep, indent=2), encoding="utf-8")
-            print(f"Lichess puzzle episode: {ep['title']} {experiment}")
+            print(f"Episode [{fmt}]: {ep['title']} {experiment} {ep['source']}")
             return ep
-
-    if not api_key:
-        raise RuntimeError(
-            "GEMINI_API_KEY is required to generate an original chess script (hardcoded bank fallback disabled to prevent duplicate videos)."
-        )
-
-    print(f"Selected channel format pillar: {target_fmt} (loaded {len(used_sigs)} historical board/move signatures)")
-
-    max_ai_attempts = 7
-    last_err = ""
-    for attempt in range(max_ai_attempts):
-        # On later attempts, if a specific format kept colliding, allow switching to the next fresh format in rotation
-        fmt_this_try = (
-            target_fmt
-            if attempt < 4 or forced_format in VALID_FORMATS
-            else FORMAT_ROTATION_CYCLE[(len(hist_data.get("recent_formats", [])) + attempt) % len(FORMAT_ROTATION_CYCLE)]
-        )
-        try:
-            ep = generate_two_stage_ai_episode(
-                api_key,
-                used,
-                target_format=fmt_this_try,
-                feedback_error=last_err if fmt_this_try == target_fmt else "",
-                used_sigs=used_sigs,
-                hook_style=experiment["hook_style"],
-            )
-            ep["experiment"] = experiment
-            out_json.write_text(json.dumps(ep, indent=2), encoding="utf-8")
-            print(
-                f"Generated 100%-original Stockfish-verified [{ep['format']}] AI episode (attempt {attempt + 1}/{max_ai_attempts}): {ep['title']}"
-            )
-            return ep
-        except Exception as e:
-            last_err = str(e)
-            print(f"AI [{fmt_this_try}] attempt {attempt + 1}/{max_ai_attempts} rejected ({last_err}), retrying...")
 
     # Non-duplicate emergency reserve: ONLY allows an UNUSED bank masterpiece that passes all 3 anti-duplicate layers!
     bank_order = [b for b in VERIFIED_EPISODE_BANK if b.get("format") == target_fmt] + [
@@ -3100,12 +2845,10 @@ def generate_episode(out_json: Path, forced_format: str | None = None) -> dict:
         if is_dup_post:
             continue
         out_json.write_text(json.dumps(ep_copy, indent=2), encoding="utf-8")
-        print(f"AI attempts exhausted ({last_err}); selected 100%-unused verified reserve episode [{ep_copy['format']}]: {ep_copy['title']}")
+        print(f"Banks are empty; using reserve episode [{ep_copy['format']}]: {ep_copy['title']}")
         return ep_copy
 
-    raise RuntimeError(
-        f"Refusing to publish duplicate bank script: all {max_ai_attempts} AI attempts failed and all reserve episodes are used (last error: {last_err})."
-    )
+    raise RuntimeError("No unused game is left. Build new banks with build_puzzle_bank.py and build_game_bank.py.")
 
 
 if __name__ == "__main__":

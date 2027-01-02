@@ -25,7 +25,9 @@ const place = (sq: number, flip: boolean) => {
 };
 
 /** Position at time t: the pieces after the last started ply, sliding from the one before. */
-const boardState = (data: Episode, scene: Scene, t: number) => {
+export type BoardData = Pick<Episode, "flip" | "start" | "scenes">;
+
+const boardState = (data: BoardData, scene: Scene, t: number) => {
   if (scene.coldOpen) {
     return { now: scene.coldOpen.pieces, prev: scene.coldOpen.pieces, ply: null, age: 9 };
   }
@@ -46,7 +48,7 @@ const boardState = (data: Episode, scene: Scene, t: number) => {
   return { now, prev, ply, age };
 };
 
-export const Board: React.FC<{ data: Episode; scene: Scene; t: number; local: number }> = ({ data, scene, t, local }) => {
+export const Board: React.FC<{ data: BoardData; scene: Scene; t: number; local: number; left?: number; top?: number }> = ({ data, scene, t, local, left = LEFT, top = TOP }) => {
   const { flip } = data;
   const { now, prev, ply, age } = boardState(data, scene, t);
   const move = interpolate(age, [0, 0.2], [0, 1], {
@@ -77,8 +79,8 @@ export const Board: React.FC<{ data: Episode; scene: Scene; t: number; local: nu
     <div
       style={{
         position: "absolute",
-        left: LEFT + shake,
-        top: TOP,
+        left: left + shake,
+        top,
         width: BOARD,
         height: BOARD,
         borderRadius: 10,
@@ -149,8 +151,9 @@ export const Board: React.FC<{ data: Episode; scene: Scene; t: number; local: nu
         <div
           style={{
             position: "absolute",
-            left: Math.min(place(ply.to, flip).x + SQ - 46, BOARD - 92),
-            top: Math.max(place(ply.to, flip).y - 40, 4),
+            // may stick out over the frame, so that a piece in the corner stays visible
+            left: place(ply.to, flip).x + SQ - 46,
+            top: place(ply.to, flip).y - 46,
             width: 92,
             height: 92,
             borderRadius: 46,

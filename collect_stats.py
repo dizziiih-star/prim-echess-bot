@@ -41,6 +41,7 @@ def load_episodes() -> list[dict]:
         steps = ep.get("steps") or [{}]
         out.append({
             "file": p.name,
+            "day": p.name[:10],
             "caption_key": norm(str(ep.get("caption", "")).split("\n")[0]),
             "titles": [t for t in (norm(ep.get("shorts_title", "")), norm(ep.get("title", ""))) if t],
             # the variables we later compare videos by
@@ -55,16 +56,20 @@ def load_episodes() -> list[dict]:
     return out
 
 
-def match_episode(episodes: list[dict], caption: str = "", title: str = "") -> dict | None:
+def match_episode(episodes: list[dict], caption: str = "", title: str = "", published: str = "") -> dict | None:
+    """The episode a post was made from. Similar titles repeat, so the one closest in time wins."""
     cap = norm(caption.split("\n")[0]) if caption else ""
     ttl = norm(re.sub(r"#\w+", "", title))
-    for ep in reversed(episodes):
-        if cap and ep["caption_key"] == cap:
-            return ep
-        # YouTube titles may be cut to 100 characters, so compare by prefix
-        if ttl and any(t.startswith(ttl) or ttl.startswith(t) for t in ep["titles"]):
-            return ep
-    return None
+    # YouTube titles may be cut to 100 characters, so compare by prefix
+    hits = [ep for ep in episodes if (cap and ep["caption_key"] == cap)
+            or (ttl and any(t.startswith(ttl) or ttl.startswith(t) for t in ep["titles"]))]
+    if not hits:
+        return None
+    try:
+        day = dt.date.fromisoformat(str(published)[:10])
+        return min(reversed(hits), key=lambda ep: abs((dt.date.fromisoformat(ep["day"]) - day).days))
+    except ValueError:
+        return hits[-1]
 
 
 def _get(url: str, **kw) -> dict:
@@ -95,7 +100,7 @@ def collect_instagram(episodes: list[dict]) -> dict:
             if not warned:
                 print(f"Instagram insights unavailable: {e}")
                 warned = True
-        ep = match_episode(episodes, caption=m.get("caption", ""))
+        ep = match_episode(episodes, caption=m.get("caption", ""), published=m.get("timestamp", ""))
         if ep:
             row.update(episode=ep["file"], **ep["tags"])
         rows[m["id"]] = row
@@ -124,7 +129,7 @@ def collect_youtube(episodes: list[dict]) -> dict:
         for item in info.get("items", []):
             sn, row = item["snippet"], rows[item["id"]]
             row.update(published=sn["publishedAt"], url=f"https://youtube.com/shorts/{item['id']}")
-            ep = match_episode(episodes, title=sn["title"])
+            ep = match_episode(episodes, title=sn["title"], published=sn["publishedAt"])
             if ep:
                 row.update(episode=ep["file"], **ep["tags"])
     return rows
@@ -144,7 +149,7 @@ def collect_youtube_public(episodes: list[dict]) -> dict:
             row["views"] = int(stats.get("views", 0))
         if rating is not None:
             row["likes"] = int(rating.get("count", 0))
-        ep = match_episode(episodes, title=e.findtext("a:title", default="", namespaces=ns))
+        ep = match_episode(episodes, title=e.findtext("a:title", default="", namespaces=ns), published=row["published"])
         if ep:
             row.update(episode=ep["file"], **ep["tags"])
         rows[vid] = row

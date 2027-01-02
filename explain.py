@@ -1,0 +1,202 @@
+"""Verified reasons behind the moves, and a check that a script only claims what is on the board.
+
+add_reasons() gives the script writer facts worth saying (why it is mate, what is given up, what is
+threatened). check_script() refuses sentences about pieces, moves or motifs that are not there.
+Everything is computed with python-chess; nothing here is an opinion.
+"""
+from __future__ import annotations
+
+import re
+
+import chess
+
+NAMES = {chess.PAWN: "pawn", chess.KNIGHT: "knight", chess.BISHOP: "bishop", chess.ROOK: "rook",
+         chess.QUEEN: "queen", chess.KING: "king"}
+TYPES = {v: k for k, v in NAMES.items()}
+VALUE = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9, chess.KING: 100}
+SIDE = {chess.WHITE: "White", chess.BLACK: "Black"}
+
+
+def replay(ep: dict) -> list[tuple[list[chess.Board], list[chess.Move]]]:
+    """For every step: the positions it shows (before, between and after its moves) and the moves."""
+    board = chess.Board(ep["initial_fen"]) if ep.get("initial_fen") else chess.Board()
+    out = []
+    for st in ep["steps"]:
+        silent = st.get("is_cold_open") or st.get("is_vs_intro") or st.get("is_puzzle_prompt")
+        ucis = [] if silent else st.get("fast_chain") or ([st["uci"]] if st.get("uci") else [])
+        boards, moves = [board.copy(stack=False)], [chess.Move.from_uci(u) for u in ucis]
+        for mv in moves:
+            board.push(mv)
+            boards.append(board.copy(stack=False))
+        out.append((boards, moves))
+    return out
+
+
+def _piece(board: chess.Board, sq: int) -> str:
+    return f"the {NAMES[board.piece_type_at(sq)]} on {chess.square_name(sq)}"
+
+
+def _list(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def escape_squares(board: chess.Board) -> tuple[list[int], dict[int, list[int]]]:
+    """(squares blocked by the king's own pieces, {other neighbour square: enemy pieces covering it})."""
+    king, winner = board.king(board.turn), not board.turn
+    alone = board.copy(stack=False)
+    alone.remove_piece_at(king)  # squares behind the king on the checking line are covered too
+    blocked, covered = [], {}
+    for sq in chess.SquareSet(chess.BB_KING_ATTACKS[king]):
+        if board.color_at(sq) == board.turn:
+            blocked.append(sq)
+        else:
+            covered[sq] = list(alone.attackers(winner, sq))
+    return blocked, covered
+
+
+def why_mate(board: chess.Board) -> str:
+    king = board.king(board.turn)
+    checkers = list(board.checkers())
+    blocked, covered = escape_squares(board)
+    text = [f"Check comes from {_list([_piece(board, c) for c in checkers])}"]
+    for c in checkers:
+        if c in covered:
+            text.append(f"the king cannot take {_piece(board, c)} because {_list([_piece(board, g) for g in covered[c]])} protects it")
+    for sq, guards in covered.items():
+        if sq not in checkers and guards:
+            text.append(f"{chess.square_name(sq)} is covered by {_list([_piece(board, g) for g in guards])}")
+    if blocked:
+        text.append(f"the king's own pieces block {_list([chess.square_name(s) for s in blocked])}")
+    return f"King on {chess.square_name(king)}. " + "; ".join(text) + "."
+
+
+def _safe_queen_squares(board: chess.Board, queen: int) -> int:
+    """Moves of the side to move that save its attacked queen from simply being taken."""
+    n = 0
+    for mv in board.legal_moves:
+        if mv.from_square != queen:
+            continue
+        after = board.copy(stack=False)
+        after.push(mv)
+        if not after.attackers(after.turn, mv.to_square):
+            n += 1
+    return n
+
+
+def reasons(boards: list[chess.Board], moves: list[chess.Move], hero: chess.Color) -> dict:
+    """Plain-word facts about the last move of a step."""
+    before, mv, after = boards[-2], moves[-1], boards[-1]
+    mover, out = before.turn, {}
+    if after.is_checkmate():
+        return {"why_it_is_mate": why_mate(after)}
+
+    replies = list(after.legal_moves)
+    if after.is_check() and len(after.checkers()) == 2:
+        out["double_check"] = "two pieces give check at once, so the king has to move"
+    elif after.is_check() and mv.to_square not in after.checkers():
+        out["discovered_check"] = f"the check comes from {_piece(after, next(iter(after.checkers())))}, uncovered by the move"
+    if len(replies) == 1:
+        out["only_legal_reply"] = after.san(replies[0])
+    elif after.is_check():
+        out["legal_replies"] = [after.san(m) for m in replies[:6]]
+
+    takers = [m for m in replies if m.to_square == mv.to_square]
+    moved = after.piece_type_at(mv.to_square)
+    got = before.piece_type_at(mv.to_square)
+    if mover == hero and takers and VALUE[moved] - (VALUE[got] if got else 0) >= 2:
+        who = _list(sorted({_piece(after, m.from_square) for m in takers}))
+        out["offers"] = f"{_piece(after, mv.to_square)} can be taken by {who}"
+
+    targets = [sq for sq in after.attacks(mv.to_square)
+               if after.color_at(sq) == (not mover) and after.piece_type_at(sq) not in (chess.PAWN, chess.KING)]
+    if targets:
+        out["now_attacks"] = _list([_piece(after, sq) for sq in targets])
+    for queen in after.pieces(chess.QUEEN, not mover):
+        hit = [a for a in after.attackers(mover, queen) if after.piece_type_at(a) != chess.QUEEN]
+        if hit and not after.is_check() and _safe_queen_squares(after, queen) == 0:
+            out["queen_has_no_safe_square"] = f"{_piece(after, queen)} is attacked by {_list([_piece(after, a) for a in hit])}"
+
+    if not after.is_check():
+        # what the mover would do with a second move in a row
+        again = after.copy(stack=False)
+        again.push(chess.Move.null())
+        for m in again.legal_moves:
+            test = again.copy(stack=False)
+            test.push(m)
+            if test.is_checkmate():
+                out["threatens"] = f"{again.san(m)} next"
+                break
+    return out
+
+
+def add_reasons(ep: dict, facts: list[dict]) -> list[dict]:
+    """The same facts with a verified "reasons" entry on every step that has moves."""
+    hero = ep.get("hero_side") != "black"
+    return [dict(f, reasons=reasons(boards, moves, hero)) if moves else f
+            for f, (boards, moves) in zip(facts, replay(ep))]
+
+
+# ------------------------------------------------------------------ checking a finished script
+_PIECE = r"(king|queen|rook|bishop|knight|pawn)"
+_ON = re.compile(rf"\b{_PIECE} (?:on|at|from) ([a-h][1-8])\b")
+_TO = re.compile(rf"\b{_PIECE} (?:slides |jumps |goes |steps |drops |comes |hops |lands |lifts |swings |runs )?(?:to|into|on to|onto) ([a-h][1-8])\b")
+_TAKES = re.compile(rf"\b(?:{_PIECE} )?(?:takes|captures|grabs|takes on|captures on) ([a-h][1-8])\b")
+_ONLY = re.compile(r"\bonly (?:legal )?(?:move|reply|answer|option)\b")
+
+
+def _possible(boards: list[chess.Board]) -> set[tuple[int, int, bool]]:
+    """(piece type, target square, is capture) of every move either side could make in these positions."""
+    found = set()
+    for b in boards:
+        sides = [b]
+        if not b.is_check():
+            other = b.copy(stack=False)
+            other.push(chess.Move.null())
+            sides.append(other)
+        for s in sides:
+            for m in s.pseudo_legal_moves:
+                found.add((s.piece_type_at(m.from_square), m.to_square, s.is_capture(m)))
+    return found
+
+
+def check_script(ep: dict) -> str | None:
+    """None when every checkable claim is true, otherwise what is wrong, worded for the script writer."""
+    steps = replay(ep)
+    every_board = [b for boards, _ in steps for b in boards]
+    for i, (st, (boards, moves)) in enumerate(zip(ep["steps"], steps)):
+        text = str(st.get("narration", "")).lower().replace("’", "'")
+        shown = boards if moves else every_board  # a hook may talk about any moment of the game
+        quote = f"Step {i} ('{st.get('narration', '')}')"
+        pieces = {(p.piece_type, sq) for b in shown for sq, p in b.piece_map().items()}
+        landed = {chess.square_name(m.to_square) for m in moves}
+        for name, sq in _ON.findall(text):
+            if "fork" in text and sq in landed:
+                continue  # "forks queen and rook on f7": f7 is where the forking piece stands
+            if (TYPES[name], chess.parse_square(sq)) not in pieces:
+                return f"{quote}: there is no {name} on {sq}."
+        # the next step may be announced ("then queen to h5")
+        ahead = shown + (steps[i + 1][0] if i + 1 < len(steps) else [])
+        possible = _possible(ahead)
+        for name, sq in _TO.findall(text):
+            if not any(t == TYPES[name] and to == chess.parse_square(sq) for t, to, _ in possible):
+                return f"{quote}: no {name} can go to {sq} here."
+        for name, sq in _TAKES.findall(text):
+            if not any(cap and to == chess.parse_square(sq) and (not name or t == TYPES[name]) for t, to, cap in possible):
+                return f"{quote}: nothing can be captured on {sq} that way."
+        if moves:
+            # the reply that was played in this step, or the one that comes next
+            counts = [b.legal_moves.count() for b in boards if not b.is_game_over()]
+            if _ONLY.search(text) and 1 not in counts:
+                return f"{quote}: it is not the only legal move. Say why the others fail or drop the claim."
+            last = boards[-1]
+            if "double check" in text and not any(len(b.checkers()) == 2 for b in boards):
+                return f"{quote}: there is no double check."
+            if "smothered" in text and last.is_checkmate():
+                blocked, covered = escape_squares(last)
+                if covered:
+                    return f"{quote}: the king is not smothered, {chess.square_name(next(iter(covered)))} is not blocked by its own piece."
+            if re.search(r"\bforks?\b", text) and not any(
+                    sum(1 for sq in b.attacks(m.to_square) if b.color_at(sq) == b.turn and b.piece_type_at(sq) != chess.PAWN) >= 2
+                    for m, b in zip(moves, boards[1:])):
+                return f"{quote}: that move does not attack two pieces."
+    return None

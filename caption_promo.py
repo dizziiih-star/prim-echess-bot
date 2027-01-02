@@ -15,7 +15,7 @@ def main():
     cap = ep.get("caption", "")
     if SITE in cap:
         return
-    line = f"♟️ Free puzzles and this week's workbook: link in bio ({SITE})"
+    line = f"♟️ Free puzzles and this week's workbook: {SITE} (link in bio)"
     parts = cap.rsplit("\n\n#", 1)
     ep["caption"] = (parts[0] + "\n\n" + line + "\n\n#" + parts[1]) if len(parts) == 2 else (cap + "\n\n" + line)
     EP.write_text(json.dumps(ep, ensure_ascii=False, indent=2), encoding="utf-8")
