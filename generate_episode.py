@@ -2655,6 +2655,15 @@ def write_script(api_key: str, draft: dict, used_titles: list[str], hook_style: 
             + " Mention the name of the opening once, early."
         )
 
+    # Sentences that sum up several moves, and the post caption, stay fixed: that is where the model
+    # mixed up who moved and what was won.
+    fixed = puzzle_source.template_narration(json.loads(json.dumps(draft_ep)), hook_style, _recent_hooks(12))
+    locked = {i: st["narration"] for i, st in enumerate(fixed["steps"]) if st.get("fast_chain")}
+    voice_rule = (
+        "Tell it in the third person about the players. Do not say 'you' or 'your' except in the last question."
+        if fmt == "GM_LEGEND" else "Talk to the viewer with 'you' and 'your'; the viewer is the side that wins."
+    )
+
     base_draft_json = json.dumps(draft_ep)
     nar_err = ""
     last_nar_exc: Exception | None = None
@@ -2669,7 +2678,9 @@ Title: {working_ep.get('title')}
 {persona_rule}
 
 100% VERIFIED GROUND-TRUTH BOARD FACTS FOR EVERY STEP (computed by python-chess + Stockfish):
-{json.dumps(explain.add_reasons(working_ep, step_facts), indent=2)}
+{json.dumps([dict(f, fixed_narration=locked[i]) if i in locked else f for i, f in enumerate(explain.add_reasons(working_ep, step_facts))], indent=2)}
+
+A step with `fixed_narration` is already written: return exactly that sentence and write the others around it.
 
 PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
 1. STEP 0 HOOK (`step_index = 0`) MUST BE AN INSTANT PATTERN-INTERRUPT (4 to 8 words MAX, <1.8s spoken! Cut EVERY filler word):
@@ -2678,7 +2689,7 @@ PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
    - The hook must be about THIS position: its pieces, its threat or its mistake. These hooks were used recently, so start differently: {" | ".join(h for h in _recent_hooks(12) if not _UNVERIFIED_STAT.search(h)) or "none"}
 {learning.hook_examples()}   - STRICTLY FORBIDDEN dull openers on Step 0: NEVER start with "Watch...", "In this...", "Today...", "Here is...", "See how...", "Let's...", or "This is...".
    - Hit the payoff, paradox, or challenge in the VERY FIRST 3 words ("you", a bold question, or a dare). NEVER invent percentages, player statistics or ratings — they are forbidden.
-   - ALWAYS talk directly to the viewer using **"you" / "your"** in the hook AND throughout the script (e.g. "Looks free. Would you take?", "Your knight is pinned. Ignore it.").
+   - {voice_rule}
 2. Keep the rest of the video TIGHT (target 15-20 seconds total). One idea per sentence, no repetition:
    - Puzzle Prompt (`is_puzzle_prompt`): **5 to 10 words MAX** (e.g. "You have two seconds. What do you give up?"; the clock on screen runs for two seconds).
    - Gameplay move steps: **5 to 11 words MAX**! Total script across all steps MUST be **under 58 words**!
@@ -2719,11 +2730,7 @@ Return ONLY valid JSON."""
                     f"Expected {len(working_ep['steps'])} step_updates, got {len(updates) if isinstance(updates, list) else type(updates).__name__}."
                 )
 
-            working_ep["caption"] = str(
-                nar_data.get("caption", f"{working_ep['title']}! Follow @prim.echess #chess #chessreels")
-            )
-            if _UNVERIFIED_STAT.search(working_ep["caption"]):
-                raise ValueError("Caption contains an invented statistic or rating. Remove all percentages and ELO numbers.")
+            working_ep["caption"], working_ep["shorts_title"] = fixed["caption"], fixed["shorts_title"]
             vt = str(nar_data.get("viral_title", "")).strip()
             if 12 <= len(vt) <= 68 and not _UNVERIFIED_STAT.search(vt) and not _is_motif_on_cooldown(vt, used_titles):
                 working_ep["shorts_title"] = vt
@@ -2742,6 +2749,8 @@ Return ONLY valid JSON."""
                         st["label"] = sanitize_ascii_label(str(upd["label"]))
                     if isinstance(upd.get("arrows"), list) and not st.get("is_puzzle_prompt"):
                         st["arrows"] = upd["arrows"]
+            for idx, line in locked.items():
+                working_ep["steps"][idx]["narration"] = line
 
             ok_re, reason_re, verified_facts = analyze_and_verify_game(
                 working_ep, require_climax=True, _allow_auto_extend=False

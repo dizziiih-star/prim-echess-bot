@@ -141,7 +141,9 @@ _PIECE = r"(king|queen|rook|bishop|knight|pawn)"
 _ON = re.compile(rf"\b{_PIECE} (?:on|at|from) ([a-h][1-8])\b")
 _TO = re.compile(rf"\b{_PIECE} (?:slides |jumps |goes |steps |drops |comes |hops |lands |lifts |swings |runs )?(?:to|into|on to|onto) ([a-h][1-8])\b")
 _TAKES = re.compile(rf"\b(?:{_PIECE} )?(?:takes|captures|grabs|takes on|captures on) ([a-h][1-8])\b")
-_ONLY = re.compile(r"\bonly (?:legal )?(?:move|reply|answer|option)\b")
+_ONLY = re.compile(r"\bonly (?:legal )?(?:move|reply|answer|option)\b|\bmust (?:take|capture|recapture|move|block)\b")
+_THEY = re.compile(r"^(?:your opponent|the opponent|opponent|they)\b")
+_YOU = re.compile(r"^you (?:take|play|move|push|grab|capture|sacrifice|castle)\b")
 
 
 def _possible(boards: list[chess.Board]) -> set[tuple[int, int, bool]]:
@@ -183,6 +185,12 @@ def check_script(ep: dict) -> str | None:
         for name, sq in _TAKES.findall(text):
             if not any(cap and to == chess.parse_square(sq) and (not name or t == TYPES[name]) for t, to, cap in possible):
                 return f"{quote}: nothing can be captured on {sq} that way."
+        if len(moves) == 1:
+            ours = boards[0].turn == (ep.get("hero_side") != "black")
+            if ours and _THEY.search(text):
+                return f"{quote}: this move is made by the viewer's side, not by the opponent."
+            if not ours and _YOU.search(text):
+                return f"{quote}: this move is made by the opponent."
         if moves:
             # the reply that was played in this step, or the one that comes next
             counts = [b.legal_moves.count() for b in boards if not b.is_game_over()]
