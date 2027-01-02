@@ -600,9 +600,13 @@ def build_html(issue: dict) -> str:
                'Piece drawings: Colin M. L. Burnett (CC BY-SA 3.0). For your own use; please do not share the file.</div>')
     pages.append(_page(score, total, total, name))
 
-    measure = ("<script>addEventListener('load',()=>document.fonts.ready.then(()=>{document.body.dataset.overflow="
-               "[...document.querySelectorAll('.page,.puzzle,.answer')].map((e,i)=>e.scrollHeight>e.clientHeight+2?"
-               "e.className+'#'+i:'').filter(Boolean).join(',')||'none'}))</script>")
+    # a long explanation gets a slightly smaller type; whatever still does not fit stops the build
+    measure = ("<script>addEventListener('load',()=>document.fonts.ready.then(()=>{"
+               "const over=e=>e.scrollHeight>e.clientHeight+2;"
+               "for(const a of document.querySelectorAll('.answer'))for(let s=8.2;over(a)&&s>=7.3;s-=.3)"
+               "{a.querySelector('p').style.fontSize=s+'pt';a.querySelector('.line').style.fontSize=(s+.6)+'pt'}"
+               "document.body.dataset.overflow=[...document.querySelectorAll('.page,.puzzle,.answer')]"
+               ".map((e,i)=>over(e)?e.className+'#'+i:'').filter(Boolean).join(',')||'none'}))</script>")
     return (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>{esc(name)}</title><style>{CSS}</style></head>"
             f"<body>{''.join(pages)}{measure}</body></html>")
 

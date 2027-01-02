@@ -1469,7 +1469,7 @@ VERIFIED_EPISODE_BANK = [
             },
             {
                 "uci": "g5d8",
-                "narration": "King c7 is forced, and Bishop d8 delivers pure checkmate!",
+                "narration": "And now Bishop d8 delivers pure checkmate!",
                 "accent": [255, 215, 65],
                 "badge": "#",
                 "zoom": 1.52,
@@ -1759,7 +1759,7 @@ VERIFIED_EPISODE_BANK = [
             },
             {
                 "uci": "e1g1",
-                "narration": "White's Rook is forced to capture on g1, trapping its own King!",
+                "narration": "White's Rook captures on g1, trapping its own King!",
                 "accent": [255, 215, 75],
                 "badge": "!",
                 "zoom": 1.38,
@@ -1989,7 +1989,7 @@ VERIFIED_EPISODE_BANK = [
             },
             {
                 "uci": "Be7",
-                "narration": "Black is forced to block the check on e7, abandoning their Queen!",
+                "narration": "Black blocks the check on e7, abandoning their Queen!",
                 "accent": [255, 215, 75],
                 "badge": None,
                 "zoom": 1.34,

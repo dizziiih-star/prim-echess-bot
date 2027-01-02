@@ -156,7 +156,8 @@ _PIECE = r"(king|queen|rook|bishop|knight|pawn)"
 _ON = re.compile(rf"\b{_PIECE} (?:on|at|from) ([a-h][1-8])\b")
 _TO = re.compile(rf"\b{_PIECE} (?:slides |jumps |goes |steps |drops |comes |hops |lands |lifts |swings |runs )?(?:to|into|on to|onto) ([a-h][1-8])\b")
 _TAKES = re.compile(rf"\b(?:{_PIECE} )?(?:takes|captures|grabs|takes on|captures on) ([a-h][1-8])\b")
-_ONLY = re.compile(r"\bonly (?:legal )?(?:move|reply|answer|option)\b|\bmust (?:take|capture|recapture|move|block)\b")
+_ONLY = re.compile(r"\bonly (?:legal )?(?:move|reply|answer|option)\b|\bmust (?:take|capture|recapture|move|block)\b"
+                   r"|\bis forced\b|\bforced to (?:take|capture|recapture|move|block)\b")
 _THEY = re.compile(r"^(?:your opponent|the opponent|opponent|they)\b")
 _YOU = re.compile(r"^you (?:take|play|move|push|grab|capture|sacrifice|castle)\b")
 
