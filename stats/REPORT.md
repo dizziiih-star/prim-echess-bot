@@ -38,12 +38,12 @@ Zatím to může být náhoda, zkouší se dál všechno.
 - 1206 zhlédnutí (youtube): „Opponent plays f4? Punish them instantly.“
 - 1165 zhlédnutí (youtube): „Fischer crushed this in twelve moves. Could you?“
 - 1099 zhlédnutí (youtube): „Sacrifice f7. Win their queen in seven moves.“
-- 1074 zhlédnutí (youtube): „Tal offered Carlsen his queen. Would you take?“
+- 1078 zhlédnutí (youtube): „Tal offered Carlsen his queen. Would you take?“
 
 ## Nejslabší videa
 
 - 1011 zhlédnutí (youtube): „95% of players miss this instant win. Can you?“
 - 1029 zhlédnutí (youtube): „85% lose their bishop here. Do you?“
-- 1039 zhlédnutí (youtube): „Opponent castles on autopilot? Punish it.“
-- 1039 zhlédnutí (youtube): „Opponent greedily takes your pawn? Punish them.“
+- 1041 zhlédnutí (youtube): „Opponent greedily takes your pawn? Punish them.“
+- 1042 zhlédnutí (youtube): „Opponent castles on autopilot? Punish it.“
 - 1055 zhlédnutí (youtube): „Tal sacrificed his Queen here. Would you?“

@@ -192,7 +192,7 @@
    "url": "https://www.instagram.com/reel/DhTVa-QO5Ai/",
    "likes": 1,
    "comments": 0,
-   "episode": "2026-12-24_double-check-queen-sacrifice-puzzle-mate-in-3.json",
+   "episode": "2026-12-23_double-check-queen-sacrifice-puzzle-mate-in-3.json",
    "format": "TACTICAL_PUZZLE",
    "hook": "96% resign after Knight takes e4 — spot why Black loses!",
    "words": 54,
@@ -214,7 +214,7 @@
    "url": "https://www.instagram.com/reel/DhR81KmzOxT/",
    "likes": 2,
    "comments": 0,
-   "episode": "2026-12-24_double-check-queen-sacrifice-puzzle-mate-in-3.json",
+   "episode": "2026-12-23_double-check-queen-sacrifice-puzzle-mate-in-3.json",
    "format": "TACTICAL_PUZZLE",
    "hook": "96% resign after Knight takes e4 — spot why Black loses!",
    "words": 54,
@@ -324,7 +324,7 @@
    "url": "https://www.instagram.com/reel/DhKNpq4BKtC/",
    "likes": 1,
    "comments": 0,
-   "episode": "2026-12-21_albin-gambit-move-7-knight-underpromotion-trap.json",
+   "episode": "2026-12-20_albin-gambit-move-7-knight-underpromotion-trap.json",
    "format": "OPENING_TRAP",
    "hook": "Promote to a KNIGHT on move seven and steal their Queen!",
    "words": 91,
@@ -403,7 +403,7 @@
    "url": "https://www.instagram.com/reel/DhF_laKK-fe/",
    "likes": 0,
    "comments": 0,
-   "episode": "2026-12-24_double-check-queen-sacrifice-puzzle-mate-in-3.json",
+   "episode": "2026-12-23_double-check-queen-sacrifice-puzzle-mate-in-3.json",
    "format": "TACTICAL_PUZZLE",
    "hook": "96% resign after Knight takes e4 — spot why Black loses!",
    "words": 54,
@@ -449,14 +449,27 @@
    "url": "https://www.instagram.com/reel/DhCdQATprbu/",
    "likes": 39,
    "comments": 1
+  },
+  "18132230756473522": {
+   "published": "2027-01-02T05:51:30+0000",
+   "url": "https://www.instagram.com/reel/DhrqsaLS4H_/",
+   "likes": 0,
+   "comments": 0,
+   "episode": "2027-01-02_lazaro-bruzon-mate-in-2-lichess-2020.json",
+   "format": "GM_LEGEND",
+   "hook": "Opponent takes the bait? Bruzon proves it is a trap.",
+   "words": 50,
+   "steps": 5,
+   "hook_style": "challenge",
+   "outro": "strip"
   }
  },
- "updatedAt": "2027-01-01T23:37:36+00:00",
+ "updatedAt": "2027-01-02T09:29:54+00:00",
  "youtube": {
   "1_PBzogY6sc": {
    "published": "2027-01-01T19:12:51+00:00",
    "url": "https://youtube.com/shorts/1_PBzogY6sc",
-   "views": 672,
+   "views": 968,
    "likes": 14,
    "episode": "2027-01-01_the-fried-liver-attack-10-move-checkmate.json",
    "format": "OPENING_TRAP",
@@ -467,8 +480,8 @@
   "GFN8wgQzlSI": {
    "published": "2027-01-01T11:21:36+00:00",
    "url": "https://youtube.com/shorts/GFN8wgQzlSI",
-   "views": 1109,
-   "likes": 12,
+   "views": 1122,
+   "likes": 13,
    "episode": "2027-01-01_punish-automatic-h3-knight-kick-in-6-moves.json",
    "format": "BLUNDER_PUNISH",
    "hook": "Opponent kicks your knight blindly? Mate them in six!",
@@ -478,7 +491,7 @@
   "b9lusRhwop8": {
    "published": "2027-01-01T06:02:38+00:00",
    "url": "https://youtube.com/shorts/b9lusRhwop8",
-   "views": 930,
+   "views": 938,
    "likes": 8,
    "episode": "2027-01-01_bobby-fischer-s-17-move-queen-sacrifice-new-york-1963.json",
    "format": "GM_LEGEND",
@@ -489,8 +502,8 @@
   "kwSdt9sIgdY": {
    "published": "2026-12-31T19:02:47+00:00",
    "url": "https://youtube.com/shorts/kwSdt9sIgdY",
-   "views": 987,
-   "likes": 10,
+   "views": 997,
+   "likes": 11,
    "episode": "2026-12-31_the-deadly-traxler-counterattack-trap.json",
    "format": "OPENING_TRAP",
    "hook": "85% blunder into your bishop trap.",
@@ -500,7 +513,7 @@
   "m0iXP5IEr6U": {
    "published": "2026-12-30T23:43:50+00:00",
    "url": "https://youtube.com/shorts/m0iXP5IEr6U",
-   "views": 1039,
+   "views": 1042,
    "likes": 7,
    "episode": "2026-12-30_how-to-punish-automatic-castling-greek-gift-mate.json",
    "format": "BLUNDER_PUNISH",
@@ -511,7 +524,7 @@
   "ha5mhVGA7bs": {
    "published": "2026-12-30T11:10:50+00:00",
    "url": "https://youtube.com/shorts/ha5mhVGA7bs",
-   "views": 1074,
+   "views": 1078,
    "likes": 2,
    "episode": "2026-12-30_what-if-mikhail-tal-played-magnus-carlsen-the-ryder-gambit-queen-sac.json",
    "format": "GM_LEGEND",
@@ -533,7 +546,7 @@
   "YXn43CxRh4M": {
    "published": "2026-12-29T19:19:53+00:00",
    "url": "https://youtube.com/shorts/YXn43CxRh4M",
-   "views": 1039,
+   "views": 1041,
    "likes": 6,
    "episode": "2026-12-29_punish-greedy-nxd5-in-the-queen-s-gambit-elephant-trap.json",
    "format": "BLUNDER_PUNISH",
@@ -617,6 +630,19 @@
    "hook": "Magnus Carlsen sacrificed his Queen here. Would you?",
    "words": 67,
    "steps": 7
+  },
+  "ND7gfoly_YE": {
+   "published": "2027-01-02T05:52:21+00:00",
+   "url": "https://youtube.com/shorts/ND7gfoly_YE",
+   "views": 121,
+   "likes": 1,
+   "episode": "2027-01-02_lazaro-bruzon-mate-in-2-lichess-2020.json",
+   "format": "GM_LEGEND",
+   "hook": "Opponent takes the bait? Bruzon proves it is a trap.",
+   "words": 50,
+   "steps": 5,
+   "hook_style": "challenge",
+   "outro": "strip"
   }
  }
 }
