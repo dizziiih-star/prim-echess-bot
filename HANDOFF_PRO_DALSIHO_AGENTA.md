@@ -112,6 +112,9 @@ Zbývá do budoucna (čeká na uživatele / další fázi):
 - **Longform 16:9 videa (`longform/`):** samostatný budoucí projekt na přání uživatele (kompletní přepracování 16:9 konceptu).
 
 ## 10. Přestavba 2. 1. 2027 (má přednost před staršími částmi)
+
+- **Týdenní sešit je nový:** `weekly_auto.py` + `workbook.py` (24 tematických hádanek, vysvětlená řešení, past týdne, 11 stran, bez Gemini). `weekly_drop.py` už neexistuje; části 3 a 9 o něm neplatí.
+- **Hlas a promo:** volba v `voice.json`, na konci videa se promo namluví.
 - **Render:** `run_daily.py` → `render_remotion.py` → `video/` (Remotion, React). Když selže, naskočí starý `render_publish_reel.py` + `add_cta.py` + `add_promo.py`. Úspěch značí `output/.remotion_ok`.
 - **Hlas:** `video/narration.py`, edge-tts Andrew, celý text jedním dechem, časy slov přímo z hlasu. Jiný hlas: proměnné `NARRATOR_VOICE`, `NARRATOR_RATE`. Uživateli vadil zrychlený a po větách lepený hlas z Fishe.
 - **Obsah jen ze skutečných partií:** `puzzle_source.py` staví všechny 4 typy z bank v `puzzles/`: hádanky (`lichess.json`, 686, `build_puzzle_bank.py`), pasti v zahájení (`openings.json`, 700 matových) a partie velmistrů (`masters.json`, 472, jen ověřené tituly), obojí `build_game_bank.py` (Lichess API). Gemini jen píše text (`write_script`), partie nikdy nevymýšlí: dřív selhával 7 ze 7 pokusů. Bez Gemini se použijí pevné věty.

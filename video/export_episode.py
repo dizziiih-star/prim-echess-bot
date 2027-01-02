@@ -2,7 +2,7 @@
 
   ..\\.venv\\Scripts\\python.exe export_episode.py ..\\episodes\\X.json
 
-Writes public/episode.json (positions, timings, captions) and public/episode.wav (voice + SFX).
+Writes public/episode.json (positions, timings, captions) and public/episode_ig.wav / _yt.wav (voice + SFX).
 """
 from __future__ import annotations
 
@@ -29,6 +29,18 @@ HOLD = 1.9   # the final position stays on screen while the follow reminder show
 STRIP = 1.3  # extra time for the short "free puzzles" line when there is no end card
 CARD = 2.3   # free puzzles + workbook end card
 VOICE, SFX, BEAT = 1.0, 0.55, 0.55
+# said out loud over the end of every video; only the place of the link differs
+PROMO = {"ig": "Follow for more. Free puzzles and this week's workbook are at the link in my bio.",
+         "yt": "Subscribe for more. Free puzzles and this week's workbook are linked on my channel."}
+
+
+def delivery(index: int, step: dict, count: int) -> str:
+    """How a Fish Audio voice should say this line (the free voice ignores it)."""
+    if index == 0 or step.get("is_puzzle_prompt"):
+        return "[curious]"
+    if step.get("role") == "strike":
+        return "[slightly excited]"
+    return "[delighted]" if index == count - 1 else "[calm]"
 
 
 def player(ep: dict, side: str) -> dict | None:
@@ -120,7 +132,9 @@ def main(src: Path) -> None:
     pieces = initial_pieces(board)
     start = list(pieces.values())
     sfx = {k: R.load_wav_stereo_44k(p) for k, p in R.generate_studio_sfx().items()}
-    takes = narrate([s["narration"] for s in ep["steps"]], R.TEMP_DIR, R.FFMPEG_BIN)
+    takes = narrate([s["narration"] for s in ep["steps"]], R.TEMP_DIR, R.FFMPEG_BIN,
+                    [delivery(i, s, len(ep["steps"])) for i, s in enumerate(ep["steps"])])
+    promos = {p: narrate([line], R.TEMP_DIR, R.FFMPEG_BIN, ["[friendly]"])[0]["audio"] for p, line in PROMO.items()}
     outro = (ep.get("experiment") or {}).get("outro", "card")
     events: list[tuple[np.ndarray, float, float]] = []
     scenes, t, follow_at = [], 0.0, 0.0
@@ -175,12 +189,19 @@ def main(src: Path) -> None:
     if card_at is not None:
         events.append((sfx["intro"], t, SFX * 0.7))
         t += CARD
+    promo_at = follow_at + 0.6  # right after the last sentence, while the follow button is tapped
+    end = promo_at + max(len(a) for a in promos.values()) / SR + 0.35
+    if end > t:
+        if card_at is None:
+            scenes[-1]["duration"] = round(scenes[-1]["duration"] + end - t, 3)
+        t = end
     beat = R.TEMP_DIR / "chess_beat.wav"
     R.generate_chess_beat(t, beat)
     events.append((R.load_wav_stereo_44k(beat), 0.0, BEAT))
 
     PUBLIC.mkdir(exist_ok=True)
-    mix(events, t, PUBLIC / "episode.wav")
+    for platform, clip in promos.items():
+        mix(events + [(clip, promo_at, VOICE)], t, PUBLIC / f"episode_{platform}.wav")
     for name, folder in (("pieces", R.PIECES_DIR), ("fonts", R.FONTS_DIR), ("avatars", R.AVATARS_DIR), ("brand", ROOT / "assets" / "brand")):
         shutil.copytree(folder, PUBLIC / name, dirs_exist_ok=True)
     players = None

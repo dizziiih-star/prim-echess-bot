@@ -15,6 +15,8 @@ import numpy as np
 import resvg_py
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from voice_config import fish_enabled, voice
+
 from generate_episode import (
     AVAILABLE_PLAYERS,
     _validate_and_enrich_arrows,
@@ -1141,8 +1143,8 @@ def master_voice_broadcast(raw_mp3: Path, out_wav: Path) -> float:
     return lead_trimmed
 
 
-FISH_VOICE_ID = os.environ.get("FISH_VOICE_ID", "802e3bc2b27e49c2995d23ef70e6ac89")  # "Energetic Male"
-FISH_MODEL = os.environ.get("FISH_MODEL", "s2.1-pro-free")
+FISH_VOICE_ID = voice()["fish_voice"]
+FISH_MODEL = voice()["fish_model"]
 FISH_CIRCUIT_FILE = OUTPUT_DIR / ".fish_circuit_open"
 _FISH_DISABLED_THIS_RUN = False
 
@@ -1203,10 +1205,6 @@ def _fish_tts_bytes(text: str) -> bytes:
             last = RuntimeError(f"tiny response {len(data)}B")
         except urllib.error.HTTPError as he:
             err_body = he.read().decode("utf-8", errors="replace")
-            m_free = re.search(r"model:\s*([a-zA-Z0-9._-]*free[a-zA-Z0-9._-]*)", err_body)
-            if he.code == 402 and m_free and m_free.group(1) != model_to_use:
-                model_to_use = m_free.group(1)
-                continue
             last = RuntimeError(f"HTTP {he.code}: {err_body[:160]}")
         except Exception as e:
             last = e
@@ -1256,7 +1254,7 @@ async def synth_step_with_words(text: str, is_dramatic: bool = False) -> tuple[P
     meta_p = TEMP_DIR / f"tts_{digest}.json"
 
     # Fish Audio (realistic, energetic voice) first; falls back to edge-tts below on any failure.
-    if os.environ.get("FISH_API_KEY", "").strip():
+    if fish_enabled():
         fdig = hashlib.md5(f"fish2:{FISH_VOICE_ID}:{text}".encode("utf-8")).hexdigest()[:14]
         f_raw = TEMP_DIR / f"tts_fish_raw_{fdig}.mp3"
         f_wav = TEMP_DIR / f"tts_fish_master_{fdig}.wav"

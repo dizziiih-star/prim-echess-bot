@@ -34,6 +34,7 @@ jobs:
       - name: Generate and render
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
           FORMAT: ${{ github.event.inputs.format }}
         run: |
           mkdir -p output

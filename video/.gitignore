@@ -6,7 +6,7 @@ dist
 # Ignore the output video from Git but not videos you import into src/.
 out
 public/episode.json
-public/episode.wav
+public/episode*.wav
 public/pieces
 public/fonts
 public/avatars

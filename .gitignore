@@ -16,3 +16,6 @@ drops/gumroad/*/*.pdf
 
 tools/
 data/
+
+# local preview settings
+.claude/

@@ -6,18 +6,22 @@ edge-tts also returns the exact time of every word, so captions need no guessing
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import json
 import os
 import subprocess
 import time
+import urllib.request
 from pathlib import Path
 
 import numpy as np
 
-VOICES = [os.environ.get("NARRATOR_VOICE", "en-US-AndrewMultilingualNeural"),
-          "en-US-BrianMultilingualNeural", "en-US-GuyNeural"]
-RATE = os.environ.get("NARRATOR_RATE", "+4%")
+from voice_config import fish_enabled, voice as voice_settings
+
+CFG = voice_settings()
+VOICES = [CFG["edge_voice"], "en-US-AndrewMultilingualNeural", "en-US-BrianMultilingualNeural", "en-US-GuyNeural"]
+RATE = CFG["edge_rate"]
 SR = 44100
 LEAD, TAIL = 0.05, 0.12  # silence kept around the words of each scene
 
@@ -38,6 +42,38 @@ async def _stream(text: str, voice: str) -> tuple[bytes, list[dict]]:
     if not audio or not words:
         raise RuntimeError("empty audio")
     return bytes(audio), words
+
+
+def _fish_take(text: str, cache: Path) -> tuple[Path, list[dict]]:
+    """One Fish Audio take. `text` may carry [delivery] tags; they shape the voice and are not spoken."""
+    key = hashlib.md5(f"fish|{CFG['fish_voice']}|{CFG['fish_model']}|{text}".encode()).hexdigest()[:16]
+    mp3, meta = cache / f"take_{key}.mp3", cache / f"take_{key}.json"
+    if mp3.exists() and meta.exists():
+        return mp3, json.loads(meta.read_text(encoding="utf-8"))
+    body = json.dumps({"text": text, "reference_id": CFG["fish_voice"], "format": "mp3", "latency": "normal"}).encode()
+    req = urllib.request.Request(
+        "https://api.fish.audio/v1/tts/stream/with-timestamp", data=body,
+        headers={"Authorization": f"Bearer {os.environ['FISH_API_KEY'].strip()}", "Content-Type": "application/json",
+                 "model": CFG["fish_model"]})
+    audio, parts = bytearray(), {}
+    deadline = time.monotonic() + 120
+    with urllib.request.urlopen(req, timeout=45) as r:
+        for line in r:  # server-sent events
+            if time.monotonic() > deadline:
+                raise TimeoutError("Fish Audio is too slow")
+            if not line.startswith(b"data:"):
+                continue
+            event = json.loads(line[5:])
+            audio.extend(base64.b64decode(event.get("audio_base64") or ""))
+            if event.get("alignment"):  # a later event for the same chunk replaces the earlier one
+                parts[event.get("chunk_seq", 0)] = (event.get("chunk_audio_offset_sec") or 0, event["alignment"]["segments"])
+    words = [{"text": s["text"], "start": off + s["start"], "end": off + s["end"]}
+             for k in sorted(parts) for off, segments in [parts[k]] for s in segments]
+    if not audio or not words:
+        raise RuntimeError("empty audio")
+    mp3.write_bytes(bytes(audio))
+    meta.write_text(json.dumps(words), encoding="utf-8")
+    return mp3, words
 
 
 def _take(text: str, cache: Path) -> tuple[Path, list[dict]]:
@@ -78,17 +114,29 @@ def _align(tokens: list[str], words: list[dict]) -> list[tuple[float, float]]:
     return out
 
 
-def narrate(lines: list[str], cache: Path, ffmpeg: str) -> list[dict]:
-    """[{audio: float32 stereo array, duration, words: [{disp, start, end}]}], one entry per line."""
+def narrate(lines: list[str], cache: Path, ffmpeg: str, tags: list[str] | None = None) -> list[dict]:
+    """[{audio: float32 stereo array, duration, words: [{disp, start, end}]}], one entry per line.
+
+    `tags` are delivery hints such as "[curious]", one per line; only Fish Audio uses them.
+    """
     cache.mkdir(parents=True, exist_ok=True)
     lines = [" ".join(l.split()) for l in lines]
-    mp3, words = _take(" ".join(lines), cache)
+    tokens = [(i, t) for i, l in enumerate(lines) for t in l.split() if _plain(t)]
+    mp3 = None
+    if fish_enabled():
+        try:
+            mp3, words = _fish_take(" ".join(f"{t} {l}" for t, l in zip(tags or [""] * len(lines), lines)).strip(), cache)
+            times = _align([t for _, t in tokens], words)
+        except Exception as e:  # noqa: BLE001 - no credit, bad key or network: the free voice still works
+            print(f"Fish Audio not used ({e}); reading with {VOICES[0]}.")
+            mp3 = None
+    if mp3 is None:
+        mp3, words = _take(" ".join(lines), cache)
+        times = _align([t for _, t in tokens], words)
     raw = subprocess.run([ffmpeg, "-v", "error", "-i", str(mp3), "-af",
                           "highpass=f=70,acompressor=threshold=-20dB:ratio=2:attack=8:release=120:makeup=1.3",
                           "-f", "f32le", "-ar", str(SR), "-ac", "2", "-"], capture_output=True, check=True).stdout
     pcm = np.frombuffer(raw, dtype=np.float32).reshape(-1, 2)
-    tokens = [(i, t) for i, l in enumerate(lines) for t in l.split() if _plain(t)]
-    times = _align([t for _, t in tokens], words)
     per_line: list[list[dict]] = [[] for _ in lines]
     for (i, t), (a, b) in zip(tokens, times):
         per_line[i].append({"disp": t, "start": a, "end": b})

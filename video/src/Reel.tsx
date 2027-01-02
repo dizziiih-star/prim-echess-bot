@@ -160,7 +160,7 @@ export const Reel: React.FC<ReelProps> = ({ data, platform }) => {
 
   return (
     <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 50%, ${accent}30 0%, #1b120b 52%, ${C.night} 100%)`, fontFamily: "Montserrat" }}>
-      <Html5Audio src={staticFile("episode.wav")} />
+      <Html5Audio src={staticFile(`episode_${platform === "yt" ? "yt" : "ig"}.wav`)} />
       {index === 0 ? <Hook scene={scene} local={local} /> : <Captions scene={scene} local={local} />}
 
       {/* the board swings up into place at the start, without ever being cropped */}

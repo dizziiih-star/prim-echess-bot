@@ -25,6 +25,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from voice_config import fish_enabled, voice
+
 ROOT = Path(__file__).resolve().parent
 FONTS = ROOT / "assets" / "fonts"
 CACHE_DIR = ROOT / "output" / "temp_cache_v6"
@@ -226,11 +228,11 @@ def _trip_fish_circuit() -> None:
 
 def fish_tts(text: str, out_mp3: Path) -> bool:
     key = os.environ.get("FISH_API_KEY", "").strip()
-    if not key or _is_fish_circuit_open():
+    if not fish_enabled() or _is_fish_circuit_open():
         return False
-    import re as _re, urllib.error, urllib.request
-    voice_id = os.environ.get("FISH_VOICE_ID", "802e3bc2b27e49c2995d23ef70e6ac89")
-    model_name = os.environ.get("FISH_MODEL", "s2.1-pro-free")
+    import urllib.error, urllib.request
+    voice_id = voice()["fish_voice"]
+    model_name = voice()["fish_model"]
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cdig = hashlib.md5(f"promo_fish:{voice_id}:{model_name}:{text}".encode("utf-8")).hexdigest()[:14]
     cached_mp3 = CACHE_DIR / f"promo_fish_{cdig}.mp3"
@@ -251,10 +253,6 @@ def fish_tts(text: str, out_mp3: Path) -> bool:
                 return True
         except urllib.error.HTTPError as he:
             err_body = he.read().decode("utf-8", errors="replace")
-            m_free = _re.search(r"model:\s*([a-zA-Z0-9._-]*free[a-zA-Z0-9._-]*)", err_body)
-            if he.code == 402 and m_free and m_free.group(1) != model_name:
-                model_name = m_free.group(1)
-                continue
             print(f"Fish promo TTS HTTP {he.code}: {err_body[:160]}")
         except Exception as e:
             print("Fish promo TTS attempt failed:", e)
