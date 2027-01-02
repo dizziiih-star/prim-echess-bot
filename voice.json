@@ -1,7 +1,7 @@
 {
   "engine": "edge",
-  "edge_voice": "en-US-AndrewMultilingualNeural",
-  "edge_rate": "+4%",
+  "edge_voice": "en-US-BrianMultilingualNeural",
+  "edge_rate": "+6%",
   "fish_voice": "4af9620de1ee4195851925f89a75bb56",
   "fish_model": "s3-pro"
 }
