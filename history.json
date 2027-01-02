@@ -40,10 +40,10 @@
     "The Deadly Traxler Counterattack Trap",
     "Bobby Fischer's 17-Move Queen Sacrifice (New York 1963)",
     "Punish Automatic h3?? Knight-Kick in 6 Moves",
-    "The Fried Liver Attack 10-Move Checkmate"
+    "The Fried Liver Attack 10-Move Checkmate",
+    "Lazaro Bruzon: Mate in 2 (Lichess 2020)"
   ],
   "recent_formats": [
-    "OPENING_TRAP",
     "TACTICAL_PUZZLE",
     "GM_LEGEND",
     "TACTICAL_PUZZLE",
@@ -72,7 +72,8 @@
     "OPENING_TRAP",
     "GM_LEGEND",
     "BLUNDER_PUNISH",
-    "OPENING_TRAP"
+    "OPENING_TRAP",
+    "GM_LEGEND"
   ],
   "used_signatures": [
     {
@@ -306,6 +307,14 @@
       "tail_uci": "f3d5 c8e6 d5e6",
       "head_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5",
       "full_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5 e4d5 f6d5 g5f7 e8f7 d1f3 f7g8 c4d5 d8d5 f3d5 c8e6 d5e6"
+    },
+    {
+      "title": "Lazaro Bruzon: Mate in 2 (Lichess 2020)",
+      "opening_key": "lazaro bruzon mate in 2 lichess ",
+      "final_board_fen": "6B1/1p6/3p2p1/p1b1p1k1/P3P2Q/2P2qPK/7P/8",
+      "tail_uci": "e7h7 h6g5 h7h4",
+      "head_uci": "",
+      "full_uci": "g5h6 c4g8 e3f3 e7h7 h6g5 h7h4"
     }
   ]
 }

@@ -1,0 +1,159 @@
+{
+  "format": "GM_LEGEND",
+  "title": "Lazaro Bruzon: Mate in 2 (Lichess 2020)",
+  "hero_side": "white",
+  "initial_fen": "8/1p2Q2p/3p2p1/p1b1p1k1/P1B1P3/2P1qPPK/7P/8 b - - 21 39",
+  "header_title": "Lichess blitz, 2020",
+  "mate_in": 2,
+  "hero_name": "Bruzon",
+  "other_name": "Quesada",
+  "source_note": "Real blitz game played on Lichess in 2020: GM Lazaro Bruzon (White) against GM Yuniesky Quesada (Black). Lazaro Bruzon found the winning combination in the game and played it to mate. Do not use he, she, his or her for the players.",
+  "steps": [
+    {
+      "is_vs_intro": true,
+      "accent": [
+        239,
+        68,
+        68
+      ],
+      "narration": "Opponent takes the bait? Bruzon proves it is a trap."
+    },
+    {
+      "fast_chain": [
+        "g5h6",
+        "c4g8",
+        "e3f3"
+      ],
+      "role": "mistake",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "+1",
+      "bot_mat": "",
+      "badge": null,
+      "label": "QXT3 • BLUNDER",
+      "focus_sq": "f3",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        239,
+        68,
+        68
+      ],
+      "narration": "Quesada takes on f3. That was the losing move."
+    },
+    {
+      "uci": "e7h7",
+      "badge": "!!",
+      "role": "strike",
+      "eval_frac": 0.95,
+      "eval_txt": "!!",
+      "top_mat": "",
+      "bot_mat": "",
+      "label": "QXH7+ • FORCED REPLY",
+      "focus_sq": "h7",
+      "arrows": [
+        [
+          "h7",
+          "h6",
+          [
+            46,
+            238,
+            224,
+            215
+          ]
+        ]
+      ],
+      "zoom": 1.44,
+      "accent": [
+        234,
+        179,
+        8
+      ],
+      "narration": "Queen sacrifices on h7 with check, forcing the king out."
+    },
+    {
+      "uci": "h6g5",
+      "role": "reply",
+      "eval_frac": 0.95,
+      "eval_txt": "+9.9",
+      "top_mat": "",
+      "bot_mat": "",
+      "badge": null,
+      "label": "KG5 • ONLY MOVE",
+      "focus_sq": "g5",
+      "arrows": [],
+      "zoom": 1.0,
+      "accent": [
+        59,
+        130,
+        246
+      ],
+      "narration": "King steps to g5, walking right into the net."
+    },
+    {
+      "uci": "h7h4",
+      "role": "finish",
+      "eval_frac": 0.98,
+      "eval_txt": "1-0",
+      "bot_mat": "WIN",
+      "top_mat": "",
+      "badge": "#",
+      "label": "QH4# • CHECKMATE",
+      "focus_sq": "h4",
+      "arrows": [
+        [
+          "h4",
+          "g5",
+          [
+            255,
+            208,
+            60,
+            228
+          ]
+        ]
+      ],
+      "zoom": 1.48,
+      "accent": [
+        34,
+        197,
+        94
+      ],
+      "narration": "Queen swings to h4 for checkmate, covered by the pawn and king."
+    }
+  ],
+  "white_player": "bobby_fischer",
+  "white_player_custom": {
+    "name": "Lazaro Bruzon",
+    "tag": "GM",
+    "tag_color": [
+      235,
+      185,
+      80
+    ],
+    "subtitle": "Lichess blitz",
+    "era": "2020",
+    "piece": "wK"
+  },
+  "black_player": "mikhail_tal",
+  "black_player_custom": {
+    "name": "Yuniesky Quesada",
+    "tag": "GM",
+    "tag_color": [
+      235,
+      185,
+      80
+    ],
+    "subtitle": "Lichess blitz",
+    "era": "2020",
+    "piece": "bK"
+  },
+  "lichess_id": "QNUMs",
+  "lichess_group": "LazaroBruzon",
+  "source": "https://lichess.org/training/QNUMs",
+  "caption": "Lazaro Bruzon: Mate in 2 (Lichess 2020). A real game, move by move. ♟️\n\nWould you have found it with the clock running? 👇\n\nFollow @prim.echess for more every day.\n\n♟️ Free puzzles and this week's workbook: https://primechess.github.io (link in bio)\n\n#chess #grandmaster #checkmate #chesstactics #lichess",
+  "shorts_title": "Lazaro Bruzon Finds Mate in 2",
+  "experiment": {
+    "hook_style": "challenge",
+    "outro": "strip"
+  }
+}
