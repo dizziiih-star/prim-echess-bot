@@ -161,6 +161,38 @@ def _possible(boards: list[chess.Board]) -> set[tuple[int, int, bool]]:
     return found
 
 
+_GRABS = re.compile(r"\b(?:takes?|grabs?|captures?|wins?|steals?|snatch(?:es)?)\s+(your |their |the |his |her |white's |black's )?(queen|rook|bishop|knight)\b")
+_MATE_IN = re.compile(r"\bmate(?:s| them| him| her)? in (\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b")
+_NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+
+
+def _claims(ep: dict, steps: list, text: str, index: int) -> str | None:
+    """Claims a hook or a summary can make about the whole game."""
+    hero = ep.get("hero_side") != "black"
+    captured = []  # (piece type, colour of the captured piece)
+    for boards, moves in steps:
+        for before, mv in zip(boards, moves):
+            victim = before.piece_type_at(mv.to_square)
+            if victim:
+                captured.append((victim, before.color_at(mv.to_square)))
+    for owner, name in _GRABS.findall(text):
+        owner = owner.strip()
+        colours = {"your": [hero], "white's": [True], "black's": [False]}.get(owner, [True, False])
+        if not any(t == TYPES[name] and c in colours for t, c in captured):
+            return f"no such capture happens: {owner} {name} is never taken."
+    final = steps[-1][0][-1]
+    for said in _MATE_IN.findall(text):
+        n = int(said) if said.isdigit() else _NUMBERS.index(said)
+        strikes = [i for i, st in enumerate(ep["steps"]) if st.get("badge") == "!!" or st.get("role") == "strike"]
+        left = sum(1 for boards, moves in steps[strikes[0] if strikes else 0:] for b, _ in zip(boards, moves) if b.turn == hero)
+        last_number = final.fullmove_number - (1 if final.turn == chess.WHITE else 0)
+        if final.is_checkmate() and n not in (left, last_number):
+            return f"the mate takes {left} moves from the key move and comes on move {last_number}, not {n}."
+    if ep.get("format") == "GM_LEGEND" and index < len(ep["steps"]) - 1 and re.search(r"\byour\b", text):
+        return "tell a grandmaster game in the third person, without 'your'."
+    return None
+
+
 def check_script(ep: dict) -> str | None:
     """None when every checkable claim is true, otherwise what is wrong, worded for the script writer."""
     steps = replay(ep)
@@ -169,6 +201,9 @@ def check_script(ep: dict) -> str | None:
         text = str(st.get("narration", "")).lower().replace("’", "'")
         shown = boards if moves else every_board  # a hook may talk about any moment of the game
         quote = f"Step {i} ('{st.get('narration', '')}')"
+        wrong = _claims(ep, steps, text, i)
+        if wrong:
+            return f"{quote}: {wrong}"
         pieces = {(p.piece_type, sq) for b in shown for sq, p in b.piece_map().items()}
         landed = {chess.square_name(m.to_square) for m in moves}
         for name, sq in _ON.findall(text):
