@@ -106,7 +106,7 @@ def product_fields(meta: dict, slug: str) -> dict:
     desc = (meta.get("description") or meta.get("summary") or "").strip()
     if incl:
         desc += "\n\n**What you get:**\n" + "\n".join(f"- {x}" for x in incl)
-    desc += ("\n\n**Format:** PDF, 5 A4 pages, every move engine-checked (Stockfish)."
+    desc += (f"\n\n**Format:** PDF, {meta.get('pages', 5)} A4 pages, every move engine-checked (Stockfish)."
              "\nMade by Prime Chess (@prim.echess). New workbook every week.")
     return {
         "name": name,
@@ -116,7 +116,7 @@ def product_fields(meta: dict, slug: str) -> dict:
         "custom_summary": (meta.get("summary") or "")[:300],
         "custom_permalink": slug,
         "custom_receipt": "Thanks for supporting Prime Chess! Your workbook is attached. "
-                          "Follow @prim.echess for a new trap every day.",
+                          "Free puzzles every day on primechess.github.io.",
     }
 
 

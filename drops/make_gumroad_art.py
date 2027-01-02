@@ -1,48 +1,56 @@
-"""Cover (1280x720) a thumbnail (600x600) pro Gumroad produkt z meta + episode."""
-import json, subprocess, sys
+"""Cover (1280x720) and thumbnail (600x600) for a workbook on Gumroad, from its meta file."""
+import json
+import sys
 from pathlib import Path
-import chess, chess.svg
+
+import chess
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import weekly_drop as W
+import workbook as W  # noqa: E402
+
 
 def art(meta_path, out_dir):
     meta = json.loads(Path(meta_path).read_text(encoding="utf-8"))
-    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
-    fen, mv, flipped = meta["cover_fen"], meta.get("cover_move"), meta.get("flipped", False)
-    svg = W.board_svg(fen, mv, flipped, 560, W.RED)
-    FONT = (W.ROOT / "assets" / "fonts").resolve().as_uri()
-    css = f"""@font-face{{font-family:M;src:url('{FONT}/Montserrat-Black.ttf');font-weight:900}}
-    @font-face{{font-family:M;src:url('{FONT}/Montserrat-Bold.ttf');font-weight:700}}
-    body{{margin:0;background:{W.SUN};color:{W.INK};font-family:M}} .w{{position:relative;overflow:hidden;background:{W.SUN}}}
-    .k{{font-weight:700}} .t{{font-weight:900;line-height:1.02;letter-spacing:-.02em}}
-    .p{{display:inline-block;background:{W.INK};color:#fff4df;font-weight:900;border-radius:60px}}
-    svg{{border-radius:10px;box-shadow:18px 22px 0 #120c0833}}"""
-    title = meta["title"]
-    size = 76 if len(title) <= 24 else 60 if len(title) <= 40 else 48
-    pawn = (W.ROOT / "assets" / "brand" / "pawn.svg").resolve().as_uri()
-    brand = (f'<div style="display:flex;align-items:center;gap:14px;font-size:30px;font-weight:900">'
-             f'<img src="{pawn}" style="width:52px;height:58px">Prime Chess</div>')
-    number = meta.get("number", "01")
-    cover = f"""<html><head><meta charset="utf-8"><style>{css}</style></head><body><div class=w style="width:1280px;height:720px">
-      <div style="position:absolute;left:70px;top:70px;width:560px">
-      <div class=k style="font-size:26px">Weekly workbook #{number}</div>
-      <div class=t style="font-size:{size}px;margin:24px 0">{title}</div>
-      <div class=k style="font-size:24px;line-height:1.35;margin-bottom:34px">{meta.get('cover_line') or '5-page printable PDF, engine-checked'}</div>
-      <div class=p style="font-size:30px;padding:14px 32px">5 printable pages</div></div>
-      <div style="position:absolute;left:70px;bottom:46px">{brand}</div>
-      <div style="position:absolute;right:70px;top:80px;width:560px;height:560px">{svg}</div></div></body></html>"""
-    thumb = f"""<html><head><meta charset="utf-8"><style>{css}</style></head><body><div class=w style="width:600px;height:600px">
-      <div class=t style="position:absolute;left:30px;right:30px;top:24px;height:110px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:{min(44, size - 16)}px">{title}</div>
-      <div style="position:absolute;left:135px;top:150px;width:330px;height:330px">{W.board_svg(fen, mv, flipped, 330, W.RED)}</div>
-      <div style="position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center">{brand}</div></div></body></html>"""
-    for name, html, (w, h) in [("cover", cover, (1280, 720)), ("thumbnail", thumb, (600, 600))]:
-        hp = out / f"{name}.html"; hp.write_text(html, encoding="utf-8")
-        png = out / f"{name}.png"
-        subprocess.run([W.find_browser(), "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
-                        f"--window-size={w},{h}", f"--screenshot={png.resolve()}", hp.resolve().as_uri()],
-                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
-        hp.unlink()
-        print(png)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    board = chess.Board(meta["cover_fen"])
+    flipped = meta.get("flipped", False)
+    name = W.THEMES[meta["theme"]]["name"]
+    puzzles, number = W.PUZZLES, meta["number"]
+    size = 104 if len(name) <= 8 else 80 if len(name) <= 14 else 64
+    css = f"""@font-face{{font-family:M;src:url('{W.FONTS}/Montserrat-Black.ttf');font-weight:900}}
+    @font-face{{font-family:M;src:url('{W.FONTS}/Montserrat-Bold.ttf');font-weight:700}}
+    *{{margin:0;padding:0;box-sizing:border-box}} body{{background:{W.GOLD};color:{W.INK};font-family:M;overflow:hidden}}
+    svg{{display:block;width:100%;height:100%}} .a{{position:absolute}}
+    .brand{{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:900}} .brand img{{width:50px;height:58px}}
+    .t{{font-weight:900;line-height:1.0;letter-spacing:-.02em}}
+    .pill{{display:inline-block;background:{W.INK};color:#fff4df;font-weight:900;border-radius:60px;white-space:nowrap}}
+    .pic{{box-shadow:16px 20px 0 rgba(18,12,8,.22)}}"""
+    picture = W.board_svg(board, flipped, size=560)
+    cover = f"""<div class="a brand" style="left:66px;top:60px"><img src="{W.PAWN_LOGO}">PRIME CHESS</div>
+      <div class="a" style="left:66px;top:178px;width:560px">
+        <div style="font-weight:700;font-size:25px;letter-spacing:.16em">WEEKLY WORKBOOK #{number}</div>
+        <div class="t" style="font-size:{size}px;margin:22px 0 26px">{name}</div>
+        <div style="font-weight:700;font-size:29px;line-height:1.4">{puzzles} puzzles from real games.<br>Every answer explained.</div></div>
+      <div class="a pill" style="left:66px;bottom:62px;font-size:30px;padding:16px 34px">{meta['pages']} printable pages</div>
+      <div class="a pic" style="right:70px;top:80px;width:560px;height:560px">{picture}</div>"""
+    thumb = f"""<div class="a" style="left:0;right:0;top:34px;text-align:center"><div class="t" style="font-size:{min(56, size - 24)}px">{name}</div></div>
+      <div class="a pic" style="left:125px;top:124px;width:350px;height:350px">{picture}</div>
+      <div class="a" style="left:0;right:0;top:512px;text-align:center"><span class="pill" style="font-size:30px;padding:12px 30px">{puzzles} puzzles</span></div>"""
+    for file, body, (w, h) in (("cover", cover, (1280, 720)), ("thumbnail", thumb, (600, 600))):
+        page = out / f"{file}.html"
+        page.write_text(f'<!doctype html><html><head><meta charset="utf-8"><style>{css}</style></head>'
+                        f'<body style="width:{w}px;height:{h}px;position:relative">{body}</body></html>', encoding="utf-8")
+        png = out / f"{file}.png"
+        png.unlink(missing_ok=True)
+        # the headless window is a little shorter than asked, so ask for more and crop
+        W.chrome("--hide-scrollbars", f"--window-size={w},{h + 120}", "--virtual-time-budget=5000",
+                 f"--screenshot={png.resolve()}", page.resolve().as_uri())
+        from PIL import Image
+        Image.open(png).crop((0, 0, w, h)).save(png)
+        page.unlink()
+        print("      ", png)
+
 
 if __name__ == "__main__":
     art(sys.argv[1], sys.argv[2])

@@ -5,8 +5,8 @@ on:
     - cron: '0 8 * * 0'   # every Sunday 08:00 UTC (09:00 Prague)
   workflow_dispatch:
     inputs:
-      episode:
-        description: 'Optional episode file (episodes/....json); empty = best of the last 7 days'
+      theme:
+        description: 'Optional theme (fork, backRankMate, pin, ...); empty = next in the rotation'
         required: false
         default: ''
       test:
@@ -36,30 +36,27 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Install Stockfish and PDF fonts
+      - name: Install Stockfish
         run: |
           sudo apt-get update
-          sudo apt-get install -y stockfish fonts-inter fonts-liberation
+          sudo apt-get install -y stockfish
 
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Build workbook (engine check, texts, PDF, Gumroad art)
+      - name: Build workbook (puzzles checked by Stockfish, PDF, Gumroad art)
         id: build
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CHROME_PATH: /usr/bin/google-chrome
         run: |
           git pull --rebase origin main || true
           ARGS=""
           [ "${{ github.event.inputs.test }}" = "true" ] && ARGS="--no-record"
-          if [ -n "${{ github.event.inputs.episode }}" ]; then
-            python weekly_auto.py --episode "${{ github.event.inputs.episode }}" $ARGS
-          else
-            python weekly_auto.py $ARGS
-          fi
+          THEME="${{ github.event.inputs.theme }}"
+          [ -n "$THEME" ] && ARGS="$ARGS --theme $THEME"
+          python weekly_auto.py $ARGS
 
       - name: Upload to Gumroad (publish, fall back to draft)
         id: gumroad
@@ -104,7 +101,7 @@ jobs:
           git diff --staged --quiet || { git commit -m "feat: weekly workbook $S"; git push; }
 
       - name: Save drop to repository
-        # only when Gumroad has the product; otherwise the next run builds the same episode again
+        # only when Gumroad has the product; otherwise the next run builds the same workbook again
         if: ${{ github.event.inputs.test != 'true' && steps.gumroad.outputs.gumroad_url != '' }}
         run: |
           git config user.name "prim-echess-bot"

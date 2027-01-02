@@ -47,7 +47,7 @@ def build_pack(meta: dict, url: str) -> dict:
         "subtitle": meta.get("subtitle", "")[:140].rstrip(". "),  # the website adds the full stop
         "category": meta.get("category") if meta.get("category") in ("traps", "openings", "what-ifs", "tactics") else "traps",
         "priceUsd": 3,
-        "pages": 5,
+        "pages": meta.get("pages", 5),
         "linesCount": 1,
         "level": meta.get("level") or "Beginner–Intermediate",
         "status": "available",
