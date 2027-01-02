@@ -1,4 +1,4 @@
-name: Collect video stats
+name: Collect video stats and learn
 
 on:
   schedule:
@@ -29,7 +29,7 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-        run: python collect_stats.py
+        run: python collect_stats.py && python learning.py
       - name: Save stats
         run: |
           git config user.name "prim-echess-bot"

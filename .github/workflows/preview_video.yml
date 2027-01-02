@@ -1,0 +1,49 @@
+name: Preview video (never publishes)
+
+# Same generator and renderer as the daily job, but the result is only a downloadable file.
+on:
+  workflow_dispatch:
+    inputs:
+      format:
+        description: 'TACTICAL_PUZZLE, OPENING_TRAP, GM_LEGEND, BLUNDER_PUNISH or empty'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: video/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg stockfish
+      - run: pip install -r requirements.txt
+      - run: npm ci && npx remotion browser ensure
+        working-directory: video
+      - name: Generate and render
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FORMAT: ${{ github.event.inputs.format }}
+        run: |
+          mkdir -p output
+          python -c "import os,pathlib,generate_episode as g; g.generate_episode(pathlib.Path('output/current_episode.json'), os.environ['FORMAT'] or None)"
+          python -c "import json; [print('-', s['narration']) for s in json.load(open('output/current_episode.json'))['steps']]"
+          time python render_remotion.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: |
+            output/daily_reel_*.mp4
+            output/current_episode.json
+          retention-days: 5

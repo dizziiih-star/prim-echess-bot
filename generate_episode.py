@@ -11,6 +11,9 @@ import chess
 import chess.engine
 from google import genai
 
+import learning
+import puzzle_source
+
 BASE_DIR = Path(__file__).parent
 HISTORY_PATH = BASE_DIR / "history.json"
 EPISODES_DIR = BASE_DIR / "episodes"
@@ -308,6 +311,9 @@ def select_next_format(history_data: dict | None = None) -> str:
     """Deterministically picks the next channel format so consecutive uploads NEVER repeat the same style."""
     data = history_data or load_history_data()
     recent = data.get("recent_formats", [])
+    learned = learning.choose("format", avoid=set(recent[-2:]))
+    if learned in VALID_FORMATS:
+        return learned
     used_count = len(data.get("used_titles", []))
 
     if not recent:
@@ -1410,8 +1416,8 @@ def deterministic_narration_audit(ep: dict, step_facts: list[dict]) -> tuple[boo
             if "queen on" not in moves_joined:
                 return False, f"Step {idx} claims a Queen was captured ('{nar}'), but NO Queen was captured in {fact['moves_played']}!"
 
-    if total_words > 92:
-        return False, f"Total script is too wordy ({total_words} words, max 92) — keep videos crisp (20-30s) for high retention!"
+    if total_words > 72:
+        return False, f"Total script is too wordy ({total_words} words, max 72). Keep the video under 20 seconds."
 
     return True, "OK"
 
@@ -2803,6 +2809,8 @@ def generate_two_stage_ai_episode(
     target_format: str = "TACTICAL_PUZZLE",
     feedback_error: str = "",
     used_sigs: list[dict] | None = None,
+    ready_draft: dict | None = None,
+    hook_style: str = "challenge",
 ) -> dict:
     """
     Two-Call Fact-Locked Multi-Format Chess Pipeline (optimized for Free-Tier RPD quotas):
@@ -2815,8 +2823,11 @@ def generate_two_stage_ai_episode(
     sigs = used_sigs if used_sigs is not None else collect_used_signatures()
     err_note = f"\nCRITICAL FIX REQUIRED FROM PREVIOUS ATTEMPT:\n{feedback_error}\n" if feedback_error else ""
 
-    stage1_prompt = _build_stage1_prompt_for_format(target_format, used_titles, sigs, err_note)
-    draft_ep = call_gemini_json(client, stage1_prompt, temperature=0.82, models_override=GEMINI_STAGE1_MODELS)
+    if ready_draft is not None:
+        draft_ep = json.loads(json.dumps(ready_draft))
+    else:
+        stage1_prompt = _build_stage1_prompt_for_format(target_format, used_titles, sigs, err_note)
+        draft_ep = call_gemini_json(client, stage1_prompt, temperature=0.82, models_override=GEMINI_STAGE1_MODELS)
     draft_ep["format"] = target_format
     for key in ("header_title", "header_tag", "header_subtitle"):
         if _UNVERIFIED_STAT.search(str(draft_ep.get(key, ""))):
@@ -2824,7 +2835,7 @@ def generate_two_stage_ai_episode(
 
     # Fast pre-check on title before firing Stockfish
     is_dup_fast, dup_reason_fast = check_episode_duplicate(draft_ep, used_titles, sigs)
-    if is_dup_fast:
+    if is_dup_fast and ready_draft is None:  # Lichess puzzles are tracked by id, their titles may share a motif
         raise ValueError(dup_reason_fast)
 
     ok, reason, step_facts = analyze_and_verify_game(draft_ep, require_climax=True)
@@ -2833,7 +2844,7 @@ def generate_two_stage_ai_episode(
 
     # Post-Stockfish board & move fingerprint check (catches auto-extended mates too!)
     is_dup_board, dup_reason_board = check_episode_duplicate(draft_ep, used_titles, sigs)
-    if is_dup_board:
+    if is_dup_board and ready_draft is None:
         raise ValueError(dup_reason_board)
 
     fmt = draft_ep["format"]
@@ -2885,26 +2896,28 @@ Title: {working_ep.get('title')}
 {json.dumps(step_facts, indent=2)}
 
 PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
-1. STEP 0 HOOK (`step_index = 0`) MUST BE AN INSTANT PATTERN-INTERRUPT (5 to 8 words MAX, <1.6s spoken! Cut EVERY filler word):
-   - STRICTLY FORBIDDEN dull openers on Step 0: NEVER start with "Watch...", "In this...", "Today...", "Here is...", "See how...", "Let's...", or "This is...".
+1. STEP 0 HOOK (`step_index = 0`) MUST BE AN INSTANT PATTERN-INTERRUPT (4 to 8 words MAX, <1.8s spoken! Cut EVERY filler word):
+   - The whole hook is printed on screen from the first frame, so it must make sense when READ in one glance and must match the position shown.
+   - REQUIRED HOOK STYLE FOR THIS VIDEO: {learning.HOOK_STYLES[hook_style]}
+{learning.hook_examples()}   - STRICTLY FORBIDDEN dull openers on Step 0: NEVER start with "Watch...", "In this...", "Today...", "Here is...", "See how...", "Let's...", or "This is...".
    - Hit the payoff, paradox, or challenge in the VERY FIRST 3 words ("you", a bold question, or a dare). NEVER invent percentages, player statistics or ratings — they are forbidden.
    - ALWAYS talk directly to the viewer using **"you" / "your"** in the hook AND throughout the script (e.g. "Looks free. Would you take?", "Your opponent pins Bg4 — punish it instantly!", "If you fall for this, it's over in seven.").
      * Ego Challenge (TACTICAL_PUZZLE): e.g. "You have one winning move. Where?" or "Can you find this mate?"
      * Forbidden Blitz Weapon (OPENING_TRAP): e.g. "Sacrifice f7. Mate them in seven." or "This bishop is bait. Don't bite."
      * Time-Clash / Audacious Bet (GM_LEGEND): e.g. "Tal sacrificed two pieces here. Would you?" or "Fischer crushed this in twelve moves. How?"
      * Annoying Habit Callout (BLUNDER_PUNISH): e.g. "Opponent pins early? Win their piece."
-2. Keep the rest of the video FAST, PUNCHY, and ELECTRIC (target 20-27 seconds total):
+2. Keep the rest of the video TIGHT (target 15-20 seconds total). One idea per sentence, no repetition:
    - Puzzle Prompt (`is_puzzle_prompt`): **5 to 10 words MAX** (e.g. "Three seconds — what do you sacrifice for forced mate?").
-   - Gameplay move steps: **6 to 13 words MAX**! Total script across all steps MUST be **under 76 words**!
-2b. VOICE & ENERGY (CRITICAL — sound like a hyped chess streamer, NOT a textbook):
-   - Write like you TALK: short bursts, contractions, rhetorical questions, ellipses for suspense ("and here it comes...").
-   - Use 2-4 natural hype interjections across the script (never every line, never twice the same): "Boom.", "Oof.", "Wait...", "Look at this.", "No way.", "Here it comes...", "Brutal.", "Yikes.".
-   - Put the interjection at the START of a step (e.g. "Boom. Knight d4, out of nowhere!"); the big tactic step and the final step deserve the most hype.
-   - Energy comes from WORD CHOICE and rhythm, not volume: confident, playful, conversational — like a friend showing a cool trick, never yelling.
+   - Gameplay move steps: **5 to 11 words MAX**! Total script across all steps MUST be **under 58 words**!
+2b. VOICE (CRITICAL — one voice reads the whole script in a single take, so it must flow as connected speech):
+   - Write like a strong player showing a friend something good: calm, dry, confident. Contractions are fine.
+   - Each sentence follows from the previous one ("so", "but now", "which means"). It must sound natural read aloud from start to end.
+   - Say WHY a move works in plain words (what it attacks, what it takes away), not that it is amazing.
+   - At most ONE interjection in the whole script, and only if it is funny. Never "Boom", "Brutal", "Oof", "Yikes".
+   - Spell moves the way people say them: "knight to e3", "queen takes g3", "castles".
    - NO ALL-CAPS words. Max ONE exclamation mark per step; prefer "." , "..." and "?" otherwise.
    - Interjections count toward the word limits; facts rules below still apply 100%.
 2c. RETENTION & REWATCH (keep viewers till the last second):
-   - Right BEFORE the big `!!` sacrifice or blunder, drop a 3-5 word tension pivot ("Looks free... right?", "Wait for this.", "Big mistake.").
    - End the final line with a crisp takeaway or sly jab that invites a comment or rewatch (e.g. "Checkmate. Would you have taken?" or "Queen won — never grab that pawn!").
 3. ZERO HALLUCINATIONS:
    - Strictly match `moves_played`, `last_moved_piece`, `last_captured_piece`, `is_check`, `is_checkmate`, and `climax_detail`!
@@ -2981,6 +2994,32 @@ def normalize_and_validate_episode(ep: dict) -> tuple[bool, str]:
     return deterministic_narration_audit(ep, facts)
 
 
+def _lichess_episode(api_key: str, used: list[str], used_sigs: list[dict], experiment: dict) -> dict | None:
+    """A real, unused Lichess puzzle. Gemini writes the script; fixed wording is the fallback."""
+    tried: set[str] = set()
+    for _ in range(3):
+        puzzle = puzzle_source.pick_puzzle(EPISODES_DIR, tried)
+        if puzzle is None:
+            return None
+        tried.add(puzzle["id"])
+        draft = puzzle_source.build_episode(puzzle)
+        if api_key:
+            try:
+                ep = generate_two_stage_ai_episode(api_key, used, "TACTICAL_PUZZLE", used_sigs=used_sigs,
+                                                   ready_draft=draft, hook_style=experiment["hook_style"])
+                ep["experiment"] = experiment
+                return ep
+            except Exception as e:  # noqa: BLE001
+                print(f"Gemini script for puzzle {puzzle['id']} rejected ({e}); using fixed wording.")
+        ep = puzzle_source.template_narration(draft, experiment["hook_style"])
+        ok, reason = normalize_and_validate_episode(ep)
+        if ok:
+            ep["experiment"] = experiment
+            return ep
+        print(f"Puzzle {puzzle['id']} skipped: {reason}")
+    return None
+
+
 def generate_episode(out_json: Path, forced_format: str | None = None) -> dict:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     forced_bank_title = os.getenv("FORCED_BANK_TITLE", "").strip()
@@ -3000,12 +3039,21 @@ def generate_episode(out_json: Path, forced_format: str | None = None) -> dict:
                 return ep_copy
         raise ValueError(f"FORCED_BANK_TITLE '{forced_bank_title}' not found in VERIFIED_EPISODE_BANK.")
 
+    target_fmt = forced_format if (forced_format in VALID_FORMATS) else select_next_format(hist_data)
+    experiment = {"hook_style": learning.choose("hook_style") or "challenge", "outro": learning.choose("outro") or "card"}
+
+    if target_fmt == "TACTICAL_PUZZLE":
+        ep = _lichess_episode(api_key, used, used_sigs, experiment)
+        if ep is not None:
+            out_json.write_text(json.dumps(ep, indent=2), encoding="utf-8")
+            print(f"Lichess puzzle episode: {ep['title']} {experiment}")
+            return ep
+
     if not api_key:
         raise RuntimeError(
             "GEMINI_API_KEY is required to generate an original chess script (hardcoded bank fallback disabled to prevent duplicate videos)."
         )
 
-    target_fmt = forced_format if (forced_format in VALID_FORMATS) else select_next_format(hist_data)
     print(f"Selected channel format pillar: {target_fmt} (loaded {len(used_sigs)} historical board/move signatures)")
 
     max_ai_attempts = 7
@@ -3024,7 +3072,9 @@ def generate_episode(out_json: Path, forced_format: str | None = None) -> dict:
                 target_format=fmt_this_try,
                 feedback_error=last_err if fmt_this_try == target_fmt else "",
                 used_sigs=used_sigs,
+                hook_style=experiment["hook_style"],
             )
+            ep["experiment"] = experiment
             out_json.write_text(json.dumps(ep, indent=2), encoding="utf-8")
             print(
                 f"Generated 100%-original Stockfish-verified [{ep['format']}] AI episode (attempt {attempt + 1}/{max_ai_attempts}): {ep['title']}"

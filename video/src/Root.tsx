@@ -3,11 +3,11 @@ import { Reel } from "./Reel";
 import { FPS, ReelProps } from "./types";
 
 // episode.json is written by export_episode.py
-const calculateMetadata: CalculateMetadataFunction<ReelProps> = async () => {
+const calculateMetadata: CalculateMetadataFunction<ReelProps> = async ({ props }) => {
   const data = await (await fetch(staticFile("episode.json"))).json();
   return {
     durationInFrames: Math.ceil(data.duration * FPS),
-    props: { data },
+    props: { ...props, data },
   };
 };
 
@@ -19,7 +19,7 @@ export const RemotionRoot: React.FC = () => (
     height={1920}
     fps={FPS}
     durationInFrames={FPS}
-    defaultProps={{ data: null }}
+    defaultProps={{ data: null, platform: "ig" as const }}
     calculateMetadata={calculateMetadata}
   />
 );

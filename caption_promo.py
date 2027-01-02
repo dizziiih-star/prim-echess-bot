@@ -13,9 +13,9 @@ SITE = "https://primechess.github.io"
 def main():
     ep = json.loads(EP.read_text(encoding="utf-8"))
     cap = ep.get("caption", "")
-    if "Want to get better at chess" in cap:
+    if SITE in cap:
         return
-    line = f"📘 Want to get better at chess? This week's engine-checked workbook: link in bio ({SITE})"
+    line = f"♟️ Free puzzles and this week's workbook: link in bio ({SITE})"
     parts = cap.rsplit("\n\n#", 1)
     ep["caption"] = (parts[0] + "\n\n" + line + "\n\n#" + parts[1]) if len(parts) == 2 else (cap + "\n\n" + line)
     EP.write_text(json.dumps(ep, ensure_ascii=False, indent=2), encoding="utf-8")

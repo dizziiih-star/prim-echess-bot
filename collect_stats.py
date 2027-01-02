@@ -15,12 +15,14 @@ import json
 import os
 import re
 import statistics
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import requests
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "stats" / "metrics.json"
+YT_CHANNEL = "UCVL8MldAondp7fnjMBsANSw"  # @Prim.echess
 GRAPH = "https://graph.facebook.com/v22.0"
 IG_METRICS = ["views", "reach", "saved", "shares", "ig_reels_avg_watch_time", "reels_skip_rate"]
 
@@ -47,6 +49,7 @@ def load_episodes() -> list[dict]:
                 "hook": steps[0].get("narration", ""),
                 "words": sum(len(str(s.get("narration", "")).split()) for s in steps),
                 "steps": len(steps),
+                **(ep.get("experiment") or {}),
             },
         })
     return out
@@ -127,6 +130,27 @@ def collect_youtube(episodes: list[dict]) -> dict:
     return rows
 
 
+def collect_youtube_public(episodes: list[dict]) -> dict:
+    """Views of the 15 newest uploads from YouTube's public feed. Needs no sign-in."""
+    r = requests.get("https://www.youtube.com/feeds/videos.xml", params={"channel_id": YT_CHANNEL}, timeout=30)
+    r.raise_for_status()
+    ns = {"a": "http://www.w3.org/2005/Atom", "m": "http://search.yahoo.com/mrss/", "y": "http://www.youtube.com/xml/schemas/2015"}
+    rows = {}
+    for e in ET.fromstring(r.content).findall("a:entry", ns):
+        vid = e.findtext("y:videoId", namespaces=ns)
+        stats, rating = e.find(".//m:statistics", ns), e.find(".//m:starRating", ns)
+        row = {"published": e.findtext("a:published", namespaces=ns), "url": f"https://youtube.com/shorts/{vid}"}
+        if stats is not None:
+            row["views"] = int(stats.get("views", 0))
+        if rating is not None:
+            row["likes"] = int(rating.get("count", 0))
+        ep = match_episode(episodes, title=e.findtext("a:title", default="", namespaces=ns))
+        if ep:
+            row.update(episode=ep["file"], **ep["tags"])
+        rows[vid] = row
+    return rows
+
+
 def report(data: dict) -> None:
     for platform, extra in (("instagram", "reels_skip_rate"), ("youtube", "averageViewPercentage")):
         rows = [r for r in data.get(platform, {}).values() if r.get("views") is not None]
@@ -153,8 +177,9 @@ def main() -> None:
     if not args.report:
         episodes, collected = load_episodes(), 0
         for platform, key, fn in (("instagram", "IG_ACCESS_TOKEN", collect_instagram),
+                                  ("youtube", "", collect_youtube_public),
                                   ("youtube", "YT_REFRESH_TOKEN", collect_youtube)):
-            if not os.environ.get(key, "").strip():
+            if key and not os.environ.get(key, "").strip():
                 print(f"{platform}: {key} not set, skipped")
                 continue
             try:

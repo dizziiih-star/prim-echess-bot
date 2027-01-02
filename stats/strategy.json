@@ -1,0 +1,58 @@
+{
+ "updated": "2027-01-02",
+ "videos": 11,
+ "options": {
+  "format": {
+   "TACTICAL_PUZZLE": {
+    "n": 1,
+    "mean": -0.007,
+    "sd": 0.094
+   },
+   "OPENING_TRAP": {
+    "n": 3,
+    "mean": 0.001,
+    "sd": 0.083
+   },
+   "GM_LEGEND": {
+    "n": 4,
+    "mean": 0.03,
+    "sd": 0.079
+   },
+   "BLUNDER_PUNISH": {
+    "n": 3,
+    "mean": 0.01,
+    "sd": 0.083
+   }
+  },
+  "hook_style": {
+   "challenge": {
+    "n": 0,
+    "mean": 0.0,
+    "sd": 0.102
+   },
+   "danger": {
+    "n": 0,
+    "mean": 0.0,
+    "sd": 0.102
+   },
+   "payoff": {
+    "n": 0,
+    "mean": 0.0,
+    "sd": 0.102
+   }
+  },
+  "outro": {
+   "card": {
+    "n": 0,
+    "mean": 0.0,
+    "sd": 0.102
+   },
+   "strip": {
+    "n": 0,
+    "mean": 0.0,
+    "sd": 0.102
+   }
+  }
+ },
+ "hooks": {}
+}

@@ -451,5 +451,172 @@
    "comments": 1
   }
  },
- "updatedAt": "2027-01-01T22:16:10+00:00"
+ "updatedAt": "2027-01-01T23:37:36+00:00",
+ "youtube": {
+  "1_PBzogY6sc": {
+   "published": "2027-01-01T19:12:51+00:00",
+   "url": "https://youtube.com/shorts/1_PBzogY6sc",
+   "views": 672,
+   "likes": 14,
+   "episode": "2027-01-01_the-fried-liver-attack-10-move-checkmate.json",
+   "format": "OPENING_TRAP",
+   "hook": "Sacrifice your knight. Mate them in ten.",
+   "words": 68,
+   "steps": 7
+  },
+  "GFN8wgQzlSI": {
+   "published": "2027-01-01T11:21:36+00:00",
+   "url": "https://youtube.com/shorts/GFN8wgQzlSI",
+   "views": 1109,
+   "likes": 12,
+   "episode": "2027-01-01_punish-automatic-h3-knight-kick-in-6-moves.json",
+   "format": "BLUNDER_PUNISH",
+   "hook": "Opponent kicks your knight blindly? Mate them in six!",
+   "words": 62,
+   "steps": 6
+  },
+  "b9lusRhwop8": {
+   "published": "2027-01-01T06:02:38+00:00",
+   "url": "https://youtube.com/shorts/b9lusRhwop8",
+   "views": 930,
+   "likes": 8,
+   "episode": "2027-01-01_bobby-fischer-s-17-move-queen-sacrifice-new-york-1963.json",
+   "format": "GM_LEGEND",
+   "hook": "Fischer hung his queen here. Would you?",
+   "words": 59,
+   "steps": 6
+  },
+  "kwSdt9sIgdY": {
+   "published": "2026-12-31T19:02:47+00:00",
+   "url": "https://youtube.com/shorts/kwSdt9sIgdY",
+   "views": 987,
+   "likes": 10,
+   "episode": "2026-12-31_the-deadly-traxler-counterattack-trap.json",
+   "format": "OPENING_TRAP",
+   "hook": "85% blunder into your bishop trap.",
+   "words": 60,
+   "steps": 8
+  },
+  "m0iXP5IEr6U": {
+   "published": "2026-12-30T23:43:50+00:00",
+   "url": "https://youtube.com/shorts/m0iXP5IEr6U",
+   "views": 1039,
+   "likes": 7,
+   "episode": "2026-12-30_how-to-punish-automatic-castling-greek-gift-mate.json",
+   "format": "BLUNDER_PUNISH",
+   "hook": "Opponent castles on autopilot? Punish it.",
+   "words": 68,
+   "steps": 9
+  },
+  "ha5mhVGA7bs": {
+   "published": "2026-12-30T11:10:50+00:00",
+   "url": "https://youtube.com/shorts/ha5mhVGA7bs",
+   "views": 1074,
+   "likes": 2,
+   "episode": "2026-12-30_what-if-mikhail-tal-played-magnus-carlsen-the-ryder-gambit-queen-sac.json",
+   "format": "GM_LEGEND",
+   "hook": "Tal offered Carlsen his queen. Would you take?",
+   "words": 58,
+   "steps": 6
+  },
+  "kTlEPmHIzNw": {
+   "published": "2026-12-30T06:24:28+00:00",
+   "url": "https://youtube.com/shorts/kTlEPmHIzNw",
+   "views": 1029,
+   "likes": 6,
+   "episode": "2026-12-30_the-legendary-noah-s-ark-trap.json",
+   "format": "OPENING_TRAP",
+   "hook": "85% lose their bishop here. Do you?",
+   "words": 72,
+   "steps": 9
+  },
+  "YXn43CxRh4M": {
+   "published": "2026-12-29T19:19:53+00:00",
+   "url": "https://youtube.com/shorts/YXn43CxRh4M",
+   "views": 1039,
+   "likes": 6,
+   "episode": "2026-12-29_punish-greedy-nxd5-in-the-queen-s-gambit-elephant-trap.json",
+   "format": "BLUNDER_PUNISH",
+   "hook": "Opponent greedily takes your pawn? Punish them.",
+   "words": 74,
+   "steps": 8
+  },
+  "EB80KPRuSxg": {
+   "published": "2026-12-29T06:14:18+00:00",
+   "url": "https://youtube.com/shorts/EB80KPRuSxg",
+   "views": 1165,
+   "likes": 14,
+   "episode": "2026-12-29_what-if-bobby-fischer-played-hikaru-nakamura-the-dragon-queen-trap.json",
+   "format": "GM_LEGEND",
+   "hook": "Fischer crushed this in twelve moves. Could you?",
+   "words": 67,
+   "steps": 8
+  },
+  "0xdKDOmsv3Q": {
+   "published": "2026-12-28T11:09:16+00:00",
+   "url": "https://youtube.com/shorts/0xdKDOmsv3Q",
+   "views": 1060,
+   "likes": 11,
+   "episode": "2026-12-28_the-french-defense-milner-barry-trap.json",
+   "format": "OPENING_TRAP",
+   "hook": "88% take your pawn. Lose their queen.",
+   "words": 67,
+   "steps": 9
+  },
+  "ulaqCJmLS0k": {
+   "published": "2026-12-28T06:09:07+00:00",
+   "url": "https://youtube.com/shorts/ulaqCJmLS0k",
+   "views": 1206,
+   "likes": 18,
+   "episode": "2026-12-28_how-to-punish-greedy-f4-players-in-7-moves-rook-sac-mate.json",
+   "format": "BLUNDER_PUNISH",
+   "hook": "Opponent plays f4? Punish them instantly.",
+   "words": 67,
+   "steps": 7
+  },
+  "QA2prS8NFjs": {
+   "published": "2026-12-27T19:03:49+00:00",
+   "url": "https://youtube.com/shorts/QA2prS8NFjs",
+   "views": 1055,
+   "likes": 12,
+   "episode": "2026-12-27_what-if-mikhail-tal-played-horatio-caro-the-royal-knight-mate.json",
+   "format": "GM_LEGEND",
+   "hook": "Tal sacrificed his Queen here. Would you?",
+   "words": 67,
+   "steps": 8
+  },
+  "oOvy2mBKfzQ": {
+   "published": "2026-12-27T11:40:47+00:00",
+   "url": "https://youtube.com/shorts/oOvy2mBKfzQ",
+   "views": 1099,
+   "likes": 16,
+   "episode": "2026-12-27_the-deadly-tennison-icbm-queen-trap.json",
+   "format": "OPENING_TRAP",
+   "hook": "Sacrifice f7. Win their queen in seven moves.",
+   "words": 73,
+   "steps": 8
+  },
+  "wweYuza7cNQ": {
+   "published": "2026-12-25T06:03:24+00:00",
+   "url": "https://youtube.com/shorts/wweYuza7cNQ",
+   "views": 1011,
+   "likes": 3,
+   "episode": "2026-12-25_the-italian-bishop-sacrifice-knockout.json",
+   "format": "TACTICAL_PUZZLE",
+   "hook": "95% of players miss this instant win. Can you?",
+   "words": 48,
+   "steps": 5
+  },
+  "6m2LaIXqHGc": {
+   "published": "2026-12-24T19:17:21+00:00",
+   "url": "https://youtube.com/shorts/6m2LaIXqHGc",
+   "views": 1287,
+   "likes": 15,
+   "episode": "2026-12-24_what-if-magnus-carlsen-played-witty-alien-the-immortal-king-hunt.json",
+   "format": "GM_LEGEND",
+   "hook": "Magnus Carlsen sacrificed his Queen here. Would you?",
+   "words": 67,
+   "steps": 7
+  }
+ }
 }

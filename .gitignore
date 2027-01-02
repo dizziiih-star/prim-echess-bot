@@ -13,3 +13,6 @@ longform/
 
 # paid PDFs never in git
 drops/gumroad/*/*.pdf
+
+tools/
+data/

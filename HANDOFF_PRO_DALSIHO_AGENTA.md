@@ -110,3 +110,13 @@ Zbývá do budoucna (čeká na uživatele / další fázi):
 - **TikTok OAuth (`invalid_grant`):** v commitu `b9d352a` opraveno automatické ukládání rotovaného `TIKTOK_REFRESH_TOKEN` do GitHub Secrets přes `SITE_TOKEN` a vylepšen `auth_tiktok.py` (bezpečné Inbox scopy + auto-upload secrets přes `gh`). Pro znovuzapnutí stačí na PC jednou spustit `.\.venv\Scripts\python.exe auth_tiktok.py` a potvrdit v prohlížeči.
 - **Dodatečné vylepšení (`b9d352a`, 1. 1. 2027):** vynucena SAN notace v promptech generátoru + auto-slučování kroků při `> 10` krocích, zpřesněn slabikový sync Fish titulků, doplněny Linux PDF fonty + Node 24 v GitHub Actions a opravena proměna pěšce/rošáda v `longform/render_longform.py`. Všechny 4 plánované běhy 31. 12. – 1. 1. prošly **4/4 úspěšně** na IG i YT Shorts.
 - **Longform 16:9 videa (`longform/`):** samostatný budoucí projekt na přání uživatele (kompletní přepracování 16:9 konceptu).
+
+## 10. Přestavba 2. 1. 2027 (má přednost před staršími částmi)
+- **Render:** `run_daily.py` → `render_remotion.py` → `video/` (Remotion, React). Když selže, naskočí starý `render_publish_reel.py` + `add_cta.py` + `add_promo.py`. Úspěch značí `output/.remotion_ok`.
+- **Hlas:** `video/narration.py`, edge-tts Andrew, celý text jedním dechem, časy slov přímo z hlasu. Jiný hlas: proměnné `NARRATOR_VOICE`, `NARRATOR_RATE`. Uživateli vadil zrychlený a po větách lepený hlas z Fishe.
+- **Hádanky:** `puzzle_source.py` bere skutečné pozice z `puzzles/lichess.json` (CC0, 686 kusů, vyrábí `build_puzzle_bank.py`). Bez Gemini použije pevné věty.
+- **Učení:** `collect_stats.py` (YouTube zhlédnutí i bez přihlášení) a `learning.py` každou noc → `stats/strategy.json`, `stats/REPORT.md`. Automat mění jen typ videa, styl první věty a konec videa; vzhled a kód ne.
+- **Videa:** hook celý čitelný od prvního snímku, jedna prosba o sledování až po matu, potom karta nebo pruh s webem. Cíl 15 až 20 sekund. Žádná vymyšlená procenta ani ELO.
+- **Náhled v CI bez publikování:** workflow `preview_video.yml`.
+- **Značka:** `assets/brand/` (pěšec s korunou, heslo „Every pawn can become a queen.“), generuje `build_brand.py`. Stejná paleta je ve `video/src/brand.ts` a na webu v `site-repo/src/site.css`.
+- **Web:** `site-repo` je od základu nový: hratelná hádanka, sešity, odkazy na kanály. Před pushem `npm test` a `npm run build`.
