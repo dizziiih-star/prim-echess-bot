@@ -140,11 +140,13 @@ def main(src: Path) -> None:
         ucis = []
         if not (st.get("is_cold_open") or st.get("is_vs_intro") or st.get("is_puzzle_prompt")):
             ucis = st.get("fast_chain") or ([st["uci"]] if st.get("uci") else [])
-        plies = []
+        plies, label = [], ""
         # several moves are spread over the sentence, but never slower than one every 0.5 s
         gap = min(0.5, max(0.2, (dur - 0.35) / max(1, len(ucis))))
         for i, u in enumerate(ucis):
-            info = apply(board, pieces, chess.Move.from_uci(u))
+            mv = chess.Move.from_uci(u)
+            label = f"{board.fullmove_number}{'.' if board.turn else '...'} {board.san(mv)}"
+            info = apply(board, pieces, mv)
             info["at"] = round(0.06 + i * gap, 3)
             plies.append(info)
             name = "mate" if info["mate"] else "capture" if info["capture"] else f"move_{i % 2}"
@@ -159,7 +161,7 @@ def main(src: Path) -> None:
 
         scene = {"start": round(t, 3), "duration": round(dur, 3), "plies": plies,
                  "chunks": chunks(take["words"], take["duration"]),
-                 "badge": st.get("badge"), "label": st.get("label", ""), "evalFrac": st.get("eval_frac"),
+                 "badge": st.get("badge"), "label": label, "evalFrac": st.get("eval_frac"),
                  "arrows": [[chess.parse_square(a[0]), chess.parse_square(a[1])] for a in st.get("arrows") or []],
                  "coldOpen": None, "intro": bool(st.get("is_vs_intro")), "countdown": countdown}
         if st.get("is_cold_open"):

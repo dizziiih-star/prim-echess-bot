@@ -89,7 +89,7 @@ def _puzzle(fmt: str, p: dict) -> dict:
     return {"title": f"{name}: Mate in {mate_in}", "hero_side": hero, "initial_fen": p["fen"],
             "header_title": f"Mate in {mate_in}", "header_tag": f"Rated {p['rating']}",
             "header_subtitle": f"{hero.capitalize()} to move", "motif_name": name.upper(),
-            "lichess_rating": p["rating"], "mate_in": mate_in,
+            "lichess_rating": p["rating"], "mate_in": mate_in, "already_lost": p.get("lost", False),
             "steps": [{"uci": p["moves"][0], "role": "mistake"}, {"is_puzzle_prompt": True}] + _solution(p["moves"][1:])}
 
 
@@ -138,6 +138,7 @@ def _masters(fmt: str, g: dict) -> dict:
     who = {c: full_name(g[c]) or _plain(g[c]["handle"])[:22] for c in ("white", "black")}
     ep = {"title": f"{who[hero]}: Mate in {mate_in} (Lichess {g['year']})", "hero_side": hero, "initial_fen": g["fen"],
           "header_title": f"Lichess {g['speed']}, {g['year']}", "mate_in": mate_in,
+          "already_lost": g.get("lost", False),
           "hero_name": spoken(g[hero]), "other_name": spoken(g[other]),
           "source_note": (f"Real {g['speed']} game played on Lichess in {g['year']}: {g['white']['title']} {who['white']} (White) against "
                           f"{g['black']['title']} {who['black']} (Black). {who[hero]} found the winning combination in the game"
@@ -195,6 +196,8 @@ def _hook(ep: dict, style: str, avoid: list[str]) -> str:
                             "This looks normal. It loses."],
                  "payoff": [f"{'Checkmate' if mate else 'Win the queen'} by move {n}. Here is how.",
                             f"Learn this, and {'mate' if mate else 'take the queen'} by move {n}."]}
+    if ep.get("already_lost") and style == "danger":
+        style = "challenge"  # these lines say that one move lost the game
     options = lines.get(style) or lines["challenge"]
     # the same opening words twice in one week look like a repost
     fresh = [o for o in options if o.split()[:3] not in [a.split()[:3] for a in avoid]]
@@ -226,7 +229,10 @@ def template_narration(ep: dict, hook_style: str = "challenge", avoid: list[str]
         elif role == "mistake" and ep["format"] == "GM_LEGEND":
             who, sq = ep.get("other_name") or "The opponent", chess.square_name(moves[-1].to_square)
             verb = f"takes on {sq}" if "takes" in said[-1] else f"moves to {sq}"
-            text = f"{who} {verb}. That was the losing move."
+            tail = f"Now there is a mate in {ep['mate_in']}." if ep.get("already_lost") else "That was the losing move."
+            text = f"{who} {verb}. {tail}"
+        elif role == "mistake" and ep.get("already_lost"):
+            text = f"{last}, and now there is a mate in {ep['mate_in']}."
         elif role == "mistake":
             text = f"{last} is the mistake."
         elif board.is_checkmate():

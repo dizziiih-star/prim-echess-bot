@@ -2655,6 +2655,10 @@ def write_script(api_key: str, draft: dict, used_titles: list[str], hook_style: 
             + " Mention the name of the opening once, early."
         )
 
+    if draft_ep.get("already_lost"):
+        persona_rule += (" The game was already lost before the first move shown, so never call any move a mistake,"
+                         " a blunder or the losing move.")
+
     # Sentences that sum up several moves, and the post caption, stay fixed: that is where the model
     # mixed up who moved and what was won.
     fixed = puzzle_source.template_narration(json.loads(json.dumps(draft_ep)), hook_style, _recent_hooks(12))
@@ -2691,7 +2695,7 @@ PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
    - Hit the payoff, paradox, or challenge in the VERY FIRST 3 words ("you", a bold question, or a dare). NEVER invent percentages, player statistics or ratings — they are forbidden.
    - {voice_rule}
 2. Keep the rest of the video TIGHT (target 15-20 seconds total). One idea per sentence, no repetition:
-   - Puzzle Prompt (`is_puzzle_prompt`): **5 to 10 words MAX** (e.g. "You have two seconds. What do you give up?"; the clock on screen runs for two seconds).
+   - Puzzle Prompt (`is_puzzle_prompt`): **5 to 10 words MAX** (e.g. "You have two seconds. What would you play?"; the clock on screen runs for two seconds).
    - Gameplay move steps: **5 to 11 words MAX**! Total script across all steps MUST be **under 58 words**!
 2b. VOICE (CRITICAL — one voice reads the whole script in a single take, so it must flow as connected speech):
    - Write like a strong player showing a friend something good: calm, dry, confident. Contractions are fine.
@@ -2706,6 +2710,7 @@ PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
 2c. RETENTION & REWATCH (keep viewers till the last second):
    - After the mate or the win, end with one short question or remark about THIS game that someone would want to answer in the comments. Not "Did you see it?" and not "Would you have seen it?".
 3. ZERO HALLUCINATIONS:
+   - Say "sacrifice" or "gives up" only on a step whose `reasons` has `offers`. A defended piece that cannot be taken is not a sacrifice.
    - Strictly match `moves_played`, `last_moved_piece`, `last_captured_piece`, `is_check`, `is_checkmate`, and `climax_detail`!
    - NEVER call a checkmating piece "trapped"!
    - NEVER say "captures the Queen" unless `moves_played` explicitly contains `captures ... Queen`!
@@ -2717,7 +2722,6 @@ PACING & FIRST-1.5-SECOND HOOK RULES (CRITICAL — SCROLL-STOPPING):
    - `"step_updates"`: array of `{len(step_facts)}` objects in exact order `0..{len(step_facts) - 1}`, each with:
      - `"narration"`: string (1 crisp sentence ending with `.`, `!`, or `?`)
      - `"accent"`: `[R, G, B]` highlight color
-     - `"label"`: ASCII-only pill text (e.g. `"6... Nxe4!!  •  QUEEN SACRIFICE"`, NO emojis!)
      - `"arrows"`: optional 0-2 tactical arrows `[["from_sq", "to_sq", [R, G, B, 210]]]` for move steps.
 
 Return ONLY valid JSON."""
@@ -2732,7 +2736,8 @@ Return ONLY valid JSON."""
 
             working_ep["caption"], working_ep["shorts_title"] = fixed["caption"], fixed["shorts_title"]
             vt = str(nar_data.get("viral_title", "")).strip()
-            if 12 <= len(vt) <= 68 and not _UNVERIFIED_STAT.search(vt) and not _is_motif_on_cooldown(vt, used_titles):
+            if 12 <= len(vt) <= 68 and not _UNVERIFIED_STAT.search(vt) and not _is_motif_on_cooldown(vt, used_titles) \
+                    and not explain.check_title(working_ep, vt):
                 working_ep["shorts_title"] = vt
             for idx, upd in enumerate(updates):
                 st = working_ep["steps"][idx]
@@ -2745,8 +2750,6 @@ Return ONLY valid JSON."""
                 if isinstance(upd.get("accent"), list) and len(upd["accent"]) == 3 and all(isinstance(c, (int, float)) for c in upd["accent"]):
                     st["accent"] = [int(c) for c in upd["accent"]]
                 if not (st.get("is_vs_intro") or st.get("is_cold_open")):
-                    if upd.get("label"):
-                        st["label"] = sanitize_ascii_label(str(upd["label"]))
                     if isinstance(upd.get("arrows"), list) and not st.get("is_puzzle_prompt"):
                         st["arrows"] = upd["arrows"]
             for idx, line in locked.items():
@@ -2793,6 +2796,8 @@ def _real_game_episode(fmt: str, api_key: str, used: list[str], experiment: dict
             return None
         tried.add(item["id"])
         draft = puzzle_source.build(fmt, item)
+        if draft.get("already_lost") and experiment["hook_style"] == "danger":
+            experiment = {**experiment, "hook_style": "challenge"}  # learn from what was really said
         if api_key:
             try:
                 ep = write_script(api_key, draft, used, experiment["hook_style"])

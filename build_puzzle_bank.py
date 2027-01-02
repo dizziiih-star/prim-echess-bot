@@ -12,6 +12,8 @@ import sys
 from pathlib import Path
 
 import chess
+
+import check_mistakes
 import zstandard
 
 ROOT = Path(__file__).resolve().parent
@@ -74,6 +76,7 @@ def main(src: Path) -> None:
     site_out = ROOT / "puzzles" / "site.json"
     site_out.write_text(json.dumps([{k: p[k] for k in ("id", "fen", "moves", "rating")} for p in site]), encoding="utf-8")
     print(f"{len(site)} puzzles -> {site_out}")
+    check_mistakes.main()
 
 
 if __name__ == "__main__":

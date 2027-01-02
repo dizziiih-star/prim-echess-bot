@@ -83,6 +83,23 @@ def _safe_queen_squares(board: chess.Board, queen: int) -> int:
     return n
 
 
+def _offered(before: chess.Board, mv: chess.Move) -> bool:
+    """The moved piece can be captured and was worth at least two points more than what it took."""
+    after = before.copy(stack=False)
+    after.push(mv)
+    got = before.piece_type_at(mv.to_square)
+    takeable = any(m.to_square == mv.to_square for m in after.legal_moves)
+    return takeable and VALUE[after.piece_type_at(mv.to_square)] - (VALUE[got] if got else 0) >= 2
+
+
+def _left_to_take(before: chess.Board, mv: chess.Move, text: str) -> bool:
+    """Another piece the sentence names by its square ("sacrificing c3") that the reply can capture."""
+    after = before.copy(stack=False)
+    after.push(mv)
+    named = {chess.parse_square(s) for s in re.findall(r"\b[a-h][1-8]\b", text)} - {mv.to_square}
+    return any(m.to_square in named and after.is_capture(m) for m in after.legal_moves)
+
+
 def reasons(boards: list[chess.Board], moves: list[chess.Move], hero: chess.Color) -> dict:
     """Plain-word facts about the last move of a step."""
     before, mv, after = boards[-2], moves[-1], boards[-1]
@@ -100,10 +117,8 @@ def reasons(boards: list[chess.Board], moves: list[chess.Move], hero: chess.Colo
     elif after.is_check():
         out["legal_replies"] = [after.san(m) for m in replies[:6]]
 
-    takers = [m for m in replies if m.to_square == mv.to_square]
-    moved = after.piece_type_at(mv.to_square)
-    got = before.piece_type_at(mv.to_square)
-    if mover == hero and takers and VALUE[moved] - (VALUE[got] if got else 0) >= 2:
+    if mover == hero and _offered(before, mv):
+        takers = [m for m in replies if m.to_square == mv.to_square]
         who = _list(sorted({_piece(after, m.from_square) for m in takers}))
         out["offers"] = f"{_piece(after, mv.to_square)} can be taken by {who}"
 
@@ -163,6 +178,9 @@ def _possible(boards: list[chess.Board]) -> set[tuple[int, int, bool]]:
 
 _GRABS = re.compile(r"\b(?:takes?|grabs?|captures?|wins?|steals?|snatch(?:es)?)\s+(your |their |the |his |her |white's |black's )?(queen|rook|bishop|knight)\b")
 _MATE_IN = re.compile(r"\bmate(?:s| them| him| her)? in (\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b")
+_SACRIFICE = re.compile(r"\bsacrific|\bgiv(?:es?|ing) (?:up|away)\b")
+_BLAME = re.compile(r"\b(?:blunder|mistake|careless|slip|wrong move|los(?:es|ing|t) (?:the |this |a )?(?:move|game))")
+_BAIT = re.compile(r"\b(?:trap|bait)")
 _NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 
 
@@ -175,12 +193,22 @@ def _claims(ep: dict, steps: list, text: str, index: int) -> str | None:
             victim = before.piece_type_at(mv.to_square)
             if victim:
                 captured.append((victim, before.color_at(mv.to_square)))
+    if _SACRIFICE.search(text):
+        # a sacrifice is a piece that can really be taken for less: in this step, or anywhere for a hook
+        mine = [(b, m) for b, m in zip(*steps[index]) if b.turn == hero]
+        mine = mine or [(b, m) for bs, ms in steps for b, m in zip(bs, ms) if b.turn == hero]
+        if not any(_offered(b, m) or _left_to_take(b, m, text) for b, m in mine):
+            return "that move is no sacrifice, the opponent cannot win material by taking the piece."
+    if ep.get("already_lost") and _BLAME.search(text):
+        return "do not call it a mistake or the losing move: the game was already lost before it."
+    if ep.get("format") == "GM_LEGEND" and _BAIT.search(text):
+        return "nothing shows that this was a planned trap or bait; leave that word out."
     for owner, name in _GRABS.findall(text):
         owner = owner.strip()
         colours = {"your": [hero], "white's": [True], "black's": [False]}.get(owner, [True, False])
         if not any(t == TYPES[name] and c in colours for t, c in captured):
             return f"no such capture happens: {owner} {name} is never taken."
-    final = steps[-1][0][-1]
+    final = [b for boards, _ in steps for b in boards][-1]
     for said in _MATE_IN.findall(text):
         n = int(said) if said.isdigit() else _NUMBERS.index(said)
         strikes = [i for i, st in enumerate(ep["steps"]) if st.get("badge") == "!!" or st.get("role") == "strike"]
@@ -191,6 +219,12 @@ def _claims(ep: dict, steps: list, text: str, index: int) -> str | None:
     if ep.get("format") == "GM_LEGEND" and index < len(ep["steps"]) - 1 and re.search(r"\byour\b", text):
         return "tell a grandmaster game in the third person, without 'your'."
     return None
+
+
+def check_title(ep: dict, title: str) -> str | None:
+    """The same word checks for a video title, which speaks about the whole game."""
+    steps = replay(ep)
+    return _claims(ep, steps + [([], [])], title.lower().replace("\u2019", "'"), len(steps))
 
 
 def check_script(ep: dict) -> str | None:

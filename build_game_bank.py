@@ -22,6 +22,8 @@ from pathlib import Path
 
 import chess
 
+import check_mistakes
+
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / "data" / "lichess"
 API = "https://lichess.org/api"
@@ -204,6 +206,7 @@ def main(src: Path) -> None:
     lines.sort(key=lambda c: c["kind"] != "mate")  # keep every mate, fill up with queen wins
     write("openings.json", keep_valid(("OPENING_TRAP", "BLUNDER_PUNISH"), lines[:MAX_OPENINGS]))
     write("masters.json", keep_valid(("GM_LEGEND",), masters_bank(masters, games, users)))
+    check_mistakes.main()
 
 
 if __name__ == "__main__":
